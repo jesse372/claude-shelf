@@ -26,8 +26,20 @@ _qc_notify() {
   # "back to normal" push). An email goes out only if some listed red job has no marker yet.
   labels="$(printf '%s\n' "$body" | sed -nE 's/^- ([A-Za-z0-9._-]+) .*/\1/p' | sort -u)"
   if [ -n "$labels" ]; then
-    for l in $labels; do [ -f "$G/state/alert-$l" ] || fresh=1; done
-    [ $fresh = 1 ] || return 0                                  # every red job already reported this episode
+    # Jesse 2026-12-03 ("stop emails saying stuff I already know"): the email used to repeat the WHOLE red list every
+    # time one more job failed (5 emails in a day, each re-listing faults he had already been told about), and a job
+    # that flapped green/red emailed on every flap. Now: only jobs he has NOT been told about in the last 24h are
+    # listed (state/told-<label>, not cleared on recovery); the rest become one "already reported" line.
+    local newl="" oldl="" t
+    for l in $labels; do
+      t="$(cat "$G/state/told-$l" 2>/dev/null || echo 0)"
+      if [ -f "$G/state/alert-$l" ] || [ $((now - t)) -lt 86400 ]; then oldl="$oldl $l"; else newl="$newl $l"; fresh=1; fi
+    done
+    [ $fresh = 1 ] || return 0                                  # every red job already reported
+    body="$(printf '%s\n' "$body" | awk -v keep=" $newl " '{ if ($0 ~ /^- [A-Za-z0-9._-]+ /) { split($0, a, " "); if (index(keep, " " a[2] " ")) print } else print }')"
+    [ -n "$oldl" ] && body="$body"$'\n\n'"Already reported, still not fixed (no need to act twice):$oldl"
+    subj="guardian QC — $(echo $newl | wc -w | tr -d ' ') new problem(s) need you"
+    labels="$(printf '%s\n' $newl $oldl | sort -u)"
   else                                                          # alerts without a job list: hash the text
     key="$(printf '%s' "$subj|$body" | sed -E 's/[0-9]+/N/g' | shasum | cut -c1-16)"
     last="$(cat "$G/state/alert-$key" 2>/dev/null || echo 0)"
@@ -37,7 +49,7 @@ _qc_notify() {
   local rc=0
   "$PY" "$NOTIFY" send --subject "$subj" --body "$body" --level urgent --source guardian >/dev/null 2>&1 || rc=1
   if [ $rc = 0 ]; then
-    if [ -n "$labels" ]; then for l in $labels; do echo "$now" > "$G/state/alert-$l"; done
+    if [ -n "$labels" ]; then for l in $labels; do echo "$now" > "$G/state/alert-$l"; [ -f "$G/state/told-$l" ] && [ $((now - $(cat "$G/state/told-$l"))) -lt 86400 ] || echo "$now" > "$G/state/told-$l"; done
     else echo "$now" > "$G/state/alert-$key"; fi
   fi
   return $rc
