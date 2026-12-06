@@ -7,7 +7,7 @@
   "perPage": "auto",
   "rotateSeconds": 10,
   "hideKicked": false,
-  "updated": "2026-11-19T09:20:41.851Z",
+  "updated": "2026-12-06T10:58:54.000Z",
   "taps": [
     {
       "num": 1,
@@ -86,16 +86,15 @@
     },
     {
       "num": 6,
-      "name": "Stella Artios",
-      "style": "European Lager",
-      "abv": "3.1",
-      "ibu": "20",
-      "notes": "Extract kit and kilo clone",
+      "name": "Bobcat Lager",
+      "style": "Australasian Light Lager",
+      "abv": "4.3",
+      "ibu": "9",
+      "notes": "",
       "color": "#FFCA5A",
       "srm": 3,
-      "ready": "",
       "guest": false,
-      "icon": "",
+      "icon": "pint",
       "level": 100,
       "status": "pouring"
     },
@@ -146,21 +145,6 @@
     },
     {
       "num": 10,
-      "name": "Bobcat Lager",
-      "style": "Australasian Light Lager",
-      "abv": "4.3",
-      "ibu": "9",
-      "notes": "",
-      "color": "#FFCA5A",
-      "srm": 3,
-      "ready": "2026-12-13",
-      "guest": false,
-      "icon": "pint",
-      "level": 100,
-      "status": "coming"
-    },
-    {
-      "num": 11,
       "name": "Beach Passion",
       "style": "Cider",
       "abv": "5",
@@ -175,7 +159,7 @@
       "status": "coming"
     },
     {
-      "num": 12,
+      "num": 11,
       "name": "Red Dirt Lager ",
       "style": "Amber Lager",
       "abv": "5.8",
@@ -183,18 +167,14 @@
       "notes": "",
       "color": "#DE7C00",
       "srm": 10,
+      "ready": "",
+      "guest": false,
       "icon": "",
       "level": 100,
-      "status": "coming",
-      "custom": [
-        {
-          "k": "",
-          "v": ""
-        }
-      ]
+      "status": "coming"
     },
     {
-      "num": 13,
+      "num": 12,
       "name": "Palm Grease",
       "style": "American IPA",
       "abv": "6.3",
@@ -202,6 +182,8 @@
       "notes": "",
       "color": "#E58500",
       "srm": 9,
+      "ready": "",
+      "guest": false,
       "icon": "",
       "level": 100,
       "status": "coming"
@@ -290,6 +272,16 @@
       "notes": "Used Prysma Galaxy",
       "color": "#F39C00",
       "srm": 7,
+      "icon": ""
+    },
+    {
+      "name": "Stella Artios",
+      "style": "European Lager",
+      "abv": "3.1",
+      "ibu": "20",
+      "notes": "Extract kit and kilo clone",
+      "color": "#FFCA5A",
+      "srm": 3,
       "icon": ""
     }
   ],

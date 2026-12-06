@@ -312,6 +312,13 @@
   .st{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--muted);flex:0 0 auto}
   .st i{width:8px;height:8px;border-radius:50%;background:var(--green)}
   .st-kicked i{background:var(--red)} .st-coming i{background:var(--accent)}
+  .st-empty i{background:#c7c7cc} .card.empty .tapsum .tname b{color:var(--muted);font-weight:500}
+  .fillpick{display:flex;flex-direction:column;gap:8px;margin:6px 0 12px}
+  .fillpick button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 14px;font-size:15px;
+    border:1px solid #e4e4e9;border-radius:10px;background:#fff;color:inherit;cursor:pointer}
+  .fillpick button .dot{width:10px;height:10px;border-radius:50%;flex:0 0 auto}
+  .fillpick button small{color:var(--muted);margin-left:auto;font-size:13px}
+  .fillpick .manual{justify-content:center;font-weight:600;background:#111;color:#fff;border-color:#111}
   #taps .card.kicked .tapsum .tname b{color:var(--muted);text-decoration:line-through}
   #taps .card.open .tapsum{border-bottom:1px solid var(--line)}
   #taps .card.open .tapsum .chev{transform:rotate(45deg)}
@@ -1071,35 +1078,44 @@
     });
   }
 
-  /* Move a tap to a number, shifting everything between out of the way — the way a
-     list reorders, not a swap. Sending 9 to 2 makes the old 2 become 3, 3 become 4,
-     and so on up to the gap the beer left behind. Swapping was simpler but wrong:
-     it left the other eight beers in an order nobody asked for. */
+  /* A beer stays on its tap until it blows (Jesse 2026-12-06), so moving one never
+     shuffles the rest. Setting a number either takes a free/empty tap, or swaps with
+     the one beer already there; nothing else changes number. */
   function setTapNumber(index, wanted){
     var t = data.taps[index];
     if(!t) return;
-
     var was = Number(t.num);
-    if(!isFinite(was)) was = index + 1;
+    var n = Math.max(1, Math.floor(Number(wanted) || 0));
+    if(!n || n === was){ sortTaps(); return; }
 
-    /* A number is a position on a wall, so it cannot exceed the taps there are — but a
-       venue numbering its second bar 11 to 20 keeps that, hence the max rather than
-       just the count. */
-    var top = data.taps.length;
-    for(var k = 0; k < data.taps.length; k++){
-      top = Math.max(top, Number(data.taps[k].num) || 0);
-    }
-    var n = Math.max(1, Math.min(top, Math.floor(Number(wanted) || 0)));
-    if(n === was){ sortTaps(); return; }
-
+    var other = null;
     for(var j = 0; j < data.taps.length; j++){
-      if(j === index) continue;
-      var v = Number(data.taps[j].num);
-      if(!isFinite(v)) continue;
-      if(n < was && v >= n && v < was)      data.taps[j].num = v + 1;  /* moved up: push down */
-      else if(n > was && v > was && v <= n) data.taps[j].num = v - 1;  /* moved down: pull up */
+      if(j !== index && Number(data.taps[j].num) === n){ other = data.taps[j]; break; }
     }
-    t.num = n;
+    if(other && other.status === "empty"){
+      /* Onto an empty tap: the empty slot is used up. A beer that was on a tap leaves
+         that tap empty; a coming-soon beer starts pouring. */
+      data.taps.splice(data.taps.indexOf(other), 1);
+      t.num = n;
+      if(t.status === "coming"){ t.status = "pouring"; t.level = 100; delete t.ready; renumberComing(); }
+      else if(isFinite(was)) data.taps.push(emptyTap(was));
+    } else if(other){
+      other.num = was; t.num = n;
+    } else {
+      t.num = n;
+    }
+    sortTaps();
+  }
+
+  function emptyTap(n){ return { num:n, name:"", status:"empty" }; }
+
+  /* Coming-soon beers are a queue, not taps: keep them numbered straight after the
+     last real tap so taking one never leaves a gap on the board. Taps never move. */
+  function renumberComing(){
+    sortTaps();
+    var top = 0;
+    data.taps.forEach(function(t){ if(t.status !== "coming") top = Math.max(top, Number(t.num) || 0); });
+    data.taps.forEach(function(t){ if(t.status === "coming") t.num = ++top; });
     sortTaps();
   }
 
@@ -1468,6 +1484,14 @@
   var openTaps = [];
   function isOpen(t){ return openTaps.indexOf(t) !== -1; }
   function tapSummary(t){
+    if(t.status === "empty"){
+      return '<div class="tapsum" role="button" tabindex="0" aria-expanded="' + (isOpen(t) ? "true" : "false") + '">' +
+        '<span class="tn">' + esc(t.num) + '</span>' +
+        '<span class="tname"><b>No beer on this tap</b><span>Tap to choose what goes on next</span></span>' +
+        '<span class="st st-empty"><i></i>Empty</span>' +
+        '<span class="chev"></span>' +
+      '</div>';
+    }
     var st = t.status === "kicked" ? "kicked" : t.status === "coming" ? "coming" : "pouring";
     var pill = st === "kicked" ? "Kicked" : st === "coming" ? "Coming" : "Pouring";
     var meta = [t.style, t.abv ? String(t.abv).replace(/%$/, "") + "%" : ""].filter(Boolean).join(" \u00b7 ");
@@ -1501,6 +1525,29 @@
 
   function renderTaps(){
     $("taps").innerHTML = data.taps.map(function(t, i){
+      if(t.status === "empty"){
+        var coming = [];
+        data.taps.forEach(function(c, ci){ if(c.status === "coming" && String(c.name || "").trim()) coming.push([c, ci]); });
+        return '' +
+        '<div class="card empty' + (isOpen(t) ? " open" : "") + '" data-i="' + i + '">' +
+          tapSummary(t) +
+          '<div class="body">' +
+          '<div class="field"><label>What goes on tap ' + esc(t.num) + ' next?</label>' +
+          '<div class="fillpick">' +
+            (coming.length
+              ? coming.map(function(p){
+                  var c = p[0];
+                  return '<button type="button" data-fill="' + p[1] + '"><i class="dot" style="background:' + esc(c.color || "#e0a63a") + '"></i>' +
+                    '<span>' + esc(c.name) + '</span><small>' + esc([c.style, c.abv ? String(c.abv).replace(/%$/, "") + "%" : ""].filter(Boolean).join(" \u00b7 ")) + '</small></button>';
+                }).join("")
+              : '<div class="hint">No coming-soon beers to choose from.</div>') +
+            '<button type="button" class="manual" data-act="manual">Type in a new beer</button>' +
+          '</div></div>' +
+          '<div class="cardfoot"><div class="spacer"></div>' +
+            '<button class="btn-sm btn-ghost" data-act="del">Remove this tap</button></div>' +
+          '</div>' +
+        '</div>';
+      }
       var kicked = t.status === "kicked", st = t.status || "pouring";
       function seg(v, label){
         return '<button type="button" class="seg' + (st === v ? " on" : "") + '" data-status="' + v + '">' + label + '</button>';
@@ -1906,17 +1953,49 @@
       if(lv > 0  && data.taps[i].status === "kicked")   data.taps[i].status = "pouring";
       renderTaps(); touched(); return;
     }
+    if(btn.dataset.fill != null){
+      var src = data.taps[Number(btn.dataset.fill)], slot = data.taps[i];
+      if(!src || !slot || slot.status !== "empty") return;
+      src.num = slot.num; src.status = "pouring"; src.level = 100; delete src.ready;
+      data.taps.splice(i, 1);
+      var oi = openTaps.indexOf(slot); if(oi !== -1) openTaps.splice(oi, 1);
+      renumberComing(); renderTaps(); touched();
+      setStatus('"' + src.name + '" is now on tap ' + src.num + '.');
+      return;
+    }
     var act = btn.dataset.act;
     if(act === "lib"){
       if(saveToLibrary(data.taps[i])) setStatus('Saved "' + data.taps[i].name + '" to your recipes.');
       return;
     }
+    if(act === "manual"){
+      /* Same tap number, fresh beer: the empty slot becomes a blank beer to type into. */
+      var fresh = blankTap(data.taps[i].num);
+      data.taps[i] = fresh; openTaps.push(fresh);
+      renderTaps(); touched();
+      var mc = document.querySelector('.card[data-i="' + data.taps.indexOf(fresh) + '"] [data-f="name"]');
+      if(mc) mc.focus();
+      return;
+    }
     if(act === "del"){
       var gone = data.taps[i];
       var kept = gone.name ? " It's saved in your recipes, so you can put it back later." : "";
-      if(!confirm('Remove "' + (gone.name || "this beer") + '" from the list?' + kept)) return;
+      if(gone.status === "empty"){
+        if(!confirm("Take tap " + gone.num + " off the list altogether? Only do this if the tap itself is gone.")) return;
+        data.taps.splice(i, 1); renderTaps(); touched(); return;
+      }
+      if(gone.status === "coming"){
+        if(!confirm('Remove "' + (gone.name || "this beer") + '" from coming soon?' + kept)) return;
+        if(gone.name) saveToLibrary(gone, true);
+        data.taps.splice(i, 1); renumberComing(); renderTaps(); touched(); return;
+      }
+      if(!confirm('Take "' + (gone.name || "this beer") + '" off tap ' + gone.num + '? The tap stays empty until you choose the next beer.' + kept)) return;
       if(gone.name) saveToLibrary(gone, true);      /* never lose a recipe */
-      data.taps.splice(i, 1); renderTaps(); touched();
+      /* A beer stays on its tap until it blows, and nothing else moves: the tap keeps
+         its number and waits, empty, for the next beer. */
+      var hole = emptyTap(gone.num);
+      data.taps[i] = hole; openTaps.push(hole);
+      renderTaps(); touched();
     } else if((act === "up" && i > 0) || (act === "down" && i < data.taps.length - 1)){
       /* Swap numbers with the neighbour rather than array slots, so the arrows and the
          number field cannot disagree about the running order. */
@@ -2372,7 +2451,7 @@
     }
     var blanks = [];
     data.taps.forEach(function(t){
-      if(String(t.name || "").trim() === "") blanks.push(t.num);
+      if(t.status !== "empty" && String(t.name || "").trim() === "") blanks.push(t.num);
     });
     if(blanks.length){
       var which = blanks.length === 1 ? ("Tap " + blanks[0] + " has")
