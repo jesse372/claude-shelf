@@ -1232,7 +1232,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261127-214358";
+  var BUILD = "20261207-111539";
 
   (function(){
     function check(){
@@ -1263,7 +1263,7 @@
     if(!wrap) return;
 
     var SIGNAL_URL = "https://ontap-publish.madlad-taps.workers.dev/laugh";
-    var POLL_MS = 3000;
+    var POLL_MS = 10000;   /* every poll is a Cloudflare KV read (free: 100k/day); 3s used 29k/day per TV */
     var lastSeen = null, running = false;
 
     function done(ms){ setTimeout(function(){ running = false; }, ms); }

@@ -6,7 +6,7 @@ description: "Mess with the MadLad tap list TVs (the taplist screen / the telly)
 # telly — the tap list TVs, on command
 
 `telly` is on PATH (`~/.local/bin/telly` → `scripts/telly`). Every TV polls the
-`ontap-publish` worker every 3s, so an effect lands within ~3s of sending.
+`ontap-publish` worker every 10s, so an effect lands within ~10s of sending.
 
 ```bash
 telly jumble [secs]              # scramble every word on the board (default 2s)

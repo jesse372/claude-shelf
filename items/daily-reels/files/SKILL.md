@@ -660,3 +660,8 @@ Jesse: Stories must feel like we genuinely post there. NEVER re-share reels/feed
 - `.23-.29` phone clips: Jesse taps "+ Add a Story" in the app's Stories tab; Worker stores 20 MB parts in KV (`up:<uid>:<n>`, list `uploads`); the 10-min watcher runs `stories.pull()` -> 9:16 (blur fill for landscape, HDR tonemap, max 59 s) -> publish -> approve. Upload = approval; posts the same evening or ~15 min later if already evening.
 - Files live in out-stories/ (LaCie), separate from out/ so TikTok/captions/slot cleanup never touch them. Worker posts kind "story" as media_type STORIES (no caption/tags possible). Event Stories need approval in the Stories tab; declines = slot dropped for good.
 - Not built: 'gallery delivered' (px_collections.json stale since 10-24), sneak peeks (consent gate). Instagram's API can't add polls, questions, music or link stickers.
+- 2026-12-07 INSTA360 6 DEC (Rhea & Rhys, pine forest portraits + temple hall ceremony): /Volumes/Back Up/JC Reels/insta360-2026-12-06/{insv,lrv,transcripts,reframed}
+  (32 files, sizes checked; card was in the MacBook). Best 360 footage so far = standing close in the forest (082, 084, 086). Recipe that passed QC: stab360 face_track +
+  render W=1296 H=2304 hfov=76, then stab2.run(sigma 2-8). stab2 NEEDS the oversized source (a 1080 source = no correction at all). Start the render where the camera
+  is still: starting mid-turn (110.6 s) tilted the horizon ~10 deg. Reel native-disembodied-voice -> 2026-12-09.37 pinned, unapproved. Unused: 086 40-48 s kiss.
+  The card still holds Oct 3 - Nov 14 clips (already copied); camera memory = Nov 28 (already copied). Never run whisper on the chanting clips (087+): it never finishes.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # telly — mess with the MadLad tap list TVs from the command line.
-# Every screen polls the ontap-publish worker every 3s, so effects land within ~3s.
+# Every screen polls the ontap-publish worker every 10s, so effects land within ~10s.
 set -euo pipefail
 W="https://ontap-publish.madlad-taps.workers.dev"
 
