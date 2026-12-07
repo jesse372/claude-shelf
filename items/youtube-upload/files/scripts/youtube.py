@@ -185,7 +185,7 @@ def credentials(force_refresh=False):
         blob = read(path)
         if not set(SCOPES).issubset(set(blob.get("scopes", []))) or blob.get("token_uri") != "https://oauth2.googleapis.com/token":
             raise UploadError("Saved credentials do not have the required scopes/endpoints. Reconnect YouTube.")
-        creds = Credentials.from_authorized_user_info(blob, SCOPES)
+        creds = Credentials.from_authorized_user_info(blob, blob["scopes"])   # keep an optional manage scope across refreshes
         if force_refresh or not creds.valid:
             if not creds.refresh_token:
                 raise UploadError("No refresh token. Reconnect using youtube.sh auth.")
@@ -570,6 +570,40 @@ def set_privacy(args):
     if r.status_code != 200: error_response(r)
     output({"privacy_set": True, **view, "now": r.json()["status"]["privacyStatus"], "at": now()})
 
+
+def set_branding(args):
+    """Set this channel's description, keywords, country and/or banner (needs auth --manage). Fields not given stay as they are.
+    The profile picture cannot be set through Google's API: do that in YouTube Studio."""
+    if MANAGE_SCOPE not in read(ROOT / "oauth.token").get("scopes", []):
+        raise UploadError("This connection can only upload. Reconnect once with: youtube.sh --profile P auth --manage --channel-id ...")
+    sess = session(); me = channel(sess)
+    if me["id"] != read(ROOT / "channel.json")["id"]: raise UploadError("Connected channel differs from the saved binding. Nothing was changed.")
+    r = request(sess, "GET", API + "channels", params={"part": "brandingSettings", "id": me["id"]})
+    if r.status_code != 200: error_response(r)
+    old = r.json()["items"][0].get("brandingSettings", {}); ch = dict(old.get("channel", {}))
+    if args.description_file: ch["description"] = Path(args.description_file).expanduser().read_text().strip()
+    if args.keywords: ch["keywords"] = args.keywords
+    if args.country: ch["country"] = args.country
+    if len(ch.get("description", "")) > 1000: raise UploadError("A channel description can be at most 1000 characters.")
+    banner = Path(args.banner).expanduser() if args.banner else None
+    if banner and (banner.suffix.lower() not in (".jpg", ".jpeg", ".png") or banner.stat().st_size > 6 * 1024 * 1024):
+        raise UploadError("The banner must be a JPG or PNG under 6 MB (2560x1440 recommended).")
+    view = {"channel": me, "before": old.get("channel", {}), "after": ch, "banner": str(banner) if banner else None}
+    if not args.confirm: output({"preview_only": True, **view}); return
+    body = {"id": me["id"], "brandingSettings": {"channel": ch}}
+    if old.get("image", {}).get("bannerExternalUrl"): body["brandingSettings"]["image"] = {"bannerExternalUrl": old["image"]["bannerExternalUrl"]}
+    if banner:
+        with open(banner, "rb") as handle:
+            r = request(sess, "POST", UPLOAD + "channelBanners/insert", params={"uploadType": "media"},
+                        headers={"Content-Type": "image/png" if banner.suffix.lower() == ".png" else "image/jpeg"}, data=handle)
+        if r.status_code != 200: error_response(r)
+        body["brandingSettings"]["image"] = {"bannerExternalUrl": r.json()["url"]}
+    r = request(sess, "PUT", API + "channels", params={"part": "brandingSettings"}, json=body)
+    if r.status_code != 200: error_response(r)
+    r = request(sess, "GET", API + "channels", params={"part": "brandingSettings", "id": me["id"]})
+    output({"branding_set": True, "channel": me, "now": r.json()["items"][0].get("brandingSettings", {}) if r.status_code == 200 else "unverified", "at": now()})
+
+
 def status(args):
     path = job_path(args.job)
     with lock("uploads"):
@@ -604,6 +638,9 @@ def main():
     p = sub.add_parser("status"); p.add_argument("job"); p.add_argument("--live", action="store_true"); p.set_defaults(func=status)
     p = sub.add_parser("set-privacy", help="change visibility of an existing video (needs auth --manage)")
     p.add_argument("video_id"); p.add_argument("privacy", choices=["private", "unlisted", "public"]); p.add_argument("--confirm", action="store_true"); p.set_defaults(func=set_privacy)
+    p = sub.add_parser("set-branding", help="set the channel's description, keywords, country and banner (needs auth --manage)")
+    p.add_argument("--description-file"); p.add_argument("--keywords"); p.add_argument("--country"); p.add_argument("--banner")
+    p.add_argument("--confirm", action="store_true"); p.set_defaults(func=set_branding)
     p = sub.add_parser("set-thumbnail", help="replace the thumbnail of an existing video on this channel")
     p.add_argument("video_id"); p.add_argument("file"); p.add_argument("--confirm", action="store_true"); p.set_defaults(func=set_thumbnail)
     args = parser.parse_args()

@@ -64,6 +64,8 @@ The shared installation is `~/.claude/skills/youtube-upload/scripts/youtube.sh`.
 - To replace the thumbnail of a video already on the channel (only when the user asks):
   `youtube.sh --profile PROFILE set-thumbnail VIDEO_ID '/path/thumb.jpg'` previews; add `--confirm` to apply.
   It checks the video belongs to that profile's channel and changes nothing else.
+- `youtube.sh --profile P set-branding [--description-file F] [--keywords '...'] [--country AU] [--banner B.jpg]` previews; `--confirm` applies
+  (only when the user asks; needs one `auth --manage`). The profile picture can't be set by API: YouTube Studio only.
 - The command does not delete videos, change other existing metadata/visibility, or upload on a
   background schedule. Initial publication scheduling is performed by YouTube itself.
 - Tokens and session URLs live under `~/.youtube-upload/profiles/PROFILE/` in mode-0600 files
