@@ -665,3 +665,5 @@ Jesse: Stories must feel like we genuinely post there. NEVER re-share reels/feed
   render W=1296 H=2304 hfov=76, then stab2.run(sigma 2-8). stab2 NEEDS the oversized source (a 1080 source = no correction at all). Start the render where the camera
   is still: starting mid-turn (110.6 s) tilted the horizon ~10 deg. Reel native-disembodied-voice -> 2026-12-09.37 pinned, unapproved. Unused: 086 40-48 s kiss.
   The card still holds Oct 3 - Nov 14 clips (already copied); camera memory = Nov 28 (already copied). Never run whisper on the chanting clips (087+): it never finishes.
+- 2026-12-08 TikTok signed out -> new `tiktok_web/login_relay.py TOKEN` + cloudflared on 127.0.0.1:8768 = ONE steady link for Jesse's phone (always the newest code; pauses + restarts the TikTok job).
+  After Confirm TikTok may ask 'Verify identity': click Email, the 6-digit code goes to his personal Gmail, ask him for it.
