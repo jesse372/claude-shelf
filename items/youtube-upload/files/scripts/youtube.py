@@ -432,7 +432,11 @@ def verify(sess, job, path):
             want, got = want.rstrip(), got.rstrip()     # YouTube strips trailing whitespace/newlines on save
         if got != want:
             issues.append(f"{key} differs from the upload plan")
-    if sorted(snippet.get("tags", [])) != sorted(job["body"]["snippet"].get("tags", [])):
+    processing = video.get("processingDetails", {})
+    ready = actual.get("uploadStatus") == "processed" or processing.get("processingStatus") == "succeeded"
+    # YouTube returns NO tags while a fresh upload is still processing (2026-12-08: two false "tags differ" alarms);
+    # an empty list then is not a mismatch. A wrong non-empty list, or an empty one once processed, still is.
+    if sorted(snippet.get("tags", [])) != sorted(job["body"]["snippet"].get("tags", [])) and (ready or snippet.get("tags")):
         issues.append("tags differ from the upload plan")
     for key in ("selfDeclaredMadeForKids", "containsSyntheticMedia"):
         if key in requested and actual.get(key) != requested[key]:
@@ -446,12 +450,10 @@ def verify(sess, job, path):
         returned_time = actual.get("publishAt", "")
         if not returned_time or datetime.fromisoformat(returned_time.replace("Z", "+00:00")) != datetime.fromisoformat(requested["publishAt"].replace("Z", "+00:00")):
             issues.append("scheduled publication time differs")
-    processing = video.get("processingDetails", {})
     if actual.get("uploadStatus") in {"failed", "rejected", "deleted"} or processing.get("processingStatus") in {"failed", "terminated"}:
         issues.append("YouTube processing failed/rejected/deleted the upload")
     job["verification"] = {"checked_at": now(), "status": actual,
                            "processing": processing, "issues": issues}
-    ready = actual.get("uploadStatus") == "processed" or processing.get("processingStatus") == "succeeded"
     job["phase"] = "needs_attention" if issues else ("verified" if ready else "processing")
     save(path, job)
     if issues:
