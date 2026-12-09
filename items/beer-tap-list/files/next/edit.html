@@ -2,13 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Edit the Tap List</title>
-<meta name="theme-color" content="#f6f1e7">
+<meta name="theme-color" content="#0a0c06">
 <link rel="icon" href="favicon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<script>(function(){var d=document.documentElement;function f(){var t=matchMedia("(pointer: coarse)").matches||"ontouchstart" in window,sw=Math.min(screen.width,screen.height);d.style.zoom="";var r=innerWidth/sw,z=(t&&sw<700&&r>1.2)?r:1;d.style.zoom=z>1?z.toFixed(3):"";d.style.setProperty("--ak-vh",(innerHeight/z/100)+"px")}f();addEventListener("resize",f)})();</script>
 <meta name="apple-mobile-web-app-title" content="Tap List">
 <link rel="manifest" href="edit.webmanifest">
 <style>
@@ -312,6 +314,13 @@
   .st{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--muted);flex:0 0 auto}
   .st i{width:8px;height:8px;border-radius:50%;background:var(--green)}
   .st-kicked i{background:var(--red)} .st-coming i{background:var(--accent)}
+  .st-empty i{background:#c7c7cc} .card.empty .tapsum .tname b{color:var(--muted);font-weight:500}
+  .fillpick{display:flex;flex-direction:column;gap:8px;margin:6px 0 12px}
+  .fillpick button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 14px;font-size:15px;
+    border:1px solid #e4e4e9;border-radius:10px;background:#fff;color:inherit;cursor:pointer}
+  .fillpick button .dot{width:10px;height:10px;border-radius:50%;flex:0 0 auto}
+  .fillpick button small{color:var(--muted);margin-left:auto;font-size:13px}
+  .fillpick .manual{justify-content:center;font-weight:600;background:#111;color:#fff;border-color:#111}
   #taps .card.kicked .tapsum .tname b{color:var(--muted);text-decoration:line-through}
   #taps .card.open .tapsum{border-bottom:1px solid var(--line)}
   #taps .card.open .tapsum .chev{transform:rotate(45deg)}
@@ -404,19 +413,366 @@
     details .inner,details .pad{padding:0 14px 14px}
     summary{padding:14px}
   }
+  /* ==========================================================================
+     appkit (2026-12-10): the shared app look of Jesse's apps, Tap List palette
+     "hop & gold". Overrides everything above. Reskin only.
+     ========================================================================== */
+/* appkit.css : the shared look of Jesse's apps, lifted from the Glasses Remote app (2026-12-09).
+   Inline this file into each app's page (Workers serve one HTML file). Class names are prefixed
+   ak- so they never clash with an app's own CSS. Change an app's flavour ONLY through --ak-hero
+   and --ak-accent on :root; everything else stays the same so the apps read as one family. */
+:root{
+  --ak-bg:#07071a; --ak-bg2:#141438; --ak-card:#14143a; --ak-card2:#1a1a47; --ak-line:#26265a;
+  --ak-ink:#fff; --ak-mid:#b4b4dc; --ak-low:#7474a6;
+  --ak-indigo:#6a5cff; --ak-violet:#9b7bff; --ak-pink:#ff8fd0; --ak-peach:#ffc39a;
+  --ak-mint:#5ef0cf; --ak-rose:#ff6b86; --ak-blue:#8fbcff; --ak-amber:#ffd27a;
+  --ak-accent:var(--ak-indigo); --ak-accent2:var(--ak-violet);
+  --ak-hero:linear-gradient(125deg,#5b6bff 0%,#8b6cff 34%,#c58bff 58%,#ff9fcf 80%,#ffc79c 100%);
+  --ak-glow:rgba(122,92,255,.75);
+  --ak-top:env(safe-area-inset-top,0px); --ak-bottom:env(safe-area-inset-bottom,0px);
+  --ak-r-card:22px; --ak-r-hero:28px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--ak-bg);-webkit-text-size-adjust:100%}
+body.ak{margin:0;min-height:calc(var(--ak-vh,1dvh)*100);color:var(--ak-ink);background:linear-gradient(180deg,var(--ak-bg),var(--ak-bg2)) fixed;
+  font-family:"Google Sans","Roboto",-apple-system,"SF Pro Text",system-ui,sans-serif;font-size:15px;line-height:1.4;
+  overflow-x:hidden;overscroll-behavior-y:none;-webkit-font-smoothing:antialiased;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body.ak input,body.ak textarea,body.ak .ak-selectable{user-select:text;-webkit-user-select:text}
+body.ak:before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:
+  radial-gradient(60% 38% at 85% 0%,rgba(122,92,255,.34),transparent 70%),
+  radial-gradient(55% 34% at 0% 28%,rgba(64,96,255,.18),transparent 70%),
+  radial-gradient(70% 40% at 50% 105%,rgba(255,143,208,.13),transparent 70%)}
+body.ak ::-webkit-scrollbar{display:none}
+body.ak svg.ak-i{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px;flex:none}
+body.ak button{font-family:inherit;cursor:pointer}
+body.ak a{color:inherit;text-decoration:none}
+
+/* shell: one scrolling column, phone width even on a desktop */
+.ak-app{position:relative;z-index:1;max-width:560px;margin:0 auto;padding-top:var(--ak-top)}
+.ak-page{display:none;padding:14px 20px calc(120px + var(--ak-bottom))}
+.ak-page.on{display:block;animation:ak-in .26s ease}
+@keyframes ak-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* header: avatar + greeting + status chip. NO website-style top bars, logos or hamburger menus */
+.ak-head{display:flex;align-items:center;gap:12px;margin:6px 0 20px}
+.ak-avatar{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:600;font-size:17px;
+  background:conic-gradient(from 210deg,var(--ak-indigo),var(--ak-pink),var(--ak-peach),var(--ak-indigo));box-shadow:0 6px 20px rgba(122,92,255,.45)}
+.ak-avatar span{width:38px;height:38px;border-radius:50%;background:var(--ak-card);display:grid;place-items:center}
+.ak-hello{flex:1;min-width:0;line-height:1.15}
+.ak-hello small{display:block;color:var(--ak-low);font-size:13px}
+.ak-hello b{font-size:20px;font-weight:600;letter-spacing:-.2px}
+.ak-chip{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:99px;background:var(--ak-card);border:1px solid var(--ak-line);font-size:12.5px;font-weight:500;color:var(--ak-mid);white-space:nowrap}
+.ak-dot{width:8px;height:8px;border-radius:50%;background:var(--ak-mint);box-shadow:0 0 0 4px rgba(94,240,207,.16)}
+.ak-chip.bad .ak-dot{background:var(--ak-rose);box-shadow:0 0 0 4px rgba(255,107,134,.18)}
+.ak-chip.idle .ak-dot{background:#6b6b95;box-shadow:none}
+.ak-back{width:44px;height:44px;border-radius:50%;border:1px solid var(--ak-line);background:var(--ak-card);color:#fff;display:grid;place-items:center;flex:none}
+
+/* hero: ONE per screen, holds the single most important number or state */
+.ak-hero{position:relative;border-radius:var(--ak-r-hero);padding:22px 22px 20px;min-height:160px;overflow:hidden;background:var(--ak-hero);
+  box-shadow:0 24px 50px -18px var(--ak-glow),inset 0 1px 0 rgba(255,255,255,.35)}
+.ak-hero:before{content:"";position:absolute;inset:-40%;background:radial-gradient(40% 40% at 30% 30%,rgba(255,255,255,.34),transparent 60%),radial-gradient(35% 35% at 78% 72%,rgba(120,230,255,.3),transparent 65%)}
+.ak-hero>*{position:relative}
+.ak-hero-row{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;letter-spacing:.14em;font-weight:600;color:rgba(255,255,255,.85);text-transform:uppercase}
+.ak-hero-tag{letter-spacing:0;text-transform:none;font-weight:500;font-size:12px;background:rgba(255,255,255,.22);padding:5px 10px;border-radius:99px}
+.ak-hero-big{font-size:34px;font-weight:600;letter-spacing:-.6px;margin:14px 0 2px;font-variant-numeric:tabular-nums}
+.ak-hero-sub{font-size:14px;color:rgba(255,255,255,.9)}
+.ak-hero-foot{margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.28);display:flex;gap:18px;font-size:13px;color:rgba(255,255,255,.85)}
+.ak-hero-foot b{display:block;font-size:17px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums}
+
+/* headings */
+.ak-h2{font-size:22px;font-weight:600;letter-spacing:-.3px;margin:8px 0 4px}
+.ak-lead{color:var(--ak-low);font-size:14px;margin:0 0 18px}
+.ak-h3{display:flex;justify-content:space-between;align-items:center;font-size:16px;font-weight:600;margin:26px 2px 12px}
+.ak-h3 a,.ak-h3 button{font-size:13px;color:#a996ff;font-weight:500;background:none;border:0;padding:0}
+
+/* cards, tiles, rows */
+.ak-card{background:var(--ak-card);border:1px solid var(--ak-line);border-radius:var(--ak-r-card)}
+.ak-pad{padding:16px}
+.ak-grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ak-press{transition:transform .12s,background .12s}
+.ak-press:active{transform:scale(.97);background:var(--ak-card2)}
+.ak-ic{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;flex:none}
+.ak-ic.mint{background:rgba(94,240,207,.14);color:var(--ak-mint)} .ak-ic.rose{background:rgba(255,107,134,.15);color:var(--ak-rose)}
+.ak-ic.vio{background:rgba(155,123,255,.18);color:#b9a4ff} .ak-ic.pea{background:rgba(255,195,154,.15);color:var(--ak-peach)}
+.ak-ic.blu{background:rgba(110,170,255,.16);color:var(--ak-blue)} .ak-ic.amb{background:rgba(255,210,122,.14);color:var(--ak-amber)}
+.ak-act{display:flex;align-items:center;gap:12px;padding:15px 16px;font-size:15px;font-weight:500;color:#fff;text-align:left;width:100%}
+.ak-tile{padding:18px 16px;display:flex;flex-direction:column;gap:22px;color:#fff;text-align:left;width:100%}
+.ak-tile b{font-size:16px;font-weight:600;display:block}
+.ak-tile small{display:block;color:var(--ak-low);font-size:12.5px;margin-top:3px}
+.ak-stat b{font-size:26px;font-weight:600;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.ak-list{padding:4px 16px}
+.ak-row{display:flex;align-items:center;gap:13px;padding:14px 0;border-bottom:1px solid var(--ak-line);min-height:56px;width:100%;background:none;border-left:0;border-right:0;border-top:0;color:#fff;text-align:left}
+.ak-row:last-child{border-bottom:0}
+.ak-row .t{flex:1;min-width:0}
+.ak-row b{font-size:15.5px;font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ak-row small{color:var(--ak-low);font-size:13px;display:block}
+.ak-row .v{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ak-chev{color:var(--ak-low);width:18px;height:18px;flex:none}
+.ak-tag{font-size:11px;font-weight:500;color:#cdbcff;background:rgba(155,123,255,.16);padding:5px 9px;border-radius:99px;white-space:nowrap}
+.ak-tag.mint{color:var(--ak-mint);background:rgba(94,240,207,.13)} .ak-tag.rose{color:var(--ak-rose);background:rgba(255,107,134,.14)}
+.ak-tag.pea{color:var(--ak-peach);background:rgba(255,195,154,.14)} .ak-tag.blu{color:var(--ak-blue);background:rgba(110,170,255,.15)}
+.ak-empty{padding:28px 8px;text-align:center;color:var(--ak-low);font-size:14px}
+.ak-foot{color:var(--ak-low);font-size:12.5px;text-align:center;margin:20px 0 0;line-height:1.6}
+
+/* buttons: minimum 48px tall, pill shaped. One primary per screen */
+.ak-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 22px;border-radius:99px;border:0;color:#fff;font-size:15.5px;font-weight:600;
+  background:linear-gradient(135deg,var(--ak-accent),var(--ak-accent2));box-shadow:0 10px 22px -8px var(--ak-glow);transition:transform .12s,opacity .12s}
+.ak-btn:active{transform:scale(.96)}
+.ak-btn.wide{display:flex;width:100%}
+.ak-btn.ghost{background:var(--ak-card);border:1px solid var(--ak-line);box-shadow:none}
+.ak-btn.good{background:linear-gradient(135deg,#36d6b4,#16a58a);box-shadow:0 10px 22px -8px rgba(54,214,180,.7)}
+.ak-btn.danger{background:linear-gradient(135deg,#ff7c96,#d93a63);box-shadow:0 10px 22px -8px rgba(255,92,124,.7)}
+.ak-btn.sm{min-height:38px;padding:0 15px;font-size:13.5px}
+.ak-btn[disabled]{opacity:.45;pointer-events:none}
+.ak-round{width:46px;height:46px;border-radius:50%;border:0;display:grid;place-items:center;color:#fff;flex:none;background:linear-gradient(135deg,var(--ak-accent),var(--ak-accent2));box-shadow:0 8px 18px -6px var(--ak-glow)}
+
+/* segmented filter (instead of website tabs or dropdowns) */
+.ak-seg{display:flex;gap:4px;padding:4px;border-radius:99px;background:var(--ak-card);border:1px solid var(--ak-line);overflow-x:auto}
+.ak-seg button{flex:1;min-height:38px;padding:0 14px;border:0;border-radius:99px;background:none;color:var(--ak-low);font-size:13.5px;font-weight:500;white-space:nowrap;transition:background .2s,color .2s}
+.ak-seg button.on{background:linear-gradient(135deg,var(--ak-accent),var(--ak-accent2));color:#fff}
+
+/* inputs */
+.ak-field{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 20px;border-radius:99px;background:var(--ak-card);border:1px solid var(--ak-line);min-height:58px}
+.ak-field input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font:16px inherit}
+.ak-field input::placeholder,.ak-input::placeholder{color:var(--ak-low)}
+.ak-input{width:100%;min-height:52px;padding:14px 16px;border-radius:18px;background:var(--ak-card);border:1px solid var(--ak-line);color:#fff;font:16px inherit;outline:0}
+.ak-input:focus,.ak-field:focus-within{border-color:var(--ak-violet)}
+.ak-label{display:block;font-size:13px;color:var(--ak-low);margin:16px 4px 7px}
+.ak-sw{width:50px;height:30px;border-radius:99px;background:rgba(255,255,255,.12);position:relative;transition:background .2s;flex:none;border:0;padding:0}
+.ak-sw:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.ak-sw.on{background:linear-gradient(135deg,var(--ak-accent),var(--ak-accent2))}
+.ak-sw.on:after{transform:translateX(20px)}
+
+/* progress */
+.ak-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden}
+.ak-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--ak-accent),var(--ak-pink))}
+.ak-skel{border-radius:14px;background:linear-gradient(90deg,var(--ak-card) 25%,var(--ak-card2) 50%,var(--ak-card) 75%);background-size:200% 100%;animation:ak-sk 1.2s linear infinite;min-height:18px}
+@keyframes ak-sk{to{background-position:-200% 0}}
+
+/* floating bottom nav: 3 to 5 destinations, icon + short label. The ONLY top-level navigation */
+.ak-nav{position:fixed;left:max(16px,calc(50% - 264px));right:max(16px,calc(50% - 264px));bottom:calc(14px + var(--ak-bottom));z-index:20;height:68px;border-radius:26px;
+  display:flex;align-items:center;justify-content:space-around;background:#191945;border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 40px -12px rgba(0,0,0,.7)}
+.ak-nav button,.ak-nav a{background:none;border:0;color:var(--ak-low);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:500;min-width:56px;padding:6px 0;transition:color .2s;position:relative}
+.ak-nav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ak-nav .on{color:#fff}
+.ak-nav .on svg{color:#b9a4ff;filter:drop-shadow(0 0 8px rgba(155,123,255,.9))}
+.ak-nav .badge{position:absolute;top:0;right:8px;min-width:17px;height:17px;padding:0 5px;border-radius:99px;background:var(--ak-rose);color:#fff;font-size:10.5px;font-weight:600;display:grid;place-items:center}
+
+/* bottom sheet (instead of alert(), confirm() or a new web page) */
+.ak-scrim{position:fixed;inset:0;z-index:40;background:rgba(3,3,14,.62);opacity:0;pointer-events:none;transition:opacity .22s}
+.ak-scrim.on{opacity:1;pointer-events:auto}
+.ak-sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;max-width:560px;margin:0 auto;max-height:calc(var(--ak-vh,1dvh)*88);overflow-y:auto;padding:10px 20px calc(24px + var(--ak-bottom));
+  background:#14143a;border:1px solid var(--ak-line);border-bottom:0;border-radius:28px 28px 0 0;transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.ak-sheet.on{transform:none}
+.ak-grab{width:40px;height:5px;border-radius:99px;background:rgba(255,255,255,.2);margin:0 auto 16px}
+
+/* toast (instead of alert()) */
+.ak-toast{position:fixed;left:50%;bottom:calc(96px + var(--ak-bottom));z-index:60;transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:all .25s;
+  padding:12px 18px;border-radius:99px;background:#24245c;border:1px solid rgba(255,255,255,.14);color:#fff;font-size:14px;font-weight:500;box-shadow:0 14px 30px -10px rgba(0,0,0,.7);max-width:86vw;text-align:center}
+.ak-toast.on{transform:translate(-50%,0);opacity:1}
+
+@media (prefers-reduced-motion:reduce){.ak-page.on,.ak-skel{animation:none}.ak-press,.ak-btn{transition:none}}
+
+  :root{
+    --ak-bg:#0a0c06; --ak-bg2:#131a0b; --ak-card:#141b0d; --ak-card2:#1c2513; --ak-line:#2b3620;
+    --ak-mid:#c3cfae; --ak-low:#86936f; --ak-accent:#a6dc3c; --ak-accent2:#f2c443;
+    --ak-hero:linear-gradient(125deg,#93d147 0%,#c9e055 40%,#f4c84a 72%,#f29a3a 100%);
+    --ak-glow:rgba(166,220,60,.5);
+    /* the editor's own variables, re-pointed at the dark palette */
+    --bg:#0a0c06; --card:#141b0d; --ink:#f4f7ec; --muted:#9aa78a; --faint:#6f7b5c; --line:#2b3620;
+    --soft:#1c2513; --accent:#b9e45a; --accent-ink:#d3ef86; --gold:#f2c443;
+    --green:#7fe08a; --red:#ff7a8e; --radius:20px;
+    --font:"Google Sans","Roboto",-apple-system,"SF Pro Text",system-ui,sans-serif;
+  }
+  html{background:var(--ak-bg)}
+  body.ak{font-family:var(--font);padding-bottom:calc(190px + var(--ak-bottom))}
+  body.ak:not(.dirty){padding-bottom:calc(170px + var(--ak-bottom))}
+  body.ak:before{background:
+    radial-gradient(60% 38% at 85% 0%,rgba(166,220,60,.20),transparent 70%),
+    radial-gradient(55% 34% at 0% 28%,rgba(242,196,67,.10),transparent 70%),
+    radial-gradient(70% 40% at 50% 105%,rgba(242,154,58,.10),transparent 70%)}
+  body.ak .wrap{position:relative}
+  body.ak .wrap{max-width:560px;margin:0 auto;padding:calc(var(--ak-top) + 10px) 18px 0}
+
+  /* header */
+  .ak-avatar{background:conic-gradient(from 210deg,#a6dc3c,#f2c443,#f29a3a,#a6dc3c);box-shadow:0 6px 20px rgba(166,220,60,.35);color:var(--ak-accent)}
+  .ak-avatar span{color:#d3ef86}
+  .ak-hello small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ak-hello b{font-size:22px}
+  .tl-chip .on-dirty{display:none} body.dirty .tl-chip .on-clean{display:none} body.dirty .tl-chip .on-dirty{display:inline}
+  body.dirty .tl-chip .ak-dot{background:var(--ak-accent2);box-shadow:0 0 0 4px rgba(242,196,67,.18)}
+
+  /* hero (dark text on the light hop-to-amber gradient) */
+  .ak-hero{color:#10140a;margin-bottom:6px}
+  .ak-hero-row{color:rgba(16,20,10,.72)}
+  .ak-hero-tag{background:rgba(16,20,10,.12);color:#10140a}
+  .ak-hero-big{font-size:46px;line-height:1;margin-top:12px}
+  .ak-hero-sub{color:rgba(16,20,10,.78);font-weight:500}
+  .ak-hero-foot{border-top-color:rgba(16,20,10,.18);color:rgba(16,20,10,.7)}
+  .ak-hero-foot b{color:#10140a}
+  .tl-heroacts{display:flex;gap:10px;margin-top:16px}
+  body.ak .tl-heroacts button{flex:1 1 0;min-height:46px;border-radius:99px;border:0;font-size:14.5px;font-weight:600;
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 14px;width:auto;height:auto}
+  body.ak .tl-heroacts .dark{background:#10140a;color:#f4f7ec}
+  body.ak .tl-heroacts .light{background:rgba(255,255,255,.45);color:#10140a}
+  body.ak .tl-heroacts svg{width:19px;height:19px}
+
+  /* buttons on light gradients get dark text */
+  .ak-btn,.ak-seg button.on,.ak-round{color:#10140a}
+  .ak-btn.ghost,.ak-btn.danger{color:#fff}
+  .ak-sw.on,.ak-round{color:#10140a}
+  .ak-nav{background:#161e0e;border-color:rgba(255,255,255,.08)}
+  .ak-nav .on svg{color:#c4ec63;filter:drop-shadow(0 0 8px rgba(166,220,60,.8))}
+  .ak-sheet{background:#141b0d}
+  .ak-toast{background:#232e17;bottom:calc(170px + var(--ak-bottom))}
+  .ak-input:focus{border-color:var(--ak-accent)}
+
+  /* section headings */
+  body.ak h2{font-size:16px;font-weight:600;color:var(--ak-ink);letter-spacing:-.1px;margin:26px 4px 12px}
+
+  /* the bottom nav replaces the old phone tab bar, on every screen size */
+  body.ak nav.tabbar{display:flex;padding:0;backdrop-filter:none;-webkit-backdrop-filter:none}
+  body.ak nav.tabbar button{flex:0 0 auto;border:0;border-radius:0;min-height:0;min-width:64px;color:var(--ak-low);font-size:11px;padding:6px 0;gap:4px;background:none}
+  body.ak nav.tabbar button:hover,body.ak nav.tabbar button:active{background:none}
+  body.ak nav.tabbar button.on{color:#fff}
+  body.ak nav.tabbar button.on svg{color:#c4ec63}
+  body.ak nav.tabbar button svg{width:23px;height:23px}
+  body.ak[data-tab="beers"] .tab:not(#tab-beers),body.ak[data-tab="screen"] .tab:not(#tab-screen),body.ak[data-tab="tvs"] .tab:not(#tab-tvs){display:none}
+  body.ak .tab{animation:ak-in .26s ease}
+  body.ak .mrow{display:flex;gap:10px;margin:4px 0 4px}
+  body.ak .mrow button{flex:1 1 0}
+
+  /* controls */
+  body.ak button{font-family:var(--font);border-radius:99px;min-height:44px;background:var(--ak-card2);color:var(--ak-ink);border:1px solid var(--ak-line);transition:transform .12s}
+  body.ak button:hover{filter:none;background:var(--ak-card2)}
+  body.ak button:active{transform:scale(.97)}
+  body.ak .btn-primary{background:linear-gradient(135deg,var(--ak-accent),var(--ak-accent2));color:#10140a;border:0;box-shadow:0 10px 22px -8px var(--ak-glow);min-height:50px}
+  body.ak .btn-primary:hover{background:linear-gradient(135deg,var(--ak-accent),var(--ak-accent2))}
+  body.ak .btn-ghost{background:var(--ak-card2);border-color:var(--ak-line);color:var(--ak-ink)}
+  body.ak .btn-danger{background:rgba(255,107,134,.10);border-color:rgba(255,107,134,.28);color:var(--ak-rose)}
+  body.ak .btn-sm{min-height:38px;padding:0 14px;font-size:13.5px}
+  body.ak input[type=text],body.ak input[type=number],body.ak input[type=url],body.ak input[type=date],body.ak input[type=email],
+  body.ak input[type=password],body.ak input[type=time],body.ak textarea,body.ak select{
+    background:var(--ak-bg2);border:1px solid var(--ak-line);color:var(--ak-ink);border-radius:14px;min-height:48px;padding:12px 14px;box-shadow:none;font-size:16px}
+  body.ak input::placeholder,body.ak textarea::placeholder{color:var(--ak-low)}
+  body.ak input:focus,body.ak textarea:focus,body.ak select:focus{border-color:var(--ak-accent);box-shadow:0 0 0 3px rgba(166,220,60,.15)}
+  body.ak select{-webkit-appearance:none;appearance:none;padding-right:38px;
+    background:var(--ak-bg2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2386936f' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center}
+  body.ak input[type=checkbox]{accent-color:var(--ak-accent)}
+  body.ak input[type=range]{accent-color:var(--ak-accent)}
+  body.ak label,body.ak .taplabel,body.ak .plab,body.ak .cap{color:var(--ak-low)}
+  body.ak .checkline label{color:var(--ak-ink)}
+  body.ak .hint{color:var(--ak-low)}
+  body.ak code{background:var(--ak-card2);color:var(--ak-mid)}
+
+  /* banners and notes become cards */
+  body.ak .banner{background:rgba(242,196,67,.08);border:1px solid rgba(242,196,67,.28);border-radius:var(--ak-r-card);color:var(--ak-ink);padding:16px}
+  body.ak .banner.danger{background:rgba(255,107,134,.08);border-color:rgba(255,107,134,.3)}
+  body.ak .note{background:var(--ak-card2);border:1px solid var(--ak-line);border-radius:16px;color:var(--ak-mid)}
+
+  /* beer list = one card with rows */
+  body.ak #taps{background:var(--ak-card);border:1px solid var(--ak-line);border-radius:var(--ak-r-card)}
+  body.ak #taps .card{background:transparent}
+  body.ak #taps .card.kicked{background:transparent}
+  body.ak .card{background:var(--ak-card);border:1px solid var(--ak-line);border-radius:var(--ak-r-card)}
+  body.ak .tapsum{min-height:64px}
+  body.ak .tapsum .tn{width:34px;height:34px;background:var(--ak-card2);color:var(--ak-mid);border:1px solid var(--ak-line)}
+  body.ak .tapsum .tname b{font-weight:500;font-size:15.5px}
+  body.ak .tapsum .tname span{color:var(--ak-low)}
+  body.ak .st{color:var(--ak-mid);background:var(--ak-card2);padding:5px 10px;border-radius:99px;font-size:12px}
+  body.ak .st i{background:var(--ak-mint);box-shadow:0 0 0 3px rgba(94,240,207,.14)}
+  body.ak .st-kicked i{background:var(--ak-rose);box-shadow:0 0 0 3px rgba(255,107,134,.15)}
+  body.ak .st-coming i{background:var(--ak-accent2);box-shadow:0 0 0 3px rgba(242,196,67,.15)}
+  body.ak .st-empty i{background:#56604a;box-shadow:none}
+  body.ak .fillpick button{background:var(--ak-card2);border:1px solid var(--ak-line);border-radius:16px;min-height:50px;color:var(--ak-ink)}
+  body.ak .fillpick .manual{background:linear-gradient(135deg,var(--ak-accent),var(--ak-accent2));border:0;color:#10140a}
+  body.ak .segs{background:var(--ak-bg2);border:1px solid var(--ak-line);border-radius:99px;padding:4px}
+  body.ak .seg{border:0;border-radius:99px;background:transparent;min-height:38px;color:var(--ak-low)}
+  body.ak .seg.on{background:var(--ak-card2);color:var(--ak-ink);box-shadow:0 2px 8px rgba(0,0,0,.35)}
+  body.ak .seg.on[data-status=pouring]{color:var(--ak-mint)}
+  body.ak .seg.on[data-status=kicked]{color:var(--ak-rose)}
+  body.ak .seg.on[data-status=coming]{color:var(--ak-accent2)}
+  body.ak .cardfoot input.tapno[type=number]{background:var(--ak-bg2);color:var(--ak-ink);border:1px solid var(--ak-line);min-height:38px;height:38px;border-radius:12px;padding:0}
+  body.ak .ic{background:var(--ak-bg2);border:1px solid var(--ak-line);border-radius:14px;color:var(--ak-accent2);min-height:0}
+  body.ak .ic.on{border-color:var(--ak-accent);background:rgba(166,220,60,.12)}
+  body.ak .srmwrap{background:var(--ak-bg2);border:1px solid var(--ak-line);border-radius:16px}
+  body.ak .srm,body.ak .sw{min-height:0;border-radius:8px}
+  body.ak .srm.on,body.ak .sw.on{border-color:#fff}
+  body.ak .logoprev{background:var(--ak-bg2);border:1px dashed var(--ak-line);border-radius:16px;color:var(--ak-low)}
+
+  /* add rows under the list */
+  body.ak .libbar{background:var(--ak-card);border:1px solid var(--ak-line);border-radius:var(--ak-r-card);margin-top:12px}
+  body.ak .libbar button.addrow{background:transparent;border:0;border-radius:0;min-height:56px;color:var(--ak-ink);font-weight:500}
+  body.ak .libbar button.addrow + button.addrow{border-top:1px solid var(--ak-line)}
+  body.ak .libbar button.addrow svg{color:var(--ak-accent);width:22px;height:22px}
+  body.ak .libbar button.addrow:active{background:var(--ak-card2)}
+
+  /* folded sections */
+  body.ak details{background:var(--ak-card);border:1px solid var(--ak-line);border-radius:var(--ak-r-card)}
+  body.ak summary{min-height:58px;font-weight:500}
+  body.ak summary .sub{color:var(--ak-low)}
+  body.ak details.more{background:transparent;border:0;border-top:1px solid var(--ak-line);border-radius:0}
+  body.ak details.more summary{min-height:0}
+  body.ak .groupbox{border-color:var(--ak-line);border-radius:16px;background:var(--ak-bg2)}
+  body.ak .linkrow{color:var(--ak-ink);border-top-color:var(--ak-line);min-height:52px}
+  body.ak .chev{border-color:var(--ak-low)}
+
+  /* recipes picker = bottom sheet */
+  body.ak .libpick{background:rgba(3,5,2,.66);align-items:flex-end;padding:0;z-index:45}
+  body.ak .libbox{background:var(--ak-card);border:1px solid var(--ak-line);border-bottom:0;border-radius:28px 28px 0 0;max-width:560px;
+    max-height:calc(var(--ak-vh,1dvh)*86);padding:22px 20px calc(24px + var(--ak-bottom))}
+  body.ak .libbox h3{font-family:var(--font);font-size:20px;font-weight:600}
+  body.ak .librow{border-bottom-color:var(--ak-line);min-height:56px}
+  body.ak .libmeta{color:var(--ak-low)}
+  body.ak .librow button{white-space:nowrap;padding:0 13px;flex:0 0 auto}
+
+  /* TVs */
+  body.ak .tvcard{padding:6px 16px}
+  body.ak .tvrow{min-height:64px}
+  body.ak .tvrow:first-child{padding-top:12px}
+  body.ak .tvrow + .tvrow{border-top-color:var(--ak-line)}
+  body.ak .tvrow select{width:auto;max-width:60%}
+  body.ak .tog{width:50px;height:30px;min-height:0;border-radius:99px;background:rgba(255,255,255,.12);border:0}
+  body.ak .tog::after{top:3px;left:3px;width:24px;height:24px}
+  body.ak .tog[aria-checked="true"]{background:linear-gradient(135deg,var(--ak-accent),var(--ak-accent2))}
+  body.ak .tog[aria-checked="true"]::after{transform:translateX(20px)}
+
+  /* publish bar floats above the nav */
+  body.ak .publishbar{left:max(16px,calc(50% - 264px));right:max(16px,calc(50% - 264px));bottom:calc(92px + var(--ak-bottom));
+    background:#182110;border:1px solid rgba(255,255,255,.08);border-radius:24px;box-shadow:0 18px 40px -12px rgba(0,0,0,.75);
+    padding:10px 10px 10px 18px;backdrop-filter:none;-webkit-backdrop-filter:none;z-index:19}
+  body.ak .publishbar .wrap{padding:0;max-width:none;flex-wrap:wrap;gap:8px}
+  body.ak .publishbar #preview2,body.ak .publishbar #printmenu{display:none}
+  body.ak .publishbar .status{flex:1 1 auto;order:0;color:var(--ak-mid);font-size:13.5px;min-width:0}
+  body.ak .publishbar .status.ok{color:var(--ak-mint)}
+  body.ak .publishbar .status.err{color:var(--ak-rose)}
+  body.ak .publishbar #revert{flex:0 0 auto;order:1;min-height:38px;padding:0 12px;font-size:13.5px;border:0;background:transparent;color:var(--ak-accent2)}
+  body.ak .publishbar #publish{flex:1 1 100%;order:2;min-height:50px;font-size:16px}
+  body.ak .publishbar select,body.ak .publishbar #signout{order:3}
+  body.ak:not(.dirty) .publishbar .wrap{flex-wrap:nowrap}
+  body.ak:not(.dirty) .publishbar #publish{flex:0 0 auto;order:1;min-height:40px;padding:0 16px;font-size:14px;
+    background:var(--ak-card2);color:var(--ak-ink);border:1px solid var(--ak-line);box-shadow:none}
+  body.ak:not(.dirty) .status:not(.err):not(.ok)::before{background:var(--ak-mint);box-shadow:0 0 0 3px rgba(94,240,207,.15)}
+
+  /* question sheet */
+  .tl-askmsg{margin:2px 4px 16px;font-size:16px;line-height:1.5;color:var(--ak-ink);user-select:text;-webkit-user-select:text}
+  .tl-askbtns{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+  body.ak .tl-askbtns .ak-btn{border-radius:99px;min-height:52px}
+  body.ak .tl-askbtns .ak-btn.ghost{background:var(--ak-card2);border:1px solid var(--ak-line);color:#fff}
+
 </style>
 </head>
-<body>
-
-<div class="top">
-  <div class="wrap">
-    <div class="tt"><h1>Taps</h1><div class="topsub" id="topsub">&nbsp;</div></div>
-    <button class="iconbtn" id="preview" aria-label="Preview the TV" title="Preview the TV"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></button>
-    <button class="iconbtn" id="addtop" aria-label="Add a beer" title="Add a beer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
-  </div>
-</div>
+<body class="ak">
 
 <div class="wrap">
+
+  <header class="ak-head">
+    <div class="ak-avatar"><span><svg class="ak-i" viewBox="0 0 24 24"><path d="M5 8h11v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path d="M16 11h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2"/><path d="M5 8c0-2 1.5-3 3-3 .6-1.2 1.8-2 3.2-2 1.5 0 2.7.9 3.2 2.2C16 5.4 17 6.5 17 8"/><path d="M9 12v5M12 12v5"/></svg></span></div>
+    <div class="ak-hello"><small id="topsub">&nbsp;</small><b>Taps</b></div>
+    <span class="ak-chip tl-chip"><span class="ak-dot"></span><span class="on-clean">Up to date</span><span class="on-dirty">Not published</span></span>
+  </header>
 
   <div id="draftbanner" style="display:none" class="banner">
     <div class="t"><strong>You have unpublished changes</strong> from <span id="drafttime"></span>.</div>
@@ -457,6 +813,20 @@
   </div>
 
   <section class="tab" id="tab-beers">
+  <div class="ak-hero">
+    <div class="ak-hero-row"><span>On tap</span><span class="ak-hero-tag tl-chip"><span class="on-clean">Live on the TVs</span><span class="on-dirty">Changes not published</span></span></div>
+    <div class="ak-hero-big" id="hero-on">&nbsp;</div>
+    <div class="ak-hero-sub" id="hero-sub">beers pouring right now</div>
+    <div class="ak-hero-foot">
+      <div><b id="hero-come">&ndash;</b>Coming soon</div>
+      <div><b id="hero-kick">&ndash;</b>Kicked</div>
+      <div><b id="hero-empty">&ndash;</b>Empty taps</div>
+    </div>
+    <div class="tl-heroacts">
+      <button class="dark" id="addtop" aria-label="Add a beer"><svg class="ak-i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add a beer</button>
+      <button class="light" id="preview" aria-label="Preview the TV"><svg class="ak-i" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Preview TV</button>
+    </div>
+  </div>
   <h2>Beers</h2>
   <div id="taps"></div>
   <div class="libbar">
@@ -752,6 +1122,17 @@
       <button class="tog" id="autoOn" role="switch" aria-checked="false" aria-label="A gag on the hour"></button>
     </div>
     <div class="tvrow">
+      <div class="t"><strong>Which gag</strong></div>
+      <select id="laughPick" aria-label="Which gag" style="width:auto;max-width:60%">
+        <option value="">Next in rotation</option>
+        <option value="0">Doodle shower</option>
+        <option value="1">Browsing history</option>
+        <option value="2">Are you still drinking?</option>
+        <option value="3">Kid's crayon scribble</option>
+        <option value="4">The picture</option>
+      </select>
+    </div>
+    <div class="tvrow">
       <div class="t"><strong>Play a gag now</strong>
         <div class="hint" id="laughmsg" style="margin-top:2px">&nbsp;</div></div>
       <button class="btn-ghost" id="laugh">Play</button>
@@ -763,7 +1144,7 @@
 </div>
 
 
-<nav class="tabbar" aria-label="Sections">
+<nav class="tabbar ak-nav" aria-label="Sections">
   <button type="button" data-tab="beers"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="3.5" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="3.5" cy="18" r="1.2" fill="currentColor" stroke="none"/></svg>Beers</button>
   <button type="button" data-tab="screen"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Screen</button>
   <button type="button" data-tab="tvs"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M17 2l-5 5-5-5"/></svg>TVs</button>
@@ -782,11 +1163,50 @@
   </div>
 </div>
 
+<div class="ak-scrim" id="akscrim"></div>
+<div class="ak-sheet" id="aksheet" role="dialog" aria-modal="true">
+  <div class="ak-grab"></div>
+  <p class="tl-askmsg" id="akmsg"></p>
+  <input class="ak-input" id="akcopy" readonly style="display:none" spellcheck="false">
+  <div class="tl-askbtns">
+    <button class="ak-btn wide" id="akyes">OK</button>
+    <button class="ak-btn wide ghost" id="akno">Cancel</button>
+  </div>
+</div>
+<div class="ak-toast" id="aktoast" role="status"></div>
+
 <script src="config.js"></script>
 <script src="icons.js"></script>
 <script>
 (function(){
   "use strict";
+
+  /* appkit: toast + bottom-sheet question instead of the browser pop-ups. */
+  function akToast(msg){
+    var t = document.getElementById("aktoast"); if(!t) return;
+    t.textContent = msg; t.classList.add("on");
+    clearTimeout(akToast._t); akToast._t = setTimeout(function(){ t.classList.remove("on"); }, 3200);
+  }
+  function akAsk(msg, yesLabel, onYes, opts){
+    opts = opts || {};
+    var sh = document.getElementById("aksheet"), sc = document.getElementById("akscrim");
+    document.getElementById("akmsg").textContent = msg;
+    var cp = document.getElementById("akcopy");
+    cp.style.display = opts.copy ? "" : "none"; if(opts.copy) cp.value = opts.copy;
+    var y = document.getElementById("akyes"), n = document.getElementById("akno");
+    y.textContent = yesLabel || "OK"; n.textContent = opts.noLabel || "Cancel";
+    y.className = "ak-btn wide" + (opts.danger ? " danger" : "");
+    function close(){ sh.classList.remove("on"); sc.classList.remove("on"); y.onclick = n.onclick = sc.onclick = null; }
+    y.onclick = function(){
+      close();
+      if(opts.copy){
+        try { cp.select(); navigator.clipboard.writeText(opts.copy).then(function(){ akToast("Link copied"); }, function(){}); } catch(e){}
+      }
+      if(onYes) onYes();
+    };
+    n.onclick = sc.onclick = function(){ close(); if(opts.onNo) opts.onNo(); };
+    sc.classList.add("on"); sh.classList.add("on");
+  }
 
   /* When this is set, the editor publishes through the Worker using a password
      and the GitHub token is never in the browser at all. Empty = old behaviour. */
@@ -1060,35 +1480,44 @@
     });
   }
 
-  /* Move a tap to a number, shifting everything between out of the way — the way a
-     list reorders, not a swap. Sending 9 to 2 makes the old 2 become 3, 3 become 4,
-     and so on up to the gap the beer left behind. Swapping was simpler but wrong:
-     it left the other eight beers in an order nobody asked for. */
+  /* A beer stays on its tap until it blows (Jesse 2026-12-06), so moving one never
+     shuffles the rest. Setting a number either takes a free/empty tap, or swaps with
+     the one beer already there; nothing else changes number. */
   function setTapNumber(index, wanted){
     var t = data.taps[index];
     if(!t) return;
-
     var was = Number(t.num);
-    if(!isFinite(was)) was = index + 1;
+    var n = Math.max(1, Math.floor(Number(wanted) || 0));
+    if(!n || n === was){ sortTaps(); return; }
 
-    /* A number is a position on a wall, so it cannot exceed the taps there are — but a
-       venue numbering its second bar 11 to 20 keeps that, hence the max rather than
-       just the count. */
-    var top = data.taps.length;
-    for(var k = 0; k < data.taps.length; k++){
-      top = Math.max(top, Number(data.taps[k].num) || 0);
-    }
-    var n = Math.max(1, Math.min(top, Math.floor(Number(wanted) || 0)));
-    if(n === was){ sortTaps(); return; }
-
+    var other = null;
     for(var j = 0; j < data.taps.length; j++){
-      if(j === index) continue;
-      var v = Number(data.taps[j].num);
-      if(!isFinite(v)) continue;
-      if(n < was && v >= n && v < was)      data.taps[j].num = v + 1;  /* moved up: push down */
-      else if(n > was && v > was && v <= n) data.taps[j].num = v - 1;  /* moved down: pull up */
+      if(j !== index && Number(data.taps[j].num) === n){ other = data.taps[j]; break; }
     }
-    t.num = n;
+    if(other && other.status === "empty"){
+      /* Onto an empty tap: the empty slot is used up. A beer that was on a tap leaves
+         that tap empty; a coming-soon beer starts pouring. */
+      data.taps.splice(data.taps.indexOf(other), 1);
+      t.num = n;
+      if(t.status === "coming"){ t.status = "pouring"; t.level = 100; delete t.ready; renumberComing(); }
+      else if(isFinite(was)) data.taps.push(emptyTap(was));
+    } else if(other){
+      other.num = was; t.num = n;
+    } else {
+      t.num = n;
+    }
+    sortTaps();
+  }
+
+  function emptyTap(n){ return { num:n, name:"", status:"empty" }; }
+
+  /* Coming-soon beers are a queue, not taps: keep them numbered straight after the
+     last real tap so taking one never leaves a gap on the board. Taps never move. */
+  function renumberComing(){
+    sortTaps();
+    var top = 0;
+    data.taps.forEach(function(t){ if(t.status !== "coming") top = Math.max(top, Number(t.num) || 0); });
+    data.taps.forEach(function(t){ if(t.status === "coming") t.num = ++top; });
     sortTaps();
   }
 
@@ -1118,7 +1547,7 @@
 
   function handleLogoFile(file){
     if(!file) return;
-    if(!/^image\//.test(file.type)){ alert("Please pick a picture file (PNG or JPG)."); return; }
+    if(!/^image\//.test(file.type)){ akToast("Please pick a picture file (PNG or JPG)."); return; }
 
     var reader = new FileReader();
     reader.onload = function(){
@@ -1137,7 +1566,7 @@
 
         var out;
         try { out = c.toDataURL("image/png"); }
-        catch(err){ alert("That picture couldn't be processed. Try a different one."); return; }
+        catch(err){ akToast("That picture couldn't be processed. Try a different one."); return; }
 
         /* A photo as PNG gets huge — flatten onto the TV background and use JPEG instead. */
         if(out.length > 260000){
@@ -1151,10 +1580,10 @@
         renderLogo();
         touched();
       };
-      img.onerror = function(){ alert("That file didn't look like a picture. Try a PNG or JPG."); };
+      img.onerror = function(){ akToast("That file didn't look like a picture. Try a PNG or JPG."); };
       img.src = reader.result;
     };
-    reader.onerror = function(){ alert("Couldn't read that file."); };
+    reader.onerror = function(){ akToast("Couldn't read that file."); };
     reader.readAsDataURL(file);
   }
 
@@ -1186,7 +1615,7 @@
   }
 
   function saveToLibrary(t, quiet){
-    if(!t.name){ if(!quiet) alert("Give the beer a name first."); return false; }
+    if(!t.name){ if(!quiet) akToast("Give the beer a name first."); return false; }
     if(!data.library) data.library = [];
     var at = libIndexOf(t.name);
     if(at >= 0) data.library[at] = recipeOf(t);
@@ -1237,9 +1666,10 @@
       var di = Number(btn.dataset.libdel);
       var rec = (data.library || [])[di];
       if(!rec) return;
-      if(!confirm('Delete "' + rec.name + '" from your recipes?')) return;
-      data.library.splice(di, 1);
-      renderLibrary(); touched();
+      akAsk('Delete "' + rec.name + '" from your recipes?', "Delete", function(){
+        data.library.splice(di, 1);
+        renderLibrary(); touched();
+      }, { danger: true });
       return;
     }
 
@@ -1280,7 +1710,7 @@
 
   function handleBgFile(file){
     if(!file) return;
-    if(!/^image\//.test(file.type)){ alert("Please pick a picture file (PNG or JPG)."); return; }
+    if(!/^image\//.test(file.type)){ akToast("Please pick a picture file (PNG or JPG)."); return; }
     var reader = new FileReader();
     reader.onload = function(){
       var img = new Image();
@@ -1297,14 +1727,14 @@
         ctx.drawImage(img, 0, 0, w, h);
         var out;
         try { out = c.toDataURL("image/jpeg", 0.82); }
-        catch(err){ alert("That photo couldn't be processed. Try a different one."); return; }
+        catch(err){ akToast("That photo couldn't be processed. Try a different one."); return; }
         data.bgPhoto = out;
         renderBg(); touched();
       };
-      img.onerror = function(){ alert("That file didn't look like a picture. Try a PNG or JPG."); };
+      img.onerror = function(){ akToast("That file didn't look like a picture. Try a PNG or JPG."); };
       img.src = reader.result;
     };
-    reader.onerror = function(){ alert("Couldn't read that file."); };
+    reader.onerror = function(){ akToast("Couldn't read that file."); };
     reader.readAsDataURL(file);
   }
 
@@ -1457,6 +1887,14 @@
   var openTaps = [];
   function isOpen(t){ return openTaps.indexOf(t) !== -1; }
   function tapSummary(t){
+    if(t.status === "empty"){
+      return '<div class="tapsum" role="button" tabindex="0" aria-expanded="' + (isOpen(t) ? "true" : "false") + '">' +
+        '<span class="tn">' + esc(t.num) + '</span>' +
+        '<span class="tname"><b>No beer on this tap</b><span>Tap to choose what goes on next</span></span>' +
+        '<span class="st st-empty"><i></i>Empty</span>' +
+        '<span class="chev"></span>' +
+      '</div>';
+    }
     var st = t.status === "kicked" ? "kicked" : t.status === "coming" ? "coming" : "pouring";
     var pill = st === "kicked" ? "Kicked" : st === "coming" ? "Coming" : "Pouring";
     var meta = [t.style, t.abv ? String(t.abv).replace(/%$/, "") + "%" : ""].filter(Boolean).join(" \u00b7 ");
@@ -1489,7 +1927,31 @@
   }, true);
 
   function renderTaps(){
+    setTimeout(paintHero, 0);
     $("taps").innerHTML = data.taps.map(function(t, i){
+      if(t.status === "empty"){
+        var coming = [];
+        data.taps.forEach(function(c, ci){ if(c.status === "coming" && String(c.name || "").trim()) coming.push([c, ci]); });
+        return '' +
+        '<div class="card empty' + (isOpen(t) ? " open" : "") + '" data-i="' + i + '">' +
+          tapSummary(t) +
+          '<div class="body">' +
+          '<div class="field"><label>What goes on tap ' + esc(t.num) + ' next?</label>' +
+          '<div class="fillpick">' +
+            (coming.length
+              ? coming.map(function(p){
+                  var c = p[0];
+                  return '<button type="button" data-fill="' + p[1] + '"><i class="dot" style="background:' + esc(c.color || "#e0a63a") + '"></i>' +
+                    '<span>' + esc(c.name) + '</span><small>' + esc([c.style, c.abv ? String(c.abv).replace(/%$/, "") + "%" : ""].filter(Boolean).join(" \u00b7 ")) + '</small></button>';
+                }).join("")
+              : '<div class="hint">No coming-soon beers to choose from.</div>') +
+            '<button type="button" class="manual" data-act="manual">Type in a new beer</button>' +
+          '</div></div>' +
+          '<div class="cardfoot"><div class="spacer"></div>' +
+            '<button class="btn-sm btn-ghost" data-act="del">Remove this tap</button></div>' +
+          '</div>' +
+        '</div>';
+      }
       var kicked = t.status === "kicked", st = t.status || "pouring";
       function seg(v, label){
         return '<button type="button" class="seg' + (st === v ? " on" : "") + '" data-status="' + v + '">' + label + '</button>';
@@ -1621,6 +2083,19 @@
   }
 
   function renderAll(){ renderSettings(); renderTaps(); paintTop(); }
+  /* appkit hero on the Beers tab: how many are pouring, coming, kicked, empty. */
+  function paintHero(){
+    var on = 0, come = 0, kick = 0, empty = 0;
+    ((data && data.taps) || []).forEach(function(t){
+      if(t.status === "empty") empty++;
+      else if(t.status === "coming") come++;
+      else if(t.status === "kicked") kick++;
+      else if(String(t.name || "").trim()) on++;
+    });
+    var set = function(id, v){ var e = document.getElementById(id); if(e) e.textContent = v; };
+    set("hero-on", on); set("hero-come", come); set("hero-kick", kick); set("hero-empty", empty);
+    set("hero-sub", on === 1 ? "beer pouring right now" : "beers pouring right now");
+  }
   function paintTop(){
     var el = $("topsub"); if(!el) return;
     var when = "";
@@ -1895,17 +2370,57 @@
       if(lv > 0  && data.taps[i].status === "kicked")   data.taps[i].status = "pouring";
       renderTaps(); touched(); return;
     }
+    if(btn.dataset.fill != null){
+      var src = data.taps[Number(btn.dataset.fill)], slot = data.taps[i];
+      if(!src || !slot || slot.status !== "empty") return;
+      src.num = slot.num; src.status = "pouring"; src.level = 100; delete src.ready;
+      data.taps.splice(i, 1);
+      var oi = openTaps.indexOf(slot); if(oi !== -1) openTaps.splice(oi, 1);
+      renumberComing(); renderTaps(); touched();
+      setStatus('"' + src.name + '" is now on tap ' + src.num + '.');
+      return;
+    }
     var act = btn.dataset.act;
     if(act === "lib"){
       if(saveToLibrary(data.taps[i])) setStatus('Saved "' + data.taps[i].name + '" to your recipes.');
       return;
     }
+    if(act === "manual"){
+      /* Same tap number, fresh beer: the empty slot becomes a blank beer to type into. */
+      var fresh = blankTap(data.taps[i].num);
+      data.taps[i] = fresh; openTaps.push(fresh);
+      renderTaps(); touched();
+      var mc = document.querySelector('.card[data-i="' + data.taps.indexOf(fresh) + '"] [data-f="name"]');
+      if(mc) mc.focus();
+      return;
+    }
     if(act === "del"){
       var gone = data.taps[i];
       var kept = gone.name ? " It's saved in your recipes, so you can put it back later." : "";
-      if(!confirm('Remove "' + (gone.name || "this beer") + '" from the list?' + kept)) return;
-      if(gone.name) saveToLibrary(gone, true);      /* never lose a recipe */
-      data.taps.splice(i, 1); renderTaps(); touched();
+      if(gone.status === "empty"){
+        akAsk("Take tap " + gone.num + " off the list altogether? Only do this if the tap itself is gone.", "Remove tap", function(){
+          var at = data.taps.indexOf(gone); if(at === -1) return;
+          data.taps.splice(at, 1); renderTaps(); touched();
+        }, { danger: true });
+        return;
+      }
+      if(gone.status === "coming"){
+        akAsk('Remove "' + (gone.name || "this beer") + '" from coming soon?' + kept, "Remove", function(){
+          var at = data.taps.indexOf(gone); if(at === -1) return;
+          if(gone.name) saveToLibrary(gone, true);
+          data.taps.splice(at, 1); renumberComing(); renderTaps(); touched();
+        }, { danger: true });
+        return;
+      }
+      akAsk('Take "' + (gone.name || "this beer") + '" off tap ' + gone.num + '? The tap stays empty until you choose the next beer.' + kept, "Take it off", function(){
+        var at = data.taps.indexOf(gone); if(at === -1) return;
+        if(gone.name) saveToLibrary(gone, true);      /* never lose a recipe */
+        /* A beer stays on its tap until it blows, and nothing else moves: the tap keeps
+           its number and waits, empty, for the next beer. */
+        var hole = emptyTap(gone.num);
+        data.taps[at] = hole; openTaps.push(hole);
+        renderTaps(); touched();
+      }, { danger: true });
     } else if((act === "up" && i > 0) || (act === "down" && i < data.taps.length - 1)){
       /* Swap numbers with the neighbour rather than array slots, so the arrows and the
          number field cannot disagree about the running order. */
@@ -1963,7 +2478,7 @@
     w.style.display = "";
     $("signout").style.display = "";
     $("signout").addEventListener("click", function(){
-      if(window.confirm("Sign out of this device?")) signOut();
+      akAsk("Sign out of this device?", "Sign out", signOut);
     });
   })();
 
@@ -2069,21 +2584,23 @@
              sender later changes this message and nothing else. */
           var link = location.origin + location.pathname.replace(/[^/]*$/, "") +
                      "signin.html?invite=" + encodeURIComponent(r.body.token);
-          window.prompt("Send this sign-in link to " + r.body.email +
-                        " — it expires in " + r.body.expiresDays + " days.", link);
+          akAsk("Send this sign-in link to " + r.body.email +
+                " — it expires in " + r.body.expiresDays + " days.", "Copy link", null,
+                { copy: link, noLabel: "Done" });
           loadTeam();
         });
     });
     $("teamlist").addEventListener("click", function(ev){
       var b = ev.target.closest("[data-remove]");
       if(!b || !myVenue) return;
-      if(!window.confirm("Remove this person from " + myVenue.name + "?")) return;
-      apiFetch("/v1/members/remove", { method:"POST",
-        body: JSON.stringify({ brewery: myVenue.id, userId: b.dataset.remove }) })
-        .then(function(r){
-          if(!r.ok){ setStatus(r.body.error || "Couldn't remove them.", "err"); return; }
-          loadTeam();
-        });
+      akAsk("Remove this person from " + myVenue.name + "?", "Remove", function(){
+        apiFetch("/v1/members/remove", { method:"POST",
+          body: JSON.stringify({ brewery: myVenue.id, userId: b.dataset.remove }) })
+          .then(function(r){
+            if(!r.ok){ setStatus(r.body.error || "Couldn't remove them.", "err"); return; }
+            loadTeam();
+          });
+      }, { danger: true });
     });
   }
 
@@ -2095,9 +2612,10 @@
   });
 
   $("revert").addEventListener("click", function(){
-    if(!confirm("Throw away every change since the last publish?")) return;
-    data = JSON.parse(JSON.stringify(published));
-    clearDraft(); renderAll(); setStatus("Back to what's on the TV right now.");
+    akAsk("Throw away every change since the last publish?", "Throw them away", function(){
+      data = JSON.parse(JSON.stringify(published));
+      clearDraft(); renderAll(); setStatus("Back to what's on the TV right now.");
+    }, { danger: true });
   });
 
   $("preview").addEventListener("click", function(){ window.open("index.html", "_blank"); });
@@ -2283,33 +2801,33 @@
       if(!v || v === loadedVersion){ next(); return; }
       showStale(v);
       var when = new Date(v).toLocaleTimeString();
-      if(window.confirm(
-          "Someone published a different tap list at " + when + ", after this page " +
-          "was opened.\n\nPublishing now will replace theirs with what is on this " +
-          "screen.\n\nOK to overwrite, or Cancel to load theirs instead.")){
+      akAsk("Someone published a different tap list at " + when + ", after this page " +
+          "was opened. Publishing now will replace theirs with what is on this screen.",
+          "Replace theirs with mine", function(){
         overrideStale = true;
         next();
-      } else {
+      }, { danger: true, noLabel: "Load theirs instead", onNo: function(){
         setStatus("Not published — loading the newer list…");
         setTimeout(function(){ location.reload(); }, 600);
-      }
+      }});
     });
   }
 
   $("publish").addEventListener("click", function(){
     /* There is only one beer list, so publishing from staging changes the real
        board. Ask plainly rather than letting it happen by accident. */
-    if(STAGING && !window.confirm(
-        "This is the STAGING site, but there is only one beer list — publishing " +
-        "will change the real board on the TVs.\n\nPublish for real?")){
-      setStatus("Not published — staging.");
+    var btn = this;
+    if(STAGING){
+      akAsk("This is the STAGING site, but there is only one beer list — publishing " +
+          "will change the real board on the TVs. Publish for real?", "Publish for real",
+          function(){ guardStale(function(){ doPublish(btn); }); },
+          { danger: true, onNo: function(){ setStatus("Not published — staging."); } });
       return;
     }
-    var btn = this;
     guardStale(function(){ doPublish(btn); });
   });
 
-  function doPublish(self){
+  function doPublish(self, blanksOk){
     /* A brewery's board lives in the database. This must come before the GitHub path,
        or a signed-in venue would publish into somebody else's repo. */
     if(usingApi()){
@@ -2361,17 +2879,19 @@
     }
     var blanks = [];
     data.taps.forEach(function(t){
-      if(String(t.name || "").trim() === "") blanks.push(t.num);
+      if(t.status !== "empty" && String(t.name || "").trim() === "") blanks.push(t.num);
     });
-    if(blanks.length){
+    if(blanks.length && !blanksOk){
       var which = blanks.length === 1 ? ("Tap " + blanks[0] + " has")
                                       : ("Taps " + blanks.join(", ") + " have");
-      if(!confirm(which + " no beer name yet, so " +
-                  (blanks.length === 1 ? "it" : "they") +
-                  " won't appear on the TV.\n\nPublish anyway?")) return;
+      akAsk(which + " no beer name yet, so " +
+            (blanks.length === 1 ? "it" : "they") +
+            " won't appear on the TV. Publish anyway?", "Publish anyway",
+            function(){ doPublish(self, true); });
+      return;
     }
 
-    var btn = this;
+    var btn = self;
     btn.disabled = true;
     setStatus("Publishing…");
 
@@ -2424,7 +2944,8 @@
       if(!WORKER_URL){ msg.textContent = "Not connected."; return; }
       btn.disabled = true;
       msg.textContent = "Go and look at the telly…";
-      workerPost("/laugh", {}, function(err, status){
+      var pick = $("laughPick") ? $("laughPick").value : "";
+      workerPost("/laugh", pick === "" ? {} : { n: Number(pick) }, function(err, status){
         if(err || status !== 200) msg.textContent = "Couldn't reach the TV.";
         setTimeout(function(){
           btn.disabled = false;
