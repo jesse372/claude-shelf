@@ -1,0 +1,11 @@
+{
+  "name":"pip-world-engine",
+  "main":"worker.js",
+  "account_id":"ac7e2e7a40eb25081676f71fc8d05c18",
+  "compatibility_date":"2026-12-12",
+  "compatibility_flags":["nodejs_compat"],
+  "workers_dev":true,
+  "durable_objects":{"bindings":[{"name":"WORLD","class_name":"PipWorld"}]},
+  "migrations":[{"tag":"v1","new_sqlite_classes":["PipWorld"]}],
+  "observability":{"enabled":true,"traces":{"enabled":true,"head_sampling_rate":0.01}}
+}

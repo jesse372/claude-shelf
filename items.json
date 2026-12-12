@@ -1,7 +1,7 @@
 {
   "title": "Jesse's Claude Shelf",
   "site": "https://jesse372.github.io/claude-shelf/",
-  "updated": "2026-12-12T02:28:02+00:00",
+  "updated": "2026-12-12T07:30:47+00:00",
   "items": [
     {
       "slug": "little-bird-world",
@@ -14,13 +14,15 @@
       "tags": [],
       "link": "https://jesse372.github.io/claude-shelf/items/little-bird-world/files/dist/index.html",
       "created": "2026-12-12T02:28:02+00:00",
-      "updated": "2026-12-12T02:28:02+00:00",
-      "version": 1,
+      "updated": "2026-12-12T07:30:41+00:00",
+      "version": 2,
       "useful": 3,
       "files": [
         ".gitignore",
         "LICENSE",
         "README.md",
+        "backend/worker.js",
+        "backend/wrangler.jsonc",
         "dist/app.js",
         "dist/brain.js",
         "dist/icons/apple-touch-icon.png",
@@ -33,8 +35,14 @@
         "dist/vendor/three.core.js",
         "dist/vendor/three.module.js",
         "package.json",
+        "runtime/agent.py",
+        "runtime/decision.schema.json",
+        "scripts/build-site.mjs",
         "serve.mjs",
-        "test/brain.test.mjs"
+        "shared/world.js",
+        "test/brain.test.mjs",
+        "test/world.test.mjs",
+        "worker/proxy.js"
       ],
       "zip": "items/little-bird-world/little-bird-world.zip",
       "install_prompt": "Please set up \"Little Bird World\" from my friend's Claude Shelf.\n1. Download https://jesse372.github.io/claude-shelf/items/little-bird-world/little-bird-world.zip and unzip it to ~/claude-shelf/little-bird-world/\n2. Read the files first and tell me if anything looks risky, needs an API key, or costs money. Ask me before installing anything system-wide.\n3. Get it working on my machine and show me how to use it.\nHis notes: Ask Claude to download this project, run npm start with Node 20 or newer, and open http://127.0.0.1:4173. All site files are in dist for static hosting."

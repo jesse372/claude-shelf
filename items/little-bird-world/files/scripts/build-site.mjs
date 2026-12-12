@@ -1,0 +1,5 @@
+import {readFile,writeFile,mkdir,readdir} from 'node:fs/promises';
+import {extname,join} from 'node:path';
+const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.txt':'text/plain'};const assets={};
+async function walk(dir,rel=''){for(const entry of await readdir(dir,{withFileTypes:true})){if(entry.name==='server'||entry.name==='.openai'||entry.name==='head_snippet.html')continue;const file=join(dir,entry.name),path=rel+'/'+entry.name;if(entry.isDirectory())await walk(file,path);else {const binary=extname(file)==='.png';const data=await readFile(file);assets[path]={type:types[extname(file)]||'text/plain',binary,body:data.toString(binary?'base64':'utf8')};}}}
+await walk('dist');await mkdir('dist/server',{recursive:true});await writeFile('dist/server/index.js','const ASSETS='+JSON.stringify(assets)+';\n'+await readFile('worker/proxy.js','utf8'));console.log('Built private world proxy with',Object.keys(assets).length,'assets');

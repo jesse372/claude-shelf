@@ -9,13 +9,15 @@
   "tags": [],
   "link": "https://jesse372.github.io/claude-shelf/items/little-bird-world/files/dist/index.html",
   "created": "2026-12-12T02:28:02+00:00",
-  "updated": "2026-12-12T02:28:02+00:00",
-  "version": 1,
+  "updated": "2026-12-12T07:30:41+00:00",
+  "version": 2,
   "useful": 3,
   "files": [
     ".gitignore",
     "LICENSE",
     "README.md",
+    "backend/worker.js",
+    "backend/wrangler.jsonc",
     "dist/app.js",
     "dist/brain.js",
     "dist/icons/apple-touch-icon.png",
@@ -28,8 +30,14 @@
     "dist/vendor/three.core.js",
     "dist/vendor/three.module.js",
     "package.json",
+    "runtime/agent.py",
+    "runtime/decision.schema.json",
+    "scripts/build-site.mjs",
     "serve.mjs",
-    "test/brain.test.mjs"
+    "shared/world.js",
+    "test/brain.test.mjs",
+    "test/world.test.mjs",
+    "worker/proxy.js"
   ],
   "zip": "items/little-bird-world/little-bird-world.zip"
 }

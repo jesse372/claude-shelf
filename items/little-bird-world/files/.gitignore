@@ -6,3 +6,7 @@ node_modules/
 *.log
 artifacts/
 .site-state/
+dist/server/
+.wrangler/
+__pycache__/
+runtime/*.local.json
