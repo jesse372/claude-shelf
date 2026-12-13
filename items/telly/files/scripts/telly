@@ -22,6 +22,8 @@ telly — mess with the tap list TVs
   telly show [secs] ["cap"]        show the last uploaded picture again
   telly unphoto                    delete the stored picture from the worker
   telly laugh                      the next gag in the "Want a laugh?" rotation
+  telly notify ["from" "msg"]      a fake phone notification slides down the TVs (blank = a random funny one)
+  telly ping ["title" "msg"]       a REAL alert to phones that turned on alerts in the Tap List app (blank = random)
   telly status                     what the TVs last received
   telly auto                       the hourly gag: on/off, hours, when it last fired
   telly auto on|off                turn the hourly gag on or off
@@ -37,7 +39,26 @@ U
 }
 
 cmd="${1:-help}"; shift || true
+PINGS=(
+  "Tap List|Your keg of Juggins NZ Draught has filed a complaint about neglect."
+  "Tap List|Reminder: you said 'just one' 4 beers ago."
+  "Tap List|Hello Darkness My Old Friend would like to speak with you again."
+  "Tap List|Breaking: local brewer still hasn't cleaned the lines. Developing story."
+  "Tap List|Your tap list has been voted 'most likely to be stared at by a drunk person'."
+  "Tap List|Das Bier ist schön kalt. Unlike your coffee, which you forgot about."
+  "Tap List|A beer you poured has gained sentience. Please advise."
+  "Tap List|Friendly reminder: hops are not a vegetable. We checked."
+)
 case "$cmd" in
+  notify)
+    if [ $# -ge 1 ]; then fire "{\"fx\":\"notify\",\"from\":$(json "$1"),\"msg\":$(json "${2:-}")}"; else fire '{"fx":"notify"}'; fi ;;
+  ping)
+    ADMIN=$(security find-generic-password -a jesse -s madlad-push-admin -w 2>/dev/null) || { echo "telly: no ping key in Keychain (madlad-push-admin)" >&2; exit 1; }
+    if [ $# -ge 1 ]; then T="$1"; M="${2:-}"; else P="${PINGS[$((RANDOM % ${#PINGS[@]}))]}"; T="${P%%|*}"; M="${P#*|}"; fi
+    r=$(curl -sS --max-time 20 -X POST "$W/push/send" -H 'Content-Type: application/json' \
+        -d "{\"admin\":$(json "$ADMIN"),\"title\":$(json "$T"),\"msg\":$(json "$M")}") || { echo "telly: couldn't reach the worker" >&2; exit 1; }
+    echo "$r" | grep -q '"ok":true' || { echo "telly: worker said: $r" >&2; exit 1; }
+    echo "pinged: $T - $M  ->  $r" ;;
   jumble|j)
     s=$(num "${1:-2}"); fire "{\"fx\":\"jumble\",\"secs\":$s}" ;;
   write|w)

@@ -1,8 +1,30 @@
 {
   "title": "Jesse's Claude Shelf",
   "site": "https://jesse372.github.io/claude-shelf/",
-  "updated": "2026-12-13T12:27:58+00:00",
+  "updated": "2026-12-13T13:45:08+00:00",
   "items": [
+    {
+      "slug": "telly",
+      "title": "Tap List TV Pranks",
+      "emoji": "📺",
+      "type": "skill",
+      "summary": "Mess with a bar's tap-list TV screens in real time: scramble every word, handwrite a message across the screen, or put a photo up.",
+      "how_to_use": "Only works with the Beer Tap List screens (see that card). Shared as a fun example.",
+      "requires": "A Beer Tap List install.",
+      "tags": [],
+      "link": "",
+      "created": "2026-10-04T04:00:04+08:00",
+      "updated": "2026-12-13T13:45:06+00:00",
+      "version": 5,
+      "useful": 1,
+      "files": [
+        "SKILL.md",
+        "scripts/telly"
+      ],
+      "skill_name": "telly",
+      "zip": "items/telly/telly.zip",
+      "install_prompt": "Please install the Claude Code skill \"Tap List TV Pranks\" from my friend's Claude Shelf.\n1. Download https://jesse372.github.io/claude-shelf/items/telly/telly.zip\n2. Unzip it into ~/.claude/skills/ so it ends up at ~/.claude/skills/telly/SKILL.md\n3. Read the files first and tell me if anything looks risky, needs an API key, or costs money. Ask me before installing anything system-wide.\n4. Set up anything SKILL.md says it needs, then tell me in plain words how to use it."
+    },
     {
       "slug": "little-bird-world",
       "title": "Little Bird World",
@@ -234,28 +256,6 @@
       "skill_name": "youtube-upload",
       "zip": "items/youtube-upload/youtube-upload.zip",
       "install_prompt": "Please install the Claude Code skill \"YouTube Uploader\" from my friend's Claude Shelf.\n1. Download https://jesse372.github.io/claude-shelf/items/youtube-upload/youtube-upload.zip\n2. Unzip it into ~/.claude/skills/ so it ends up at ~/.claude/skills/youtube-upload/SKILL.md\n3. Read the files first and tell me if anything looks risky, needs an API key, or costs money. Ask me before installing anything system-wide.\n4. Set up anything SKILL.md says it needs, then tell me in plain words how to use it."
-    },
-    {
-      "slug": "telly",
-      "title": "Tap List TV Pranks",
-      "emoji": "📺",
-      "type": "skill",
-      "summary": "Mess with a bar's tap-list TV screens in real time: scramble every word, handwrite a message across the screen, or put a photo up.",
-      "how_to_use": "Only works with the Beer Tap List screens (see that card). Shared as a fun example.",
-      "requires": "A Beer Tap List install.",
-      "tags": [],
-      "link": "",
-      "created": "2026-10-04T04:00:04+08:00",
-      "updated": "2026-12-07T19:15:18+00:00",
-      "version": 4,
-      "useful": 1,
-      "files": [
-        "SKILL.md",
-        "scripts/telly"
-      ],
-      "skill_name": "telly",
-      "zip": "items/telly/telly.zip",
-      "install_prompt": "Please install the Claude Code skill \"Tap List TV Pranks\" from my friend's Claude Shelf.\n1. Download https://jesse372.github.io/claude-shelf/items/telly/telly.zip\n2. Unzip it into ~/.claude/skills/ so it ends up at ~/.claude/skills/telly/SKILL.md\n3. Read the files first and tell me if anything looks risky, needs an API key, or costs money. Ask me before installing anything system-wide.\n4. Set up anything SKILL.md says it needs, then tell me in plain words how to use it."
     },
     {
       "slug": "jesseos-starter",

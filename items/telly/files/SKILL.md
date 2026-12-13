@@ -15,6 +15,8 @@ telly photo FILE [secs] ["cap"]  # upload a picture and show it framed (default 
 telly show [secs] ["cap"]        # show the last uploaded picture again
 telly unphoto                    # delete the stored picture
 telly laugh                      # next gag in the "Want a laugh?" rotation
+telly notify ["from" "msg"]      # fake phone notification banner on the TVs (blank = random funny one; also in the rotation)
+telly ping ["title" "msg"]       # REAL push alert to phones that turned on alerts in the Tap List app (blank = random funny one)
 telly status                     # what was last sent
 telly auto                       # the hourly gag: on/off, hours window, last fired
 telly auto on|off                # hourly gag on or off
@@ -45,3 +47,13 @@ Gag #5 in the "Want a laugh?" rotation (`gagFullPhoto` in beer-tap-list `index.h
 stored picture full screen for 12s. It lives in the worker's KV key `gagimg`, separate from `telly photo`'s
 `laughimg`. Replace: POST `{"image":"data:image/jpeg;base64,..."}` to `/gagimg`; `{"image":null}` removes it
 (the gag then skips silently). Jesse confirmed the screens are in a private bar.
+
+## Phone alerts + fake notifications (2026-12-13)
+- `telly ping` sends a Web Push to every phone that allowed alerts in the editor app (offered once, right after a
+  publish: "Want a ping on this phone when your changes are live on the TVs?"). Owner-only: needs the PUSH_ADMIN
+  secret, kept in Keychain `madlad-push-admin`. The worker also pings "Beer list is live" after a publish (max 1/30 min).
+  It's a friendly prank channel for Jesse's mate Mark: never mention pranks in the app copy, and never add a ping
+  button to telly.html or the editor (Mark uses them).
+- `telly notify` = the TV banner gag (gagNotify in index.html, dark mode on Dark/art styles).
+- KV reads ran out on 12-13 (every TV polls /laugh every 10s, plus test browsers). /laugh is now shared through the
+  edge cache for 8s and answers {"quiet":1} instead of erroring; tests block the worker URL (common.mjs).
