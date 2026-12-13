@@ -704,6 +704,8 @@ def cmd_plans(args):
     for f in files:
         with open(os.path.join(PLAN_DIR, f)) as fh:
             p = json.load(fh)
+        if not isinstance(p, dict) or "id" not in p or "description" not in p:
+            continue   # side files saved next to a plan (e.g. -old-targeting.json) are not plans
         print(f"{p['id']:<34} {('yes' if p.get('applied') else 'PENDING'):<9} {p['description']}")
     return 0
 
