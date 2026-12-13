@@ -45,7 +45,7 @@ def infer(config,system,prompt):
   else:raise RuntimeError('Minimal observation exceeds model context')
   args=[config['binary'],'--model',config['model'],'--threads','2','--threads-batch','2','--ctx-size','4096','--predict','900','--batch-size','128','--ubatch-size','64','--device','none','--gpu-layers','0','--no-op-offload','--prio','-1','--poll','0','--offline','--single-turn','--simple-io','--no-display-prompt','--log-disable','--file',str(f),'--json-schema-file',str(ROOT/'runtime/decision.schema.json')]
   start=time.monotonic()
-  proc=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.PIPE,stdin=subprocess.DEVNULL,text=True,timeout=180,env={**os.environ,'OMP_NUM_THREADS':'2'})
+  proc=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.PIPE,stdin=subprocess.DEVNULL,text=True,timeout=420,env={**os.environ,'OMP_NUM_THREADS':'2'})
   if proc.returncode:raise RuntimeError('Local inference exited '+str(proc.returncode)+': '+proc.stderr[-240:])
   return parse(proc.stdout),round(time.monotonic()-start,1),[m['id'] for m in observation.get('messages',[])]
 def main():
@@ -81,6 +81,6 @@ def main():
    report={'checkedAt':time.time(),'status':'error','error':message,'failures':failures,'lastSuccess':status.get('lastSuccess'),'retryAfter':time.time()+1800 if failures>=2 else 0};write_json(STATE/'status.json',report)
    print(json.dumps({'status':'error','error':message,'failures':failures}))
    if failures==2:
-    with contextlib.suppress(Exception):subprocess.run(['/usr/local/bin/python3',str(pathlib.Path.home()/'JesseOS/workspace/notify/notify.py'),'send','--subject','Pip’s mind needs attention','--body',message+' His world is saved. The local runner will retry after a 30-minute break.','--level','urgent','--source','pip-world'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=20)
+    with contextlib.suppress(Exception):subprocess.run(['/usr/local/bin/python3',str(pathlib.Path.home()/'JesseOS/workspace/notify/notify.py'),'send','--subject','Pip’s mind needs attention','--body',message+' His world is saved. The local runner will retry after a 30-minute break.','--level','daily','--source','pip-world'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=20)
    return 1
 if __name__=='__main__':sys.exit(main())
