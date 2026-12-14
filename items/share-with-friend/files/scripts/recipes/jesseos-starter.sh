@@ -33,7 +33,7 @@ def sub(s, old, new):
     assert old in s, f"anchor missing in guardian-qc.sh: {old[:60]}"
     return s.replace(old, new)
 s = sub(s, 'export HOME="~"\n', '')
-s = cut(s, 'NTFY="$(tr -d', 'GMAIL=', '')
+s = cut(s, 'NTFY=""', 'GMAIL=', '')
 s = cut(s, 'GMAIL=', '\n', 'NOTIFY="$HOME/JesseOS/workspace/notify/notify.py"   # the one place alerts go (Telegram)', True)
 s = cut(s, '  local rc=0\n  if [ -n "$NTFY" ]', '  if [ $rc = 0 ]; then',
         '  local rc=0\n  "$PY" "$NOTIFY" send --subject "$subj" --body "$body" --level urgent --source guardian >/dev/null 2>&1 || rc=1\n')

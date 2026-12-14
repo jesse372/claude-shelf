@@ -64,6 +64,11 @@ def api(path, params=None, method="GET", retries=3):
             if code in (17, 613, 80004) and attempt < retries - 1:
                 time.sleep(5 * (2 ** attempt))
                 continue
+            # 1 / 2 = Meta's own "intermittent error, retry later" (2026-12-14 insights outage). Reads only:
+            # a write that Meta may have half-applied is never sent twice.
+            if code in (1, 2) and method == "GET" and attempt < retries - 1:
+                time.sleep(5 * (2 ** attempt))
+                continue
             msg = err.get("error_user_msg") or err.get("message") or raw[:300]
             hint = ""
             if code == 190:

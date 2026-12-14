@@ -71,8 +71,12 @@ def main():
    lease=result['lease'];decision,elapsed,seen=infer(config,result['system'],result['prompt'])
    committed=api(config,secret,'/commit',{'lease':lease,'decision':decision,'seenMessageIds':seen})
    if not committed.get('ok'):raise RuntimeError('Decision commit was not acknowledged')
-   if not any(r.get('ok') for r in committed['results']) and decision['actions']:raise RuntimeError('Every proposed action was rejected')
-   write_json(STATE/'status.json',{'checkedAt':time.time(),'lastSuccess':time.time(),'status':'ok','revision':committed['revision'],'inferenceSeconds':elapsed,'failures':0})
+   # 2026-12-14: a turn where the world refused every action (e.g. building something that already exists) is a
+   # normal game outcome: the turn was saved and Pip sees the refusals next turn. It was treated as a crash, which
+   # tripped the 30-minute circuit breaker and the guardian. Only a long unbroken run of refused turns is a fault.
+   refused=status.get('refusedTurns',0)+1 if decision['actions'] and not any(r.get('ok') for r in committed['results']) else 0
+   if refused>=24:raise RuntimeError('Every proposed action was rejected for 24 turns in a row')
+   write_json(STATE/'status.json',{'checkedAt':time.time(),'lastSuccess':time.time(),'status':'ok','revision':committed['revision'],'inferenceSeconds':elapsed,'failures':0,'refusedTurns':refused})
    print(json.dumps({'status':'ok','revision':committed['revision'],'inferenceSeconds':elapsed,'results':committed['results']}));return 0
   except Exception as e:
    message=str(e)[:240];failures=status.get('failures',0)+1
