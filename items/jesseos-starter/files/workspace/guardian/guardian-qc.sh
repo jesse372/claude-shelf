@@ -13,6 +13,10 @@ cd "$HOME" || exit 1   # never run from a TCC-blocked cwd (~/Documents): gmail/u
 G="$HOME/JesseOS/workspace/guardian"; PY="$(command -v python3)"; RUN_ID="$(date +%s)$$"
 NOTIFY="$HOME/JesseOS/workspace/notify/notify.py"   # the one place alerts go (Telegram)
 
+# 2026-12-14: alerts read like "com.jesse.x (self-repair did not verify — needs a human)". plain.py rewrites the job
+# lines in plain words (what the job does + what is wrong); if it fails the original text is sent.
+_plain() { local o; o="$(printf '%s\n' "$1" | /usr/bin/python3 "$G/plain.py" "$G/registry.json" 2>/dev/null)"; [ -n "$o" ] && printf '%s' "$o" || printf '%s' "$1"; }
+
 # ---- alerts: de-duplicated (engine has no throttle and we run every 10 min) ----
 eval "$(declare -f _qc_notify | sed '1s/_qc_notify/_qc_notify_base/')"
 _qc_notify() {
@@ -43,6 +47,7 @@ _qc_notify() {
     for l in $newl; do case "$dl" in *" $l "*) ;; *) urg="$urg $l";; esac; done
     if [ -z "$urg" ]; then
       body="$(printf '%s\n' "$body" | awk -v keep=" $newl " '{ if ($0 ~ /^- [A-Za-z0-9._-]+ /) { split($0, a, " "); if (index(keep, " " a[2] " ")) print } }')"
+      body="$(_plain "$body")"
       /usr/bin/python3 "$HOME/JesseOS/workspace/notify/notify.py" send --subject "Mac mini: $(echo $newl | wc -w | tr -d ' ') small job(s) not running" \
         --level daily --source guardian --body "$body" >/dev/null 2>&1 || return 1
       for l in $newl; do echo "$now" > "$G/state/alert-$l"; echo "$now" > "$G/state/told-$l"; done
@@ -57,6 +62,7 @@ _qc_notify() {
     last="$(cat "$G/state/alert-$key" 2>/dev/null || echo 0)"
     [ $((now - last)) -lt 21600 ] && return 0                    # same alert within 6h -> stay quiet
   fi
+  [ -n "$labels" ] && body="$(_plain "$body")"
   _qc_notify_base "$subj" "$body"
   local rc=0
   "$PY" "$NOTIFY" send --subject "$subj" --body "$body" --level urgent --source guardian >/dev/null 2>&1 || rc=1

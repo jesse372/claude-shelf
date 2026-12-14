@@ -9,8 +9,8 @@
   "tags": [],
   "link": "",
   "created": "2026-06-29T01:45:57+08:00",
-  "updated": "2026-12-14T04:29:02+00:00",
-  "version": 12,
+  "updated": "2026-12-14T04:31:01+00:00",
+  "version": 13,
   "useful": 4,
   "files": [
     ".gitignore",
@@ -38,6 +38,7 @@
     "workspace/guardian/README.md",
     "workspace/guardian/guardian-qc.sh",
     "workspace/guardian/guardian.py",
+    "workspace/guardian/plain.py",
     "workspace/guardian/registry.json",
     "workspace/launchagents/com.jesse.appupdate.plist",
     "workspace/launchagents/com.jesse.authwatchdog.plist",
