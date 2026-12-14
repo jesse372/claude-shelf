@@ -794,6 +794,16 @@
   .bb2-in img{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;will-change:opacity}
   .bb2-sh{position:absolute;left:0;top:calc(-.8 * var(--u));height:calc(1.6 * var(--u));border-radius:50%;
     background:radial-gradient(ellipse at center, rgba(0,0,0,.5) 0%, rgba(0,0,0,0) 70%)}
+  /* LIFE kit: a keg on a trolley / a bucket, carried in from off-screen; the beer's name chalked on the keg */
+  .bb2-kit{position:absolute;left:0;top:0;z-index:2;will-change:transform}
+  .bb2-kit img{display:block;height:100%;width:auto}
+  .bb2-kit.flip .bb2-kitlabel{left:4%;right:40%}
+  .bb2-kitlabel{position:absolute;left:40%;right:4%;top:42%;text-align:center;font-family:'Barlow Condensed',Arial,sans-serif;font-weight:700;
+    font-size:calc(2.6 * var(--u));line-height:1;color:#fff8e6;text-shadow:0 0 3px #000,0 0 6px #000,0 0 2px #000;white-space:nowrap;overflow:visible;letter-spacing:.02em}
+  .bb2-drip{position:absolute;top:84%;width:calc(.5 * var(--u));height:calc(.9 * var(--u));margin-left:calc(-.25 * var(--u));border-radius:50% 50% 50% 50%/60% 60% 40% 40%;
+    background:rgba(150,200,255,.85);-webkit-animation:bbdrip 1.2s ease-in forwards;animation:bbdrip 1.2s ease-in forwards}
+  @-webkit-keyframes bbdrip{from{-webkit-transform:translateY(-70vh)}to{-webkit-transform:translateY(-1vh);opacity:.4}}
+  @keyframes bbdrip{from{transform:translateY(-70vh)}to{transform:translateY(-1vh);opacity:.4}}
   .bb2-say{position:absolute;left:0;top:0;z-index:6;white-space:nowrap;background:#fffaf0;color:#2a1608;
     font-family:'Barlow Condensed',Arial,sans-serif;font-weight:600;font-size:calc(2.5 * var(--u));line-height:1.1;
     padding:calc(.5 * var(--u)) calc(1.1 * var(--u));border-radius:calc(1.6 * var(--u));border:3px solid #2a1608;
@@ -1065,9 +1075,9 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
-<script src="buddies/worlds.js?v=20261214-103644"></script>
-<script src="buddies/chars/cast.js?v=20261214-103644"></script>
-<script src="characters.js?v=20261214-103644"></script>
+<script src="buddies/worlds.js?v=20261215-005334"></script>
+<script src="buddies/chars/cast.js?v=20261215-005334"></script>
+<script src="characters.js?v=20261215-005334"></script>
 <script>
 (function(){
   "use strict";
@@ -1726,6 +1736,7 @@
       var names = [];
       (taps || []).forEach(function(t){ if(t.status !== "coming" && t.status !== "kicked" && t.name) names.push(t.name); });
       if(B.beers) B.beers(names);
+      if(B.hours) B.hours(data.dimAtNight && !isNaN(Number(data.dimTo)) ? Number(data.dimTo) : 7, data.dimAtNight && !isNaN(Number(data.dimFrom)) ? Number(data.dimFrom) : 22);
       B.start(el("buddies"), cols, { zone: T ? T.z + "floor" : dark ? "dfloor" : "floor" });
       if(el("nbledge")) B.start(el("nbledge"), cols.slice().reverse(), { zone: T ? T.z + "ledge" : dark ? "dledge" : "ledge" });
     } catch(e){}
@@ -2052,7 +2063,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261214-103654";
+  var BUILD = "20261215-005355";
 
   (function(){
     function check(){

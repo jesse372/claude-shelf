@@ -9,8 +9,8 @@
   "tags": [],
   "link": "https://jesse372.github.io/beer-tap-list/",
   "created": "2026-07-25T15:55:35+08:00",
-  "updated": "2026-12-14T04:29:01+00:00",
-  "version": 11,
+  "updated": "2026-12-14T19:15:07+00:00",
+  "version": 12,
   "useful": 5,
   "files": [
     ".claude/settings.json",
@@ -113,6 +113,7 @@
     "taps.json",
     "telly.html",
     "version.json",
+    "view.html",
     "worker/src/index.js",
     "worker/wrangler.toml"
   ],

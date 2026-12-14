@@ -1,5 +1,23 @@
 # Pip's Little World
 
+## Current set-up (2026-12-14): Jesse's private pet, "as good as Pino but just for me"
+| Piece | Where |
+|---|---|
+| App | https://pip.jessechance.com : Worker `pip-app` (`app/src/index.js` + `app/src/page.html`, appkit look, island-dusk palette). Jesse's normal login (shared AUTH KV), owner only. Tabs: Pip (3D island, needs, gifts), Talk, Requests (his asks + promises), Diary, Mind (character, beliefs, wonderings, brain + ChatGPT usage, pause/undo/rename). Deploy: `cd app && npx wrangler deploy` |
+| World engine | Worker `pip-world-engine` (`backend/worker.js`, one Durable Object) + rules in `shared/world.js` (actions, needs, prompt). Deploy: `cd backend && npx wrangler deploy`. `app` reaches it by service binding + secret `WORLD_TOKEN` (Keychain `pip-world`/`agent`) |
+| Mind runner | `runtime/agent.py --daemon` (LaunchAgent `com.jesse.pip-world`, loop folder `~/JesseOS/workspace/loops/pip-world`). Brain = Jesse's ChatGPT plan via `codex exec`; free local model when the plan is at its limit. Usage: `run.sh --usage` and the app's Mind tab |
+| Pace | Jesse speaks or gives something: within seconds. App open: every 30 s. Alone: every 5 min. Asleep 22:00-06:00 Perth: one bedtime turn (diary + character), then a dream an hour |
+| Testing | `backend`: `npx wrangler dev --port 8791 --var WORLD_TOKEN:test --compatibility-date 2026-07-01` (local world, never the live one), serve `app/src/page.html` + `app/public` against it, drive with browser-probe. Headless Chrome needs `--use-angle=metal --ignore-gpu-blocklist` to draw the island |
+| Old site | pips-little-world.axialbeam4.chatgpt.site (first prototype, still reads the same world). `dist/` is its source |
+
+**Look (2026-12-14, Jesse: 'more like Pino's world, that map looks crap and small')**: home screen is the 3D world full screen at street level behind Pip (drag to look, pinch to zoom), with a floating needs bar, clock chip, round mini-map (tap = list of places to fly to, or the whole island), speech bubble and a 'Right now' drawer. Scene: ring road + lanes, ~190 trees, bushes, rocks, flowers, street lamps and windows that light up at night, fountain square, clouds, sky colour by Perth time, wooden name boards. Buildings drawn PLACE_SCALE=2x. Test a daytime look with `?hour=11`.
+
+**The town (2026-12-14, `shared/town.js`)**: island radius 50 (layout spread x2) with 17 places around his home (bakery, cafe, toy shop, bookshop, hat shop, market stall, post office, seed shed, hot pool, beach, jetty, lighthouse, fairground, bandstand, Windy Hill, observatory, library), each with a keeper and a menu. Money = shells (jobs, busking, selling fish/treasure; Jesse can give 5). Actions `do` (walks there, happens on arrival), `use`, `give`, `go place`. Shops shut at night (Perth time). Hats he buys show on the bird. Keepers are scenery for now: they have no minds of their own.
+
+Still to build toward Pino: other characters, places to visit, looking things up, a weekly letter, phone notifications when he asks or tells you something.
+
+The sections below describe the first browser-only prototype (`dist/`).
+
 An original 3D bird and island, inspired by the idea behind [Pino](https://pinos.world/facts). Pip chooses activities according to changing needs, visits places, responds to visitor gifts, and remembers what happened.
 
 **This is a browser simulation prototype, not an LLM agent.** Dialogue is prewritten and decisions use a utility-based policy. It runs only while the tab is visible. There is no backend, scheduled service, account integration, or API charge. Each browser has its own life saved in localStorage. It does not simulate time away. Opening another tab pauses the older world to prevent competing saves.

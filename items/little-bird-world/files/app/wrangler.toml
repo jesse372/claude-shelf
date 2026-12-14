@@ -1,0 +1,28 @@
+name = "pip-app"
+main = "src/index.js"
+compatibility_date = "2026-12-12"
+account_id = "ac7e2e7a40eb25081676f71fc8d05c18"
+routes = [ { pattern = "pip.jessechance.com", custom_domain = true } ]
+workers_dev = false
+
+# Same KV namespace as app.jessechance.com (jesse-dash-auth): Jesse signs in with his normal login. Read-only use here.
+[[kv_namespaces]]
+binding = "AUTH"
+id = "d0a5d927be35497abf1d86facc6fcb85"
+
+# Pip's world lives in the pip-world-engine Worker (one Durable Object). Secret WORLD_TOKEN = Keychain pip-world/agent.
+[[services]]
+binding = "ENGINE"
+service = "pip-world-engine"
+
+[vars]
+MAIL_FROM = "Jesse <login@jessechance.com>"
+
+# The 3D island code (no private data in these files; everything about Pip comes from /api, which needs the login).
+[assets]
+directory = "./public"
+
+[[rules]]
+type = "Text"
+globs = ["**/*.css", "**/*.html"]
+fallthrough = true

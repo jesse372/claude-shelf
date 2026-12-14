@@ -469,6 +469,7 @@
     var g = { steps: steps, dyn: true, onEnd: onEnd };
     this.act = "gag:outing"; this.a = { gag: g, fps: 3 }; this.g = g; this.si = -1; this.sT = 0; this.actT = 0;
     this.lastAct = this.act; this.rot = 0; this.climbFrom = 0; this.gagSpot = spot; this.roaming = true; this.pend = null;
+    if(this.prop && this.name !== "chef" && this.rep.fixed){ this.w.placeProp(this); this.prop.style.display = ""; this.propOut = true; }
     this.nextStep();
   };
   Buddy.prototype.gag = function(name){
@@ -505,7 +506,7 @@
     this.dur = a.dur ? rnd(a.dur[0], a.dur[1]) : 99;
     this.stepLen = 0; if(!a.travel) this.spd = 0;
     /* looping acts stop after about one and a half rounds, so nobody repeats the same moves for long */
-    if(a.dur && !a.once && !a.travel && !this.rep.fixed){
+    if(a.dur && !a.once && !a.travel && !this.rep.fixed && name !== "_smoko"){
       var cyc = (a.seq || a.shuffle || [0]).length / (a.fps || 3);
       this.dur = Math.min(this.dur, Math.max(2.6, cyc * 1.05));
     }
@@ -606,12 +607,15 @@
     } else this.y = hop;
     var lean = wob, sq = (1 + 0.014 * Math.sin(this.t * 6)) * this.settle(), fs = this.facing(dt);
     this.el.style.transform = this.el.style.webkitTransform = "translate3d(" + this.x.toFixed(1) + "px," + (this.w.floor - this.y).toFixed(1) + "px,0)";
+    if(this.carry) this.w.placeCarry(this);
     this.inner.style.transform = this.inner.style.webkitTransform =
       "rotate(" + (lean * flip).toFixed(2) + "deg) scale(" + (fs * (2 - sq)).toFixed(3) + "," + sq.toFixed(3) + ")";
     this.sh.style.transform = this.sh.style.webkitTransform = "translate3d(0," + this.y.toFixed(1) + "px,0) scale(" + Math.max(0.4, 1 - this.y / H * 1.6).toFixed(2) + ",1)";
-    if((this.sT >= st.t || (st.walkTo && arrived)) && !this.nextStep()){
+    if((st.until ? st.until(this) : (this.sT >= st.t || (st.walkTo && arrived))) && !this.nextStep()){
       var gone = this.g.enters, done = this.g.onEnd; this.g = null; this.act = null; this.offTo = null; if(this.w.ladder) this.w.ladder(this, "lower", 1);
       if(done){ this.roaming = false; done(this); }
+      if(this.propOut){ var me = this, pe = this.prop; this.propOut = false;
+        setTimeout(function(){ if(!me.propOut) pe.style.display = "none"; }, 900); }   /* base (with its prop) has faded in first */
       if(gone) this.goAway();
     }
   };
@@ -711,6 +715,7 @@
       /* fixed-spot characters keep their spot when the screen changes size (a phone turned sideways
          left the cowboy sitting under the sign) */
       if(b.rep.fixed && b.rep.slot != null) b.x = b.rep.slot * this.W;
+      if(b.propOut) this.placeProp(b);
     }
   };
   World.prototype.rollTarget = function(){
@@ -753,10 +758,22 @@
     L2.style.transform = L2.style.webkitTransform = "translate3d(" + b.x.toFixed(1) + "px," + this.floor.toFixed(1) + "px,0) rotate(" + (ang * b.dir).toFixed(1) + "deg)";
     if(mode === "lower" && u >= 1) L2.style.display = "none";
   };
+  World.prototype.makeProp = function(b){
+    var g = document.createElement("div"); g.className = "bb2 bb2-prop";
+    var gi = document.createElement("div"); gi.className = "bb2-in";
+    var im = document.createElement("img"); im.alt = ""; im.src = BASE + "prop-" + b.name + ".webp?v=" + CAST[b.name].v; im.style.opacity = 1;
+    gi.appendChild(im); g.appendChild(gi); this.stage.insertBefore(g, this.stage.firstChild);
+    g.style.display = "none"; b.prop = g; b.size();
+  };
+  World.prototype.placeProp = function(b){
+    if(!b.prop) return;
+    b.prop.style.transform = b.prop.style.webkitTransform = "translate3d(" + (b.rep.slot * this.W).toFixed(1) + "px," + this.floor.toFixed(1) + "px,0)";
+  };
   World.prototype.grillShown = function(on){ if(this.grill) this.grill.style.display = on ? "" : "none"; };
   World.prototype.castFixed = function(){
     for(var k in ACTS) if(ACTS.hasOwnProperty(k) && ACTS[k].zone === this.zone && CAST[k]){
       var b = new Buddy(this, k, ACTS[k].slot * this.W); b.dir = 1; b.t = rnd(0, 20); this.buddies.push(b);
+      if(b.rep.fixed && b.rep.slot != null && CAST[k].prop) this.makeProp(b);   /* the boat / cauldron / grill stays put on outings */
     }
   };
   World.prototype.cast = function(){
@@ -788,6 +805,12 @@
         g.style.transform = g.style.webkitTransform = "translate3d(" + this.grillX.toFixed(1) + "px," + this.floor.toFixed(1) + "px,0)";
         g.style.display = "none";
       }
+    }
+    /* painted-prop characters (Dark chef's grill, the boat, the cauldron...): the prop alone, left at the
+       slot while they're off on an outing, so props never vanish or walk off with them (Jesse 12-14) */
+    for(i = 0; i < this.buddies.length; i++){
+      var pb = this.buddies[i];
+      if(pb.name !== "chef" && pb.rep.fixed && pb.rep.slot != null && CAST[pb.name] && CAST[pb.name].prop) this.makeProp(pb);
     }
     /* only some start on screen; the rest turn up later */
     /* the chef is always at his barbecue; of the rest, only some start on screen */
@@ -903,6 +926,8 @@
     return pick(set).replace("{b}", pick(BEERS));
   }
   World.prototype.say = function(b, text, keep){
+    if(smokoT > 0 && !smokoTalk) return;                /* smoko: only the moaning in the huddle */
+    if(!keep && text && text.charAt(0) !== "*") text = moodLine(text);
     /* now and then they talk about what's actually on tap */
     if(!keep && text && text.charAt(0) !== "*" && BEERS.length && b.name !== "cboar" && Math.random() < 0.28) text = beerLine(b) || text;
     var d = document.createElement("div"); d.className = "bb2-say"; d.textContent = text;
@@ -1020,7 +1045,7 @@
   (function(){ for(var wid in WORLDS) if(WORLDS.hasOwnProperty(wid)){ var g = WORLDS[wid].groups || {};
     for(var gn in g) if(g.hasOwnProperty(gn)){ var key = GROUPS[gn] ? gn + "_" + wid : gn; GROUPS[key] = { acts: g[gn].acts || {}, lines: g[gn].lines || [] }; } } })();
   var groupT = rnd(240, 420), newBeers = [], newT = 0, lastGroup = "";
-  function crew(){ var o = [], i, j; for(i = 0; i < worlds.length; i++) for(j = 0; j < worlds[i].buddies.length; j++) if(worlds[i].buddies[j].rep.fixed) o.push(worlds[i].buddies[j]); return o; }
+  function crew(){ var o = [], i, j; for(i = 0; i < worlds.length; i++) for(j = 0; j < worlds[i].buddies.length; j++) if(worlds[i].buddies[j].rep.fixed && !worlds[i].buddies[j].guest) o.push(worlds[i].buddies[j]); return o; }
   function group(name, line){
     var G = GROUPS[name], c = crew(), i, k = 0, sayer = null;
     for(i = 0; i < c.length; i++){
@@ -1036,7 +1061,7 @@
   }
   /* ---------- outings (Jesse 12-14): get up, walk over to a mate, chat / clink, walk back ---------- */
   function seqIf(c, p){ return ready(c, p + "1") ? S(p, [1, 2, 3, 4]) : null; }
-  function canRoam(b){ return b.rep.fixed && /floor$/.test(b.w.zone) && walkReady(b.name) && !b.g && !b.away; }
+  function canRoam(b){ return !b.guest && !b._ko && b.rep.fixed && /floor$/.test(b.w.zone) && walkReady(b.name) && !b.g && !b.away; }
   var REACT = ["toast", "toast2", "cheers", "horn", "laugh", "thumbs", "wave2", "hoho", "sip", "clink", "jingle", "whoop", "pop", "crowd", "cry", "relax", "drink"];
   function reactTo(mate){
     var ok = REACT.filter(function(k){ return mate.rep[k] && usable(mate, k); });
@@ -1097,18 +1122,25 @@
   }
   function allBuddies(){ var o = [], i, j; for(i = 0; i < worlds.length; i++) for(j = 0; j < worlds[i].buddies.length; j++) o.push(worlds[i].buddies[j]); return o; }
   function startSmoko(){
-    smokoT = SMOKO_SECS; smokoSay = 4;
-    var bs = allBuddies(), k = 0;
-    bs.forEach(function(b){
-      if(b.away || b.g) return;
-      var smoke = ready(b.name, "smoke1") ? S("smoke", [1, 2, 3, 4, 3, 2]) : ["base"];
+    smokoT = SMOKO_SECS; smokoSay = 4; smokoK = 0;
+    allBuddies().forEach(joinSmoko);
+  }
+  var smokoK = 0, smokoTalk = false, smokoSaid = [];
+  function joinSmoko(b){
+      if(b.away || b.g || b.guest || b._smk === smokoKey) return;
+      /* smoke/walk frames not loaded yet: fetch them first, join on a later tick (shelf crew kept doing tricks) */
+      var need = [], fs = ["smoke1", "smoke2", "smoke3", "smoke4", "walk1", "walk2", "walk3", "walk4", "stand1", "stand2", "stand3", "stand4", "noprop"];
+      for(var q = 0; q < fs.length; q++) if(has(b.name, fs[q]) && !ready(b.name, fs[q])) need.push(fs[q]);
+      if(need.length && smokoT > SMOKO_SECS - 60){ for(q = need.length - 1; q >= 0; q--) want(b.name, need[q], true); return; }
+      b._smk = smokoKey; var k = smokoK;
+      var smoke = ready(b.name, "smoke1") ? S("smoke", [1, 2, 3, 4, 3, 2]) : [b.prop ? (ready(b.name, "stand4") ? "stand4" : ready(b.name, "noprop") ? "noprop" : "base") : "base"];
       var walker = /floor$/.test(b.w.zone) && walkReady(b.name) && !(b.name === "chef" && b.atGrill) && !(b.rep.fixed && !b.rep.slot);
       if(walker){
-        var W = b.w.W, spot = Math.max(b.wd * 0.6, W * 0.07) + W * 0.08 * (k++);
+        var W = b.w.W, spot = Math.max(b.wd * 0.6, W * 0.07) + W * 0.08 * k; smokoK++;
         var stand = b.rep.fixed ? seqIf(b.name, "stand") : null, st = [];
         if(stand) st.push({ f: stand, fps: 3, t: 1.4 });
         st.push({ f: WALK, fps: 5, cut: true, walkTo: "spot", t: 99 });
-        st.push({ f: smoke, fps: 0.9, t: SMOKO_SECS - 30 });
+        st.push({ f: smoke, fps: 0.9, t: Math.max(20, smokoT - 30) });
         st.push({ f: WALK, fps: 4.5, cut: true, walkTo: b.rep.fixed ? "home" : "spot", t: 99 });
         if(stand) st.push({ f: stand.slice().reverse(), fps: 3, t: 1.4 });
         b.outing(st, spot, function(me){
@@ -1119,27 +1151,283 @@
         b.rep._smoko = b.rep._smoko || { w: 0, fps: 0.9, seq: smoke, dur: [SMOKO_SECS - 20, SMOKO_SECS - 20] };
         b.g = null; b.begin("_smoko");
       }
-    });
   }
   function tickSmoko(dt){
     var due = smokoDue();
     if(due && due !== smokoKey){ smokoKey = due; startSmoko(); }
     if(smokoT <= 0) return false;
     smokoT -= dt; smokoSay -= dt;
+    /* anyone busy with a gag when the whistle went joins as soon as they're free */
+    if(smokoT > SMOKO_SECS - 90) allBuddies().forEach(joinSmoko);
     /* nobody whinges until the whole crew has shuffled into the huddle, and only smokers talk */
     var bsAll = allBuddies(), walking = bsAll.some(function(b){ return b.g && b.g.dyn && b.g.steps[b.si] && b.g.steps[b.si].walkTo === "spot"; });
     if(walking) smokoSay = Math.max(smokoSay, 1.5);
+    if(!walking && smokoSay <= 0 && smokoT < SMOKO_SECS - 40 && smokoT > 40 && lostAtSmoko()){ smokoSay = 9; return true; }
     if(smokoSay <= 0 && smokoT > 25){
       smokoSay = rnd(5, 9);
       var bs = bsAll.filter(function(b){ return !b.away && ((b.g && b.g.dyn && b.g.steps[b.si] && !b.g.steps[b.si].walkTo) || b.act === "_smoko"); });
-      if(bs.length){ var b = pick(bs), z = b.w.zone.charAt(0), extra = WORLD_SMOKE[z] || [];
-        b.w.say(b, pick(Math.random() < 0.3 && extra.length ? extra : SMOKE_LINES), true); }
+      if(bs.length){ var b = pick(bs), z = /^[a-z](floor|ledge)$/.test(b.w.zone) ? b.w.zone.charAt(0) : "", extra = WORLD_SMOKE[z] || [];
+        var pool = (Math.random() < 0.3 && extra.length ? extra : SMOKE_LINES).filter(function(l){ return smokoSaid.indexOf(l) === -1; });
+        var line = pick(pool.length ? pool : SMOKE_LINES); smokoSaid.push(line); if(smokoSaid.length > 8) smokoSaid.shift();
+        smokoTalk = true; b.w.say(b, line, true); smokoTalk = false; }
     }
     return true;
   }
   function smokoNow(){ return smokoT > 0; }
 
+  /* ================= LIFE (Jesse 12-14 "do them all"): the board lives through the day =================
+     1 beer events: a new beer = a keg wheeled in from off-screen with its name on it; a beer taken off = a little funeral
+     2 the working day: stroll in at opening, Monday hangovers, Friday/Saturday night party, knock-off at closing
+     3 real weather (Open-Meteo, no key): hot days, rain + a bucket under the drip
+     4 a running gag: someone loses something in the morning, searches all day, it turns up at smoko
+     5 crossovers: now and then a character from another style wanders through, lost
+   New painted moves (yawn, search, hung, hot, sad) and kit (keg/bucket) switch on by themselves once they exist. */
+  var LIFE = { open: 7, close: 22, closed: false, knocked: false, lat: -31.55, lon: 115.63, wx: null, wxT: 0,
+               goneBeers: [], kegT: 0, guestT: rnd(1800, 5400), lost: null, lostT: rnd(600, 1500), moodT: 0, drip: null };
+  /* ?allday=1: a preview that never closes (Jesse looking at the styles at night) */
+  if(/[?&]allday=1\b/.test(location.search)){ LIFE.allday = true; LIFE.open = 0; LIFE.close = 0; }
+  var KIT = {};                                           /* kit-keg-dark.webp etc: which exist */
+  function kitStyle(w){ var z = /^([a-z])(floor|ledge)$/.exec(w.zone); var m = { d: "dark", c: "dolby", f: "fish", h: "hell", x: "xmas" };
+    return z && m[z[1]] ? m[z[1]] : "dark"; }
+  function kit(name, style){
+    var k = name + "-" + style;
+    if(KIT[k] == null){ KIT[k] = false; var im = new Image(); im.onload = function(){ KIT[k] = im.src; };
+      im.onerror = function(){ if(style !== "dark") kit(name, "dark"); }; im.src = BASE + "kit-" + name + "-" + style + ".webp?v=" + (window.BB_KIT_V || 1); }
+    return KIT[k] || (style !== "dark" && KIT[name + "-dark"]) || null;
+  }
+  function nowH(){ var d = new Date(); return d.getHours() + d.getMinutes() / 60; }
+  function isClosed(){ var h = nowH(), o = LIFE.open, c = LIFE.close; if(o === c) return false;
+    var dow = new Date().getDay(); if((dow === 5 || dow === 6) && o < c) c = 24;      /* Friday + Saturday: open till midnight (Jesse 12-14) */
+    return o < c ? (h < o || h >= c) : (h >= c && h < o); }
+  function dayMood(){
+    var d = new Date(), dow = d.getDay(), h = nowH(), wx = LIFE.wx || {};
+    return { hung: dow === 1 && h < 14, party: (dow === 5 || dow === 6) && h >= 17, hot: wx.t != null && wx.t >= 34,
+             rain: !!wx.rain, cold: wx.t != null && wx.t <= 10 };
+  }
+  var LINES = {
+    hung: ["Never again.", "Shh. Too fucking loud.", "Who let me have the last one?", "My head is fucked.", "Water. Need water.", "Kill me now."],
+    party: ["It's Friday, ya bastards!", "Shots? Shots.", "Turn it up!", "Big night, boys.", "Who's shout is it?"],
+    hot: ["Hot as fuck today.", "I'm fucking melting.", "Who turned the sun up?", "Beer's the only cold thing here.", "Easterly's a bastard today."],
+    rain: ["Bloody rain.", "Roof's leaking again.", "Who's got a bucket?", "Perfect pub weather, this."],
+    cold: ["Fuck it's cold.", "Brass monkeys today.", "Someone shut the door."],
+    morning: ["Morning.", "Who's got coffee?", "Here we go again.", "Ugh. Morning.", "Back to it."],
+    bye: ["That's me. See ya.", "Knock-off! Fuck yes.", "Lights off on your way out.", "Night, ya muppets.", "Home time."],
+    keg: ["Fresh keg coming through!", "Make way, new beer!", "Mind your toes!"],
+    rip: ["Pour one out for {b}.", "{b}. Gone too soon.", "Rest easy, {b}.", "{b} is dead. Long live the next one.", "Blown. Gone. Fuck."],
+    seen: ["Has anyone seen {i}?", "Where the fuck is {i}?", "I had {i} a minute ago...", "Right, who took {i}?"],
+    nope: ["Nope.", "Check your pocket, dickhead.", "Not again.", "Haven't touched it.", "Have you tried looking?"],
+    guest: ["Wrong pub, sorry.", "...where am I?", "This isn't the bottle shop.", "Don't mind me."],
+    huh: ["Who the fuck was that?", "...", "Did you see that?", "Not again."]
+  };
+  var ITEMS = { d: ["my lighter", "the bottle opener", "my sunnies"], c: ["my sword", "the mead horn", "my helmet"], f: ["my sinkers", "the bait", "my lucky lure"],
+                h: ["my pitchfork", "the fire extinguisher", "my soul"], x: ["the reindeer", "the naughty list", "my hat"], "": ["my phone", "the remote", "my keys"] };
+  var PLACES = ["in the fridge", "on your head", "in your back pocket", "in the keg room", "in the dunny", "right there, you muppet"];
+  function fill(t, k, v){ return String(t).split("{" + k + "}").join(v); }
+  function zl(b){ var z = /^([a-z])(floor|ledge)$/.exec(b.w.zone); return z ? z[1] : ""; }
+  function walkers(){ return crew().filter(function(b){ return b.rep.fixed && /floor$/.test(b.w.zone) && walkReady(b.name) && !b.guest; }); }
+  /* every new painted mood move becomes an act with no weight; the day switches the weight on */
+  var MOODS = { hung: { fps: 1.1, seq: [1, 2, 3, 4, 3, 2], dur: [6, 10] }, hot: { fps: 1.4, seq: [1, 2, 3, 4, 3, 2], dur: [5, 9] },
+                yawn: { fps: 1.6, seq: [1, 2, 3, 4], dur: [3, 4] }, sad: { fps: 1, seq: [1, 2, 3, 4], dur: [5, 8] }, search: { fps: 2, seq: [1, 2, 3, 4, 3, 2], dur: [4, 6] } };
+  function moods(b){
+    for(var k in MOODS) if(MOODS.hasOwnProperty(k) && has(b.name, k + "1") && !b.rep["_" + k]){
+      var M = MOODS[k]; b.rep["_" + k] = { w: 0, fps: M.fps, seq: S(k, M.seq), dur: M.dur };
+    }
+  }
+  function moodTick(){
+    var m = dayMood(), all = allBuddies(), i, r;
+    for(i = 0; i < all.length; i++){ moods(all[i]); r = all[i].rep;
+      if(r._hung) r._hung.w = m.hung ? 6 : 0;
+      if(r._hot) r._hot.w = m.hot ? 4 : 0; }
+    /* the party: everything comes round quicker */
+    if(m.party){ groupT = Math.min(groupT, rnd(150, 300)); roamT = Math.min(roamT, rnd(30, 80)); }
+    if(m.hung) roamT = Math.max(roamT, rnd(120, 240));
+  }
+  function moodLine(text){
+    var m = dayMood(), o = [];
+    if(m.hung) o.push("hung"); if(m.party) o.push("party"); if(m.hot) o.push("hot"); if(m.rain) o.push("rain"); if(m.cold) o.push("cold");
+    if(!o.length || Math.random() > 0.3) return text;
+    return pick(LINES[pick(o)]);
+  }
+  function fetchWeather(){
+    try {
+      var x = new XMLHttpRequest();
+      x.open("GET", "https://api.open-meteo.com/v1/forecast?latitude=" + LIFE.lat + "&longitude=" + LIFE.lon + "&current=temperature_2m,precipitation,weather_code", true);
+      x.timeout = 15000;
+      x.onload = function(){ try { var c = JSON.parse(x.responseText).current; var wc = c.weather_code;
+        LIFE.wx = { t: c.temperature_2m, rain: (c.precipitation || 0) > 0.1 || (wc >= 51 && wc <= 67) || (wc >= 80 && wc <= 82) || wc >= 95 }; } catch(e){} };
+      x.send();
+    } catch(e){}
+  }
+  /* something carried (keg on a trolley, bucket) rides in front of whoever has it */
+  function carryEl(b, src, label){
+    var g = document.createElement("div"); g.className = "bb2 bb2-kit";
+    var im = document.createElement("img"); im.alt = ""; im.src = src; g.appendChild(im);
+    if(label){ var t = document.createElement("div"); t.className = "bb2-kitlabel"; t.textContent = label; g.appendChild(t); }
+    b.w.stage.appendChild(g); return g;
+  }
+  World.prototype.placeCarry = function(b){
+    var c = b.carry; if(!c) return;
+    var h = b.h * (c.h || 0.55), x = c.at != null ? c.at : b.x + b.dir * b.wd * 0.42;
+    c.el.style.height = h.toFixed(1) + "px"; c.el.style.marginLeft = (-h * 0.4).toFixed(1) + "px"; c.el.style.marginTop = (-h).toFixed(1) + "px";
+    c.el.style.transform = c.el.style.webkitTransform = "translate3d(" + x.toFixed(1) + "px," + this.floor.toFixed(1) + "px,0)";
+    /* handles towards whoever is pushing it; the chalked name never mirrors */
+    var flip = c.at != null ? c.flip : b.dir < 0; if(c.at == null) c.flip = flip;
+    if(c.lastFlip !== flip){ c.lastFlip = flip; var im = c.el.firstChild; im.style.transform = im.style.webkitTransform = flip ? "scaleX(-1)" : "";
+      c.el.className = "bb2 bb2-kit" + (flip ? " flip" : ""); }
+  };
+  function dropCarry(b){ if(b.carry){ var e = b.carry.el; if(e.parentNode) e.parentNode.removeChild(e); b.carry = null; } }
+  /* walk off, come back with the thing, park it at a spot, (do the bit), take it back off, walk home */
+  function fetchOuting(b, src, label, spot, mid, onEnd, h){
+    var stand = seqIf(b.name, "stand"), st = [];
+    if(stand) st.push({ f: stand, fps: 3, t: 1.4 });
+    st.push({ f: WALK, fps: 6.5, cut: true, walkTo: "off", t: 99 });
+    st.push({ f: WALK, fps: 5.5, cut: true, walkTo: "spot", t: 99, meet: function(me){ me.carry = { el: carryEl(me, src, label), h: h || 0.55 }; me.w.placeCarry(me); }, say: LINES.keg });
+    st.push({ f: ["walk1"], t: 0.6, meet: function(me){ if(me.carry) me.carry.at = me.x + me.dir * me.wd * 0.42; } });
+    for(var i = 0; i < mid.length; i++) st.push(mid[i]);
+    st.push({ f: WALK, fps: 5.5, cut: true, walkTo: "off", t: 99, meet: function(me){ if(me.carry) me.carry.at = null; } });
+    st.push({ f: WALK, fps: 6.5, cut: true, walkTo: "home", t: 99, meet: function(me){ dropCarry(me); } });
+    if(stand) st.push({ f: stand.slice().reverse(), fps: 3, t: 1.4 });
+    b.outing(st, spot, function(me){ dropCarry(me); me.x = (me.rep.slot || 0.5) * me.w.W; me.dir = 1; me.fc = 1; me.show("base"); if(onEnd) onEnd(me); });
+  }
+  function moodSeq(b, k, fallback){ return ready(b.name, k + "1") ? S(k, MOODS[k].seq) : [fallback || "base"]; }
+  function kegRun(beer, rip){
+    var ws = walkers().filter(function(b){ return !b.g && !b.away; }); if(!ws.length) return false;
+    var b = pick(ws), src = kit("keg", kitStyle(b.w));
+    if(!src){                                              /* no keg painted yet: the old cheer, or a quiet send-off */
+      if(rip){ var c = crew(); if(c.length){ var s = pick(c); s.w.say(s, fill(pick(LINES.rip), "b", beer), true); } }
+      else group("toast", "New on tap: " + beer + "!");
+      return true;
+    }
+    var mid = rip ? [{ f: moodSeq(b, "sad"), fps: 1, t: 6, say: [fill(pick(LINES.rip), "b", beer)], keep: true,
+                       meet: function(){ crew().forEach(function(m){ if(m !== b && !m.g && m.rep._sad && usable(m, "_sad")) m.pend = { act: "_sad", t: rnd(0.2, 1.5) }; }); } }]
+                  : [{ f: ["walk1"], t: 1.2, meet: function(){ group("toast", "New on tap: " + beer + "!"); } }, { f: ["walk1"], t: 4 }];
+    fetchOuting(b, src, rip ? "RIP " + beer : beer, rnd(0.35, 0.6) * b.w.W, mid, null, 0.78);
+    return true;
+  }
+  function bucketRun(){
+    var ws = walkers().filter(function(b){ return !b.g && !b.away; }); if(!ws.length) return;
+    var b = pick(ws), src = kit("bucket", kitStyle(b.w)); if(!src) return;
+    var spot = rnd(0.25, 0.75) * b.w.W;
+    fetchOuting(b, src, null, spot, [{ f: ["walk1"], t: 1, say: ["Roof's leaking again.", "Fucking roof."], keep: true,
+      meet: function(me){ var w = me.w, el = carryEl(me, src, null); LIFE.drip = { w: w, el: el, x: me.carry.at, t: 0 };
+        el.style.height = (me.h * 0.3).toFixed(1) + "px"; el.style.marginLeft = (-me.h * 0.12).toFixed(1) + "px"; el.style.marginTop = (-me.h * 0.3).toFixed(1) + "px";
+        el.style.transform = el.style.webkitTransform = "translate3d(" + me.carry.at.toFixed(1) + "px," + w.floor.toFixed(1) + "px,0)";
+        dropCarry(me); } }], null, 0.3);
+  }
+  function dripTick(dt){
+    var d = LIFE.drip; if(!d) return;
+    d.t -= dt;
+    if(d.t <= 0){ d.t = rnd(1.2, 2.6);
+      var drop = document.createElement("div"); drop.className = "bb2-drip"; d.w.stage.appendChild(drop);
+      drop.style.left = d.x.toFixed(0) + "px"; setTimeout(function(){ if(drop.parentNode) drop.parentNode.removeChild(drop); }, 1300); }
+    if(!dayMood().rain){ var e = d.el; LIFE.drip = null; setTimeout(function(){ if(e.parentNode) e.parentNode.removeChild(e); }, 500); }
+  }
+  /* ---- the working day ---- */
+  function knockOff(quiet){
+    LIFE.knocked = true;
+    walkers().forEach(function(b, i){
+      if(b.g) return;                                       /* busy: they'll be caught next minute */
+      var stand = seqIf(b.name, "stand"), st = [];
+      st.push({ f: ["base"], t: quiet ? 0.1 : rnd(0.5, 8) + i * 3 });
+      if(stand) st.push({ f: stand, fps: 3, t: 1.4 });
+      if(!quiet) st.push({ f: moodSeq(b, "yawn", stand ? stand[3] : "base"), fps: 1.6, t: 2.6, say: LINES.bye, keep: true });
+      st.push({ f: WALK, fps: 4.5, cut: true, walkTo: "off", t: 99 });
+      st.push({ f: ["walk1"], t: 1, until: function(me){ return !isClosed() && Date.now() > (me._arr || 0); } });
+      st.push({ f: WALK, fps: 4.5, cut: true, walkTo: "home", t: 99, say: LINES.morning.concat(dayMood().hung ? LINES.hung : []), keep: true });
+      if(ready(b.name, "yawn1")) st.push({ f: S("yawn", [1, 2, 3, 4]), fps: 1.6, t: 2.6 });
+      if(stand) st.push({ f: stand.slice().reverse(), fps: 3, t: 1.4 });
+      b.outing(st, b.x, function(me){ me.x = (me.rep.slot || 0.5) * me.w.W; me.dir = 1; me.fc = 1; me.show("base"); me._ko = false; });
+      b._ko = true;
+    });
+  }
+  function dayTick(dt){
+    var closed = isClosed();
+    if(closed && !LIFE.closed){ LIFE.closed = true; knockOff(LIFE.started !== true); }
+    else if(closed){ if(walkers().some(function(b){ return !b.g && !b._ko; })) knockOff(true); }
+    if(!closed && LIFE.closed){ LIFE.closed = false; LIFE.knocked = false; var k = 0;
+      walkers().forEach(function(b){ b._arr = Date.now() + 1000 * (k++ * rnd(6, 20)); }); }
+    LIFE.started = true;
+    return closed;
+  }
+  /* ---- the running gag ---- */
+  function lostTick(dt){
+    var today = new Date().toDateString(), L = LIFE.lost;
+    if(!L || L.day !== today){
+      try { L = JSON.parse(localStorage.getItem("bb.lost") || "null"); } catch(e){ L = null; }
+      if(!L || L.day !== today){ var h = nowH(); L = null;
+        if(h >= 11 && h < 16 && Math.random() < dt / 1800){ var ws = walkers(); if(ws.length){ var b = pick(ws), its = ITEMS[zl(b)] || ITEMS[""];
+          L = { day: today, who: b.name, item: pick(its), found: false, at: Date.now() }; } } }
+      LIFE.lost = L; if(L) try { localStorage.setItem("bb.lost", JSON.stringify(L)); } catch(e){}
+      if(!L) return;
+    }
+    if(L.found || smokoNow() || roaming()) return;
+    LIFE.lostT -= dt; if(LIFE.lostT > 0) return;
+    LIFE.lostT = rnd(1200, 2400);
+    var who = anyone(L.who); if(!who || !canRoam(who)) return;
+    var stand = seqIf(who.name, "stand"), st = [];
+    if(stand) st.push({ f: stand, fps: 3, t: 1.4 });
+    st.push({ f: WALK, fps: 5, cut: true, walkTo: "spot", t: 99 });
+    st.push({ f: moodSeq(who, "search"), fps: 2, t: 5, say: [fill(pick(LINES.seen), "i", L.item)], keep: true,
+              meet: function(me){ setTimeout(function(){ var c = crew().filter(function(m){ return m !== me && !m.away; }); if(c.length){ var m = pick(c); smokoTalk = true; m.w.say(m, pick(LINES.nope), true); smokoTalk = false; } }, 2600); } });
+    st.push({ f: WALK, fps: 4.5, cut: true, walkTo: "home", t: 99 });
+    if(stand) st.push({ f: stand.slice().reverse(), fps: 3, t: 1.4 });
+    who.outing(st, rnd(0.2, 0.8) * who.w.W, function(me){ me.x = (me.rep.slot || 0.5) * me.w.W; me.dir = 1; me.fc = 1; me.show("base"); });
+  }
+  /* at smoko, once everyone is in the huddle: it turns up */
+  function lostAtSmoko(){
+    var L = LIFE.lost; if(!L || L.found || Date.now() - L.at < 60000) return false;
+    var c = crew().filter(function(m){ return m.name !== L.who && !m.away; }), who = anyone(L.who);
+    if(!c.length || !who) return false;
+    var f = pick(c); L.found = true; try { localStorage.setItem("bb.lost", JSON.stringify(L)); } catch(e){}
+    smokoTalk = true; f.w.say(f, "Oi. Found " + L.item.replace(/^my /, "your ") + ". It was " + pick(PLACES) + ".", true); smokoTalk = false;
+    setTimeout(function(){ smokoTalk = true; who.w.say(who, pick(["...you're fucking kidding me.", "...", "Every. Fucking. Time."]), true); smokoTalk = false; }, 3200);
+    return true;
+  }
+  /* ---- crossovers ---- */
+  function guestTick(dt){
+    LIFE.guestT -= dt; if(LIFE.guestT > 0 || smokoNow() || roaming()) return;
+    LIFE.guestT = rnd(7200, 14400);
+    var w = null, i; for(i = 0; i < worlds.length; i++) if(/^[a-z]floor$/.test(worlds[i].zone)) { w = worlds[i]; break; }
+    if(!w) return;
+    var here = {}; worlds.forEach(function(x){ x.buddies.forEach(function(b){ here[b.name] = 1; }); });
+    var pool = []; for(var c in CAST) if(CAST.hasOwnProperty(c) && ACTS[c] && !here[c] && /floor$/.test(ACTS[c].zone || "") && has(c, "walk1") && has(c, "walk4")) pool.push(c);
+    if(!pool.length) return;
+    var name = pick(pool); want(name, "base", true); for(i = 4; i >= 1; i--) want(name, "walk" + i, true);
+    LIFE.guestWait = { name: name, w: w, t: 60 };
+  }
+  function guestStart(dt){
+    var G = LIFE.guestWait; if(!G) return;
+    G.t -= dt; if(G.t <= 0){ LIFE.guestWait = null; return; }
+    if(!walkReady(G.name) || !ready(G.name, "base") || smokoNow()) return;
+    LIFE.guestWait = null;
+    var w = G.w, b = new Buddy(w, G.name, -200); b.guest = true; w.buddies.push(b); b.x = -b.wd; b.dir = 1; b.fc = 1;
+    b.outing([{ f: WALK, fps: 5, cut: true, walkTo: "spot", t: 99 },
+              { f: ["base"], t: 4.5, say: LINES.guest, keep: true, meet: function(me){ setTimeout(function(){ var c = crew().filter(function(m){ return !m.away && m !== me; });
+                  if(c.length){ var m = pick(c); m.w.say(m, pick(LINES.huh), true); } }, 2500); } },
+              { f: WALK, fps: 5, cut: true, walkTo: "off", t: 99 }],
+      w.W * 0.58, function(me){ var i = w.buddies.indexOf(me); if(i !== -1) w.buddies.splice(i, 1); if(me.el.parentNode) me.el.parentNode.removeChild(me.el); });
+  }
+  function lifeTick(dt){
+    if(!LIFE.kitAsked){ LIFE.kitAsked = true; worlds.forEach(function(w){ kit("keg", kitStyle(w)); kit("bucket", kitStyle(w)); }); }
+    LIFE.moodT -= dt; if(LIFE.moodT <= 0){ LIFE.moodT = 60; moodTick(); }
+    LIFE.wxT -= dt; if(LIFE.wxT <= 0){ LIFE.wxT = 1800; fetchWeather(); }
+    dripTick(dt);
+    if(dayTick(dt)) return true;
+    if(smokoNow()) return false;
+    guestStart(dt);
+    if(roaming()) return false;
+    if(LIFE.goneBeers.length || newBeers.length){ LIFE.kegT -= dt;
+      if(LIFE.kegT <= 0){ LIFE.kegT = 6;                 /* wait for someone free; then the next one 40 s later */
+        if(LIFE.goneBeers.length){ if(kegRun(LIFE.goneBeers[0], true)){ LIFE.goneBeers.shift(); LIFE.kegT = 40; } }
+        else if(kegRun(newBeers[0], false)){ newBeers.shift(); LIFE.kegT = 40; } }
+      return true; }
+    if(dayMood().rain && !LIFE.drip && Math.random() < dt / 600) bucketRun();
+    lostTick(dt);
+    guestTick(dt);
+    return false;
+  }
   function scene(dt){
+    if(lifeTick(dt)) return;                            /* closed, or a keg / funeral on the go */
     if(tickSmoko(dt)) return;                           /* nothing else happens during smoko */
     if(!crew().length) return;
     roamT -= dt;
@@ -1156,7 +1444,6 @@
         }
       }
     }
-    if(newBeers.length){ newT -= dt; if(newT <= 0){ var nb = newBeers.shift(); group("toast", "New on tap: " + nb + "!"); newT = 25; } return; }
     groupT -= dt;
     if(groupT <= 0){
       groupT = rnd(600, 900);
@@ -1234,10 +1521,23 @@
       var prev = null; try { prev = JSON.parse(localStorage.getItem("bb.beers") || "null"); } catch(e){}
       try { localStorage.setItem("bb.beers", JSON.stringify(clean)); } catch(e){}
       if(prev && prev.length) for(i = 0; i < clean.length; i++) if(prev.indexOf(clean[i]) === -1 && newBeers.indexOf(clean[i]) === -1) newBeers.push(clean[i]);
+      if(prev && prev.length && clean.length) for(i = 0; i < prev.length; i++) if(clean.indexOf(prev[i]) === -1 && LIFE.goneBeers.indexOf(prev[i]) === -1) LIFE.goneBeers.push(prev[i]);
+      if(LIFE.goneBeers.length + newBeers.length > 4){ LIFE.goneBeers = LIFE.goneBeers.slice(0, 2); newBeers = newBeers.slice(0, 2); }   /* a whole new list: just a couple */
       if(newBeers.length && newT <= 0) newT = 4;
     },
     group: function(name){ group(name); },
-    smoko: function(){ startSmoko(); },
+    smoko: function(){ smokoKey = "test" + Date.now(); startSmoko(); },
+    /* the working day + the rest of LIFE: hours from the board's dim settings; test hooks */
+    hours: function(open, close){ if(LIFE.allday) return; if(open != null && !isNaN(open)) LIFE.open = +open; if(close != null && !isNaN(close)) LIFE.close = +close; },
+    where: function(lat, lon){ LIFE.lat = lat; LIFE.lon = lon; LIFE.wxT = 0; },
+    weather: function(w){ LIFE.wx = w; LIFE.moodT = 0; },
+    keg: function(beer, rip){ return kegRun(beer, rip); },
+    bucket: function(){ bucketRun(); },
+    knock: function(){ LIFE.closed = true; knockOff(false); },
+    reopen: function(){ LIFE.closed = false; walkers().forEach(function(b, k){ b._arr = Date.now() + k * 4000; }); LIFE.open = 0; LIFE.close = 0; },
+    guest: function(name){ LIFE.guestT = 0; guestTick(0); if(name && LIFE.guestWait){ LIFE.guestWait.name = name; want(name, "base", true); for(var i = 4; i >= 1; i--) want(name, "walk" + i, true); } return LIFE.guestWait && LIFE.guestWait.name; },
+    lose: function(){ var ws = walkers(); if(!ws.length) return null; var b = ws[0]; LIFE.lost = { day: new Date().toDateString(), who: b.name, item: pick(ITEMS[zl(b)] || ITEMS[""]), found: false, at: Date.now() - 120000 }; LIFE.lostT = 0; return LIFE.lost; },
+    life: function(){ return { open: LIFE.open, close: LIFE.close, closed: isClosed(), wx: LIFE.wx, mood: dayMood(), lost: LIFE.lost, gone: LIFE.goneBeers, kit: KIT }; },
     ladder: function(name){ var b = anyone(name); if(b && canLadder(b)){ ladderOuting(b); return true; } return false; },
     visit: function(name, mate){ var b = anyone(name), m = anyone(mate); if(b && m && canRoam(b)) visit(b, m); return !!(b && m && canRoam(b)); },
     say: function(name, text){ var b = anyone(name); if(b) b.w.say(b, text, true); },

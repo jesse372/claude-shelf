@@ -22,6 +22,7 @@ printf '# Decisions\nLong-term memory. Agents append notable decisions here (see
 # Guardian: the live engine, with the owner-specific alert channels swapped for notify.py. Every anchor is
 # asserted, so a change to the live script fails this build loudly instead of publishing a half-patched copy.
 cp "$W/guardian/guardian.py" "$OUT/workspace/guardian/guardian.py"
+cp "$W/guardian/plain.py" "$OUT/workspace/guardian/plain.py"
 python3 - "$W/guardian/guardian-qc.sh" "$OUT/workspace/guardian/guardian-qc.sh" "$OUT/workspace/guardian/guardian.py" <<'PY'
 import re, sys
 src, dst, gpy = sys.argv[1:4]

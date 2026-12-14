@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Pip</title>
+<meta name="theme-color" content="#06161a"><link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Pip">
+<script>(function(){var d=document.documentElement;function f(){var t=matchMedia("(pointer: coarse)").matches||"ontouchstart" in window,sw=Math.min(screen.width,screen.height);d.style.zoom="";var r=innerWidth/sw,z=(t&&sw<700&&r>1.2)?r:1;d.style.zoom=z>1?z.toFixed(3):"";d.style.setProperty("--ak-vh",(innerHeight/z/100)+"px")}f();addEventListener("resize",f)})();</script>
+<style>
+/*APPKIT*/
+/* Pip's own colours: island dusk (deep sea green) with a warm beak-orange accent */
+:root{--ak-bg:#06161a;--ak-bg2:#0d2a2e;--ak-card:#0f2a2f;--ak-card2:#153a3f;--ak-line:#1f4a4f;--ak-mid:#a9cfc9;--ak-low:#6f9a96;
+ --ak-accent:#ffb347;--ak-accent2:#ff7e6b;--ak-hero:linear-gradient(125deg,#157f86 0%,#2bb39a 55%,#e8b96a 100%);--ak-glow:rgba(255,160,80,.55)}
+body.ak:before{background:radial-gradient(60% 38% at 85% 0%,rgba(43,179,154,.30),transparent 70%),radial-gradient(55% 34% at 0% 28%,rgba(21,127,134,.22),transparent 70%),radial-gradient(70% 40% at 50% 105%,rgba(255,179,71,.12),transparent 70%)}
+.ak-nav{background:#0f2f33}.ak-nav .on svg{color:#ffc978;filter:drop-shadow(0 0 8px rgba(255,179,71,.8))}
+.ak-sheet{background:#0f2a2f}.ak-toast{background:#18454a}
+.ak-avatar{background:conic-gradient(from 210deg,#157f86,#2bb39a,#e8b96a,#157f86);box-shadow:0 6px 20px rgba(43,179,154,.45)}
+.ak-h3 a,.ak-h3 button{color:#ffc978}.ak-tag{color:#ffd9a0;background:rgba(255,179,71,.15)}
+.ak-input:focus,.ak-field:focus-within{border-color:#ffb347}
+.ak-btn{color:#1b1205}.ak-btn.ghost,.ak-btn.danger{color:#fff}.ak-round{color:#1b1205}
+.ak-bar i{background:linear-gradient(90deg,#2bb39a,#ffb347)}.ak-bar.low i{background:linear-gradient(90deg,#ff7e6b,#ffb347)}
+.ak-seg button.on{color:#1b1205}
+/* home: the world fills the screen and the information floats over it */
+#p-home{padding:0}
+.island{position:fixed;left:0;right:0;top:0;height:calc(var(--ak-vh,1dvh)*100);background:#12343a;overflow:hidden}
+.island canvas{width:100%!important;height:100%!important}
+.island .nogl{position:absolute;inset:0;place-items:center;color:var(--ak-low);font-size:14px;padding:24px;text-align:center}
+.pip-label{position:absolute;transform:translate(-50%,-100%);font-size:11px;font-weight:600;background:rgba(6,22,26,.72);padding:3px 9px;border-radius:99px;pointer-events:none;opacity:0;white-space:nowrap}
+.place-label{position:absolute;transform:translate(-50%,-100%);font-size:11px;font-weight:500;color:#e8f4f1;background:rgba(6,22,26,.62);padding:3px 8px;border-radius:99px;pointer-events:none;opacity:0;white-space:nowrap}
+.hud{position:fixed;left:max(12px,calc(50% - 268px));right:max(12px,calc(50% - 268px));z-index:5;pointer-events:none;display:flex;flex-direction:column;gap:8px}
+.hud>*,.hud .hudrow>*{pointer-events:auto}.hud .hudrow{display:flex;align-items:center;gap:8px;pointer-events:none}
+.hud.top{top:calc(10px + var(--ak-top))}.hud.bottom{bottom:calc(96px + var(--ak-bottom));align-items:flex-end}
+.needbar{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:9px 12px 10px;border-radius:20px;background:rgba(8,28,32,.84);border:1px solid rgba(255,255,255,.12)}
+.needbar div{min-width:0}.needbar span{display:block;font-size:10px;color:var(--ak-mid);margin-bottom:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.needbar .ak-bar{height:6px}
+.hud .ak-chip{background:rgba(8,28,32,.84);border-color:rgba(255,255,255,.12);color:#fff}
+.pill{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 15px;border-radius:99px;border:1px solid rgba(255,255,255,.14);background:rgba(8,28,32,.84);color:#fff;font-size:13.5px;font-weight:500;text-align:left}
+.pill.doing{max-width:100%}.pill.doing span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini{width:112px;height:112px;border-radius:50%;padding:0;border:2px solid rgba(255,255,255,.2);background:rgba(8,28,32,.84);overflow:hidden;flex:none}.mini canvas{width:100%;height:100%;display:block}
+.bubble{max-width:88%;background:rgba(8,28,32,.86);border:1px solid rgba(255,255,255,.12);border-radius:20px 20px 6px 20px;padding:11px 14px;font-size:15px;line-height:1.35}
+.bubble small{display:block;color:var(--ak-low);font-size:11.5px;margin-top:4px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.stats .ak-card{padding:14px 12px}.stats b{display:block;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}.stats small{color:var(--ak-low);font-size:12px}
+#drawer .ak-h3{margin-top:20px}
+.need{display:grid;grid-template-columns:86px 1fr 38px;align-items:center;gap:10px;padding:8px 0;font-size:14px}
+.need span{color:var(--ak-mid)}.need b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums;font-size:13px;color:var(--ak-mid)}
+.wrap b,.wrap small{white-space:normal!important;overflow:visible!important}
+.para{font-size:15px;line-height:1.5;color:#e8f4f1;margin:0}
+/* talk */
+#p-talk{padding-bottom:calc(210px + var(--ak-bottom))}
+.msgs{display:flex;flex-direction:column;gap:10px}
+.msg{max-width:84%;padding:11px 14px;border-radius:20px;font-size:15px;line-height:1.38;word-wrap:break-word}
+.msg small{display:block;font-size:11px;opacity:.6;margin-top:4px}
+.msg.pip{align-self:flex-start;background:var(--ak-card);border:1px solid var(--ak-line);border-bottom-left-radius:6px}
+.msg.me{align-self:flex-end;background:linear-gradient(135deg,#ffb347,#ff8f5e);color:#1b1205;border-bottom-right-radius:6px}
+.msg.gift{align-self:center;background:none;border:1px dashed var(--ak-line);color:var(--ak-mid);font-size:13px;padding:7px 12px}
+.msg.wait{align-self:flex-start;color:var(--ak-low);background:none;padding:2px 6px;font-size:13px}
+.composer{position:fixed;left:max(16px,calc(50% - 264px));right:max(16px,calc(50% - 264px));bottom:calc(92px + var(--ak-bottom));z-index:19;display:none}
+.composer.on{display:block}
+.composer .ak-field{background:#12353a;box-shadow:0 14px 30px -12px rgba(0,0,0,.8)}
+.gifts{display:flex;gap:8px;overflow-x:auto;margin-bottom:8px}
+.gifts button{flex:none;min-height:38px;padding:0 14px;border-radius:99px;border:1px solid var(--ak-line);background:#12353a;color:#fff;font-size:13px;font-weight:500}
+textarea.ak-input,input.ak-input{font-family:inherit}textarea.ak-input{min-height:110px;resize:none}
+.btnrow{display:flex;gap:10px;margin-top:14px}.btnrow .ak-btn{flex:1;padding:0 10px}
+</style></head>
+<body class="ak">
+<div class="ak-app">
+
+<section class="ak-page on" id="p-home">
+ <div class="island" id="island"><div class="pip-label" id="pipLabel">Pip</div><div class="nogl" id="nogl" style="display:none">His island can't be drawn on this device, but everything else works.</div></div>
+ <div class="hud top">
+  <div class="needbar" id="needbar"></div>
+  <div class="hudrow"><div class="ak-chip idle" id="chip"><i class="ak-dot"></i><span id="chipT">Waking up</span></div><span style="flex:1"></span><button class="ak-btn sm ak-press" data-go="talk">Talk to Pip</button></div>
+  <div class="hudrow" style="align-items:flex-start"><button class="pill ak-press" id="nowBtn"><i class="ak-dot"></i>Right now</button><span style="flex:1"></span><button class="mini ak-press" id="mapBtn" aria-label="Map of his island"><canvas id="minimap" width="220" height="220"></canvas></button></div>
+  <div class="hudrow"><button class="pill ak-press" id="backBtn" style="display:none">Back to Pip</button></div>
+ </div>
+ <div class="hud bottom">
+  <div class="bubble" id="bubble"><span id="thought" class="ak-skel" style="display:block;min-height:20px"></span><small id="thoughtWhen"></small></div>
+  <button class="pill doing ak-press" id="doingPill"><i class="ak-dot"></i><span id="doingT">…</span></button>
+ </div>
+</section>
+
+<section class="ak-page" id="p-talk">
+ <div class="ak-head"><div class="ak-hello"><small>He answers in his own words</small><b>Talk to Pip</b></div><div class="ak-chip idle" id="talkChip"><i class="ak-dot"></i><span id="talkChipT">…</span></div></div>
+ <div class="msgs" id="msgs"><div class="ak-skel" style="height:54px;width:70%"></div></div>
+</section>
+<div class="composer" id="composer">
+ <div class="gifts"><button data-gift="seeds">Give seeds</button><button data-gift="story">Tell him about your day</button><button data-gift="song">Whistle a song</button><button data-gift="shells">Give 5 shells</button><button data-gift="pebble">Give a pebble</button></div>
+ <div class="ak-field"><input id="say" maxlength="400" placeholder="Say something to Pip" autocomplete="off" enterkeyhint="send"><button class="ak-round ak-press" id="send" aria-label="Send"><svg class="ak-i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+</div>
+
+<section class="ak-page" id="p-asks">
+ <div class="ak-head"><div class="ak-hello"><small>Things he wants from you</small><b>His requests</b></div></div>
+ <div class="ak-hero"><div class="ak-hero-row"><span>Waiting for you</span><span class="ak-hero-tag" id="askTag">…</span></div><div class="ak-hero-big" id="askBig">0</div><div class="ak-hero-sub" id="askSub">Pip asks when he wants something.</div></div>
+ <div class="ak-h3">He is asking</div><div id="askOpen"></div>
+ <div class="ak-h3">His promises</div><div class="ak-card ak-list" id="promises"></div>
+ <div class="ak-h3">Answered</div><div class="ak-card ak-list" id="askDone"></div>
+</section>
+
+<section class="ak-page" id="p-diary">
+ <div class="ak-head"><div class="ak-hello"><small>Written by him</small><b>Diary</b></div></div>
+ <div class="ak-seg" id="diarySeg"><button class="on" data-v="diary">His diary</button><button data-v="journal">Everything that happened</button></div>
+ <div id="diaryList" style="margin-top:16px"></div>
+</section>
+
+<section class="ak-page" id="p-mind">
+ <div class="ak-head"><div class="ak-hello"><small>What he cares about</small><b>His mind</b></div></div>
+ <div class="ak-hero"><div class="ak-hero-row"><span>Who he is</span><span class="ak-hero-tag" id="ageTag">…</span></div><div class="ak-hero-sub" id="character" style="margin-top:14px;font-size:16px;line-height:1.45"></div><div class="ak-hero-foot"><span><b id="stThoughts">0</b>thoughts so far</span><span><b id="stThings">0</b>things on his island</span></div></div>
+ <div class="ak-h3">What he believes</div><div class="ak-card ak-list" id="beliefs"></div>
+ <div class="ak-h3">What he is wondering</div><div class="ak-card ak-list" id="wonders"></div>
+ <div class="ak-h3">His brain and your ChatGPT plan</div>
+ <div class="ak-card ak-list" id="usage"></div>
+ <div class="ak-h3">Controls</div>
+ <div class="ak-card ak-list">
+  <div class="ak-row"><div class="t"><b>Pause Pip</b><small>He stops thinking until you switch it back</small></div><button class="ak-sw" id="pauseSw" aria-label="Pause Pip"></button></div>
+  <button class="ak-row ak-press" id="undoRow"><div class="t"><b>Undo his last change</b><small>Puts the island back one step and pauses him</small></div><svg class="ak-chev ak-i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+  <button class="ak-row ak-press" id="nameRow"><div class="t"><b>Change his name</b><small id="nameNow">Pip</small></div><svg class="ak-chev ak-i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+  <a class="ak-row ak-press" href="/logout"><div class="t"><b>Sign out</b></div><svg class="ak-chev ak-i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></a>
+ </div>
+ <p class="ak-foot">Pip lives on Perth time. He sleeps from 10pm to 6am and writes his diary at bedtime.</p>
+</section>
+
+<nav class="ak-nav" id="nav">
+ <button data-tab="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11.500 12 4l9 7.500M5 10v10h14V10"/></svg>Pip</button>
+ <button data-tab="talk"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.800 7L4 20l1.200-4.500A8 8 0 1 1 21 12z"/></svg>Talk<span class="badge" id="bTalk" style="display:none"></span></button>
+ <button data-tab="asks"><svg viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.700.300-1 .900-1 1.700M12 17h.01"/></svg>Requests<span class="badge" id="bAsks" style="display:none"></span></button>
+ <button data-tab="diary"><svg viewBox="0 0 24 24"><path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2zM9 8h6M9 12h6"/></svg>Diary</button>
+ <button data-tab="mind"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-4 10.500V17h8v-3.500A6 6 0 0 0 12 3zM9 21h6"/></svg>Mind</button>
+</nav>
+</div>
+
+<div class="ak-scrim" id="scrim"></div>
+<div class="ak-sheet" id="drawer"><div class="ak-grab"></div>
+ <div class="ak-head" style="margin:0 0 6px"><div class="ak-hello"><small id="hSub">His island</small><b id="hName">Pip</b></div></div>
+ <div class="ak-h3">Right now</div>
+ <div class="ak-card ak-list">
+  <div class="ak-row wrap"><div class="ak-ic mint"><svg class="ak-i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div class="t"><b id="nowDoing">…</b><small id="nowWhen"></small></div></div>
+  <div class="ak-row wrap"><div class="ak-ic amb"><svg class="ak-i" viewBox="0 0 24 24"><path d="M4 21V4h11l-1.5 4L15 12H4"/></svg></div><div class="t"><b id="goal">…</b><small>What he is working on</small></div></div>
+ </div>
+ <div class="stats" style="margin-top:12px"><div class="ak-card"><b id="stShells">0</b><small>shells</small></div><button class="ak-card ak-press" id="bagBtn" style="text-align:left;color:#fff"><b id="stBag">0</b><small>in his bag</small></button><button class="ak-card ak-press" id="townBtn" style="text-align:left;color:#fff"><b id="stPlaces">0</b><small>places visited</small></button></div>
+ <div class="ak-h3">How he is</div>
+ <div class="ak-card ak-pad" id="needs"></div>
+ <div class="ak-h3">Give him something</div>
+ <div class="ak-grid2">
+  <button class="ak-card ak-tile ak-press" data-gift="seeds"><div class="ak-ic amb"><svg class="ak-i" viewBox="0 0 24 24"><path d="M12 21c-4-2-6-5.5-6-9 3 0 6 2 6 5 0-3 3-5 6-5 0 3.500-2 7-6 9zM12 12V4"/></svg></div><div><b>Seeds</b><small>Fills him up</small></div></button>
+  <button class="ak-card ak-tile ak-press" data-gift="pebble"><div class="ak-ic blu"><svg class="ak-i" viewBox="0 0 24 24"><path d="M6 15l3-8h6l3 8-6 5z"/></svg></div><div><b>Shiny pebble</b><small>Something to treasure</small></div></button>
+  <button class="ak-card ak-tile ak-press" data-gift="song"><div class="ak-ic vio"><svg class="ak-i" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div><div><b>Whistle a song</b><small>Calms him</small></div></button>
+  <button class="ak-card ak-tile ak-press" data-gift="shells"><div class="ak-ic pea"><svg class="ak-i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.500 10h4a1.500 1.500 0 0 1 0 3h-3"/></svg></div><div><b>Five shells</b><small>Pocket money for town</small></div></button>
+ </div>
+ <div class="ak-h3">Changed lately <button data-go="diary">His journal</button></div>
+ <div class="ak-card ak-list" id="lately"><div class="ak-skel" style="margin:14px 0;height:44px"></div></div>
+</div>
+<div class="ak-sheet" id="sheet"><div class="ak-grab"></div><div id="sheetBody"></div></div>
+<div class="ak-toast" id="toast"></div>
+
+<script type="module">
+const $=s=>document.querySelector(s),el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
+let TOWN=[],ITEMS={},NEARV=6.5,SCALE=2,S=null,H={},U=null,undoOk=false,world=null,tab='home',diaryView='diary',fast=0,seenChat=Number(localStorage.getItem('pip_seen_chat')||0),failed=0;
+const ICON={chev:'<svg class="ak-chev ak-i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>'};
+
+/* ---------- small helpers ---------- */
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3200);}
+function sheet(build){const b=$('#sheetBody');b.replaceChildren();build(b);$('#scrim').classList.add('on');$('#sheet').classList.add('on');}
+function closeSheet(){$('#scrim').classList.remove('on');$('#sheet').classList.remove('on');$('#drawer').classList.remove('on');}
+function openDrawer(){$('#scrim').classList.add('on');$('#drawer').classList.add('on');}
+$('#scrim').onclick=closeSheet;
+async function api(path,body){const r=await fetch('/api'+path,{method:body===undefined?'GET':'POST',headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});if(r.status===401){location.href='/login';throw Error('Please sign in again.');}let d;try{d=await r.json();}catch{throw Error("Pip's world can't be reached right now.");}if(!r.ok)throw Error(d.error||"That didn't work.");return d;}
+const ago=t=>{if(!t)return'';const m=Math.max(0,Math.round((Date.now()-t)/60000));return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+(Math.round(m/1440)===1?' day ago':' days ago');};
+const clock=t=>new Date(t).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit',timeZone:'Australia/Perth'});
+const dayName=d=>new Date(d+'T12:00:00+08:00').toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long',timeZone:'Australia/Perth'});
+const num=n=>Number(n||0).toLocaleString('en-AU');
+function row(title,small,right){const r=el('div','ak-row wrap'),t=el('div','t');t.append(el('b','',title));if(small)t.append(el('small','',small));r.append(t);if(right)r.append(right);return r;}
+function empty(text){return el('div','ak-empty',text);}
+function fill(node,items,none){node.replaceChildren();if(!items.length)node.append(empty(none));else node.append(...items);}
+
+/* ---------- tabs ---------- */
+function go(t,push=true){if(!document.getElementById('p-'+t))t='home';tab=t;document.querySelectorAll('.ak-page').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$('#composer').classList.toggle('on',t==='talk');if(push)history.replaceState(null,'','#'+t);closeSheet();scrollTo(0,t==='talk'?document.body.scrollHeight:0);if(t==='talk')markSeen();render();}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{if(b.dataset.go==='diary'){diaryView='journal';syncSeg();}go(b.dataset.go);});
+addEventListener('hashchange',()=>go(location.hash.slice(1),false));
+function syncSeg(){document.querySelectorAll('#diarySeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===diaryView));}
+document.querySelectorAll('#diarySeg button').forEach(b=>b.onclick=()=>{diaryView=b.dataset.v;syncSeg();render();});
+function markSeen(){if(!S)return;const last=S.chat.filter(c=>c.from==='pip').at(-1);if(last){seenChat=last.at;localStorage.setItem('pip_seen_chat',seenChat);}}
+
+/* ---------- what Pip is doing, in plain words ---------- */
+function status(){if(!S)return ['Waking up','idle'];if(S.paused)return ['Paused','idle'];if(!H.runnerOnline)return ['Mind offline','bad'];if(H.thinking)return ['Thinking',''];if(H.asleep)return ['Asleep','idle'];return ['Awake',''];}
+const placeName=id=>(TOWN.find(p=>p.id===id)||{}).name||'somewhere';
+function here(){let best=null,d=1e9;for(const p of TOWN){const q=Math.hypot(p.x-S.position.x,p.z-S.position.z);if(q<d){d=q;best=p;}}return d<NEARV?best:null;}
+function doing(){if(S.paused)return 'Paused, waiting for you';if(H.asleep)return 'Asleep in his nest';if(S.travel)return S.pending?'Walking to '+placeName(S.pending.place):'Walking across his island';const ok=(S.lastResults||[]).filter(r=>r.ok&&!/^Set off/.test(r.text)).map(r=>r.text);if(ok.length)return ok[ok.length-1].replace(/\.$/,'');const at=here();return at&&at.id!=='home'?'Visiting '+at.name:'Pottering about his island';}
+const NEEDS=[['food','Fullness'],['energy','Energy'],['curiosity','Wonder'],['social','Company'],['joy','Joy'],['calm','Calm']];
+
+/* ---------- render ---------- */
+function render(){
+ if(!S)return;const [st,cls]=status();
+ for(const id of ['#chip','#talkChip']){$(id).className='ak-chip '+cls;}$('#chipT').textContent=(H.clock?H.clock+' · ':'')+st;$('#talkChipT').textContent=st;
+ $('#hName').textContent=S.name;$('#pipLabel').textContent=S.name;$('#nameNow').textContent=S.name;$('#hSub').textContent=(H.clock||'')+' on his island'+(S.rain?' · raining':'');
+ const openAsks=S.asks.filter(a=>a.status==='open'),newTalk=S.chat.filter(c=>c.from==='pip'&&c.at>seenChat).length;
+ $('#bAsks').style.display=openAsks.length?'':'none';$('#bAsks').textContent=openAsks.length;$('#bTalk').style.display=newTalk&&tab!=='talk'?'':'none';$('#bTalk').textContent=newTalk;
+ if(tab==='home'){
+  const th=$('#thought');th.className='';th.textContent='“'+S.thought+'”';$('#doingT').textContent=doing();$('#doingPill').firstElementChild.style.background=H.thinking?'var(--ak-amber)':'';
+  const nb=$('#needbar');nb.replaceChildren();for(const [k,label] of NEEDS){const v=Math.round((S.needs[k]||0)*100),c=el('div');c.append(el('span','',label));const bar=el('div','ak-bar'+(v<25?' low':'')),f=el('i');f.style.width=Math.max(4,v)+'%';bar.append(f);c.append(bar);nb.append(c);}
+  $('#backBtn').style.display=world&&world.focus?'':'none';$('#thoughtWhen').textContent=S.lastDecision?'Thought '+ago(S.lastDecision):'';
+  $('#nowDoing').textContent=doing();const at=here();$('#nowWhen').textContent=(S.travel?'':at?'At '+at.name+' · ':'Out in the open · ')+(H.thinking?'thinking about what to do next':S.lastDecision?'last decided '+ago(S.lastDecision):'');
+  $('#stShells').textContent=num(S.shells);$('#stBag').textContent=S.bag.reduce((n,b)=>n+b.n,0);$('#stPlaces').textContent=Object.keys(S.visits||{}).length+' of '+Math.max(0,TOWN.length-1);
+  $('#goal').textContent=S.goal||'Still deciding what to make of his island';
+  const n=$('#needs');n.replaceChildren();for(const [k,label] of NEEDS){const v=Math.round((S.needs[k]||0)*100),r=el('div','need');r.append(el('span','',label));const bar=el('div','ak-bar'+(v<25?' low':'')),i=el('i');i.style.width=Math.max(3,v)+'%';bar.append(i);r.append(bar,el('b','',v+'%'));n.append(r);}
+  fill($('#lately'),S.memories.filter(m=>m.kind==='action'||m.kind==='promise').slice(0,5).map(m=>row(m.text,ago(m.at))),'Nothing has changed yet.');
+ }
+ if(tab==='talk'){
+  const box=$('#msgs'),atEnd=innerHeight+scrollY>=document.body.scrollHeight-80;box.replaceChildren();
+  if(!S.chat.length)box.append(empty('Say hello. He answers within a few seconds when his ChatGPT brain is available.'));
+  for(const c of S.chat){const m=el('div','msg '+(c.gift?'gift':c.from==='pip'?'pip':'me'),(c.postcard?'Postcard from the Post Office: ':c.present?'A present: ':'')+c.text);if(!c.gift)m.append(el('small','',clock(c.at)+(Date.now()-c.at>86400000?' · '+ago(c.at):'')));box.append(m);}
+  const last=S.chat.at(-1);if(last&&last.from==='jesse'){const slow=U&&U.blockedUntil>Date.now();box.append(el('div','msg wait',S.paused?'Pip is paused. Switch him back on in Mind.':!H.runnerOnline?'His mind is offline right now. He will answer when it is back.':slow?'Pip is thinking. He is on his slow free brain, so this can take a few minutes.':'Pip is thinking…'));}
+  if(atEnd)scrollTo(0,document.body.scrollHeight);markSeen();
+ }
+ if(tab==='asks'){
+  $('#askBig').textContent=openAsks.length;$('#askTag').textContent=S.asks.length+' asked so far';$('#askSub').textContent=openAsks.length?'Tap a request to answer it. He remembers what you say.':'Nothing waiting. Pip asks when he wants something.';
+  fill($('#askOpen'),openAsks.map(a=>{const c=el('button','ak-card ak-act ak-press');c.style.marginBottom='10px';const t=el('div','t');t.style.flex='1';t.append(el('b','',a.text));const s=el('small','',(a.why?a.why+' · ':'')+ago(a.at));s.style.cssText='display:block;color:var(--ak-low);font-size:13px;font-weight:400;margin-top:3px';t.append(s);c.append(t);c.insertAdjacentHTML('beforeend',ICON.chev);c.onclick=()=>answerSheet(a);return c;}),'He is not asking for anything right now.');
+  const tag=(p)=>{const t=el('span','ak-tag '+(p.status==='kept'?'mint':p.status==='broken'?'rose':'pea'),p.status==='open'?'Due '+(p.due>Date.now()?'in '+Math.max(1,Math.round((p.due-Date.now())/3600000))+' h':'now'):p.status==='kept'?'Kept':'Broken');return t;};
+  fill($('#promises'),S.promises.slice(0,12).map(p=>{const r=row(p.text,'Promised '+ago(p.at),tag(p));if(p.status==='open'){r.classList.add('ak-press');r.onclick=()=>promiseSheet(p);}return r;}),'He has not promised anything yet.');
+  fill($('#askDone'),S.asks.filter(a=>a.status!=='open').slice(0,15).map(a=>row(a.text,a.status==='done'?'You: '+(a.answer||'Done'):a.status==='declined'?'You said no'+(a.answer?': '+a.answer:''):'Ran out after three days',el('span','ak-tag '+(a.status==='done'?'mint':'rose'),a.status==='done'?'Done':a.status==='declined'?'No':'Lapsed'))),'Nothing answered yet.');
+ }
+ if(tab==='diary'){
+  const list=$('#diaryList');
+  if(diaryView==='diary')fill(list,S.diary.map(d=>{const c=el('div','ak-card ak-pad');c.style.marginBottom='12px';const h=el('div','',dayName(d.day));h.style.cssText='font-size:12.5px;color:var(--ak-low);margin-bottom:8px';const p=el('p','para ak-selectable',d.text);c.append(h,p);return c;}),'He writes his first diary entry at bedtime tonight (10pm).');
+  else{const c=el('div','ak-card ak-list');fill(c,S.memories.map(m=>row(m.text,(m.kind==='Pip'?'He said':m.kind==='visitor'?'From you':m.kind==='promise'?'Promise':'He did')+' · '+ago(m.at))),'His story is just beginning.');list.replaceChildren(c);}
+ }
+ if(tab==='mind'){
+  $('#character').textContent=S.character;$('#ageTag').textContent=Math.max(1,Math.ceil((Date.now()-S.bornAt)/86400000))+' days old';$('#stThoughts').textContent=num(S.decisions);$('#stThings').textContent=S.objects.length;
+  fill($('#beliefs'),S.notes.map(n=>row(n)),'He has not settled on any beliefs yet.');
+  fill($('#wonders'),S.wonders.map(w=>row(w.text,ago(w.at))),'Nothing on his mind right now.');
+  const u=$('#usage');u.replaceChildren();u.append(row(S.model||'Unknown','The brain behind his last thought'));
+  if(!U)u.append(row('No usage report yet','The Mac sends one after his next thought'));
+  else{
+   if(!U.chatgptOn)u.append(row('ChatGPT brain is switched off','He is using the slow free brain',el('span','ak-tag rose','Off')));
+   else if(U.blockedUntil>Date.now())u.append(row('Your ChatGPT plan is at its limit','Pip is on his slow free brain until '+clock(U.blockedUntil)+'. He never buys credits.',el('span','ak-tag rose','Limit')));
+   else u.append(row('ChatGPT plan has room','He thinks in a few seconds',el('span','ak-tag mint','OK')));
+   const t=U.today,w=U.week;
+   u.append(row(num(t.chatgpt)+' ChatGPT thoughts today',t.note+' answering you · '+t.watched+' while you watched · '+t.alone+' on his own',el('span','v','of '+num(U.dailyCap))));
+   u.append(row(num(t.tokensIn+t.tokensOut)+' tokens today',num(t.tokensIn)+' read · '+num(t.tokensOut)+' written'+(t.seconds?' · about '+t.seconds+' s a thought':'')));
+   u.append(row(num(w.chatgpt)+' ChatGPT thoughts this week',num(w.tokensIn+w.tokensOut)+' tokens · plan limit hit '+w.limitHits+(w.limitHits===1?' time':' times')));
+   u.append(row(num(t.free)+' free-brain thoughts today','These cost nothing and use none of your plan'));
+   u.append(row('How often he thinks','When you speak: straight away · while this app is open: every '+U.pace.active+' s · on his own: every '+Math.round(U.pace.idle/60)+' min'));
+  }
+  $('#pauseSw').classList.toggle('on',!!S.paused);$('#undoRow').style.opacity=undoOk?1:.45;
+ }
+}
+
+/* ---------- sheets ---------- */
+function answerSheet(a){sheet(b=>{b.append(el('div','ak-h2',a.text));if(a.why)b.append(el('p','ak-lead',a.why));const t=el('textarea','ak-input');t.maxLength=600;t.placeholder='Your answer to Pip';b.append(t);const r=el('div','btnrow'),no=el('button','ak-btn ghost','Say no'),yes=el('button','ak-btn','Send answer');r.append(no,yes);b.append(r);
+ const send=async(status)=>{if(status==='done'&&!t.value.trim()){toast('Write him an answer first.');return;}yes.disabled=no.disabled=true;try{await api('/answer',{id:a.id,status,text:t.value.trim()});closeSheet();toast(status==='done'?'Sent. He will read it in a moment.':'Told him no.');speed();await poll();}catch(e){toast(e.message);yes.disabled=no.disabled=false;}};yes.onclick=()=>send('done');no.onclick=()=>send('declined');});}
+function promiseSheet(p){sheet(b=>{b.append(el('div','ak-h2','Did he keep it?'),el('p','ak-lead','“'+p.text+'”'));const r=el('div','btnrow'),no=el('button','ak-btn danger','He broke it'),yes=el('button','ak-btn good','He kept it');r.append(no,yes);b.append(r);const send=async s=>{try{await api('/promise',{id:p.id,status:s});closeSheet();toast('Told him.');speed();await poll();}catch(e){toast(e.message);}};yes.onclick=()=>send('kept');no.onclick=()=>send('broken');});}
+$('#undoRow').onclick=()=>{if(!undoOk){toast('Nothing to undo yet.');return;}sheet(b=>{b.append(el('div','ak-h2','Undo his last change?'),el('p','ak-lead','The island goes back one step and Pip is paused so you can look around.'));const r=el('div','btnrow'),no=el('button','ak-btn ghost','Keep it'),yes=el('button','ak-btn danger','Undo');r.append(no,yes);b.append(r);no.onclick=closeSheet;yes.onclick=async()=>{try{await api('/undo',{});closeSheet();toast('Put back. Pip is paused.');await poll();}catch(e){toast(e.message);}};});};
+$('#nameRow').onclick=()=>sheet(b=>{b.append(el('div','ak-h2','His name'));const i=el('input','ak-input');i.maxLength=20;i.value=S?S.name:'Pip';b.append(i);const r=el('div','btnrow'),yes=el('button','ak-btn','Save');r.append(yes);b.append(r);yes.onclick=async()=>{try{await api('/rename',{name:i.value.trim()});closeSheet();await poll();}catch(e){toast(e.message);}};});
+$('#pauseSw').onclick=async()=>{if(!S)return;try{await api('/pause',{paused:!S.paused});toast(S.paused?'Pip is awake again.':'Pip is paused.');await poll();}catch(e){toast(e.message);}};
+
+/* ---------- his bag and his town ---------- */
+const itemName=id=>(ITEMS[id]||{}).name||id;
+$('#bagBtn').onclick=()=>sheet(b=>{b.append(el('div','ak-h2','In his bag'),el('p','ak-lead',num(S.shells)+' shells in his purse · '+num(S.earned||0)+' earned so far'));const c=el('div','ak-card ak-list');fill(c,S.bag.map(i=>row(itemName(i.id).replace(/^./,x=>x.toUpperCase()),S.wearing===i.id?'He is wearing it':(ITEMS[i.id]||{}).kind==='book'&&S.read[i.id]?'Read '+S.read[i.id]+(S.read[i.id]===1?' chapter':' chapters'):'',i.n>1?el('span','v','x'+i.n):null)),'His bag is empty. He buys and finds things in town.');b.append(c);if((S.given||[]).length){b.append(el('div','ak-h3','He gave you'));const g=el('div','ak-card ak-list');g.append(...S.given.slice(0,12).map(i=>row(i.name.replace(/^./,x=>x.toUpperCase()),ago(i.at))));b.append(g);}});
+function townSheet(){sheet(b=>{b.append(el('div','ak-h2','His island'),el('p','ak-lead',(TOWN.length-1)+' places around his home. Tap one to go and look at it.'));const c=el('div','ak-card ak-list'),at=here();const all=row('The whole island','See everything from above',el('span','ak-tag blu','View'));all.classList.add('ak-press');all.onclick=()=>{if(world)world.overview();closeSheet();render();};c.append(all,...TOWN.filter(p=>p.id!=='home').map(p=>{const r=row(p.name,(p.keeper?p.keeper+' · ':'')+p.blurb,at&&at.id===p.id?el('span','ak-tag mint','He is here'):S.visits&&S.visits[p.id]?el('span','ak-tag',S.visits[p.id]+(S.visits[p.id]===1?' visit':' visits')):el('span','ak-tag pea','Not yet'));r.classList.add('ak-press');r.onclick=()=>{if(world)world.focus_(p.id);closeSheet();render();};return r;}));b.append(c);});}
+$('#townBtn').onclick=()=>{closeSheet();townSheet();};$('#mapBtn').onclick=townSheet;
+$('#backBtn').onclick=()=>{if(world)world.focus_(null);render();};$('#nowBtn').onclick=openDrawer;$('#doingPill').onclick=openDrawer;
+// the round map: the island, its places, where Pip is and which way you are looking
+function minimap(){const c=$('#minimap');if(!c||!S||!TOWN.length)return;const x=c.getContext('2d'),R=S.terrain.radius,k=96/R,cx=110,cy=110;x.clearRect(0,0,220,220);x.fillStyle='#1c4a53';x.fillRect(0,0,220,220);x.fillStyle='#7fa367';x.beginPath();x.arc(cx,cy,R*k,0,7);x.fill();
+ const p=world?world.pos():S.position;if(world){const a=world.yaw;x.fillStyle='rgba(255,255,255,.16)';x.beginPath();x.moveTo(cx+p.x*k,cy+p.z*k);x.arc(cx+p.x*k,cy+p.z*k,60,Math.PI/2-a+Math.PI-.5,Math.PI/2-a+Math.PI+.5);x.fill();}
+ for(const q of TOWN){if(q.id==='home')continue;const going=S.pending&&S.pending.place===q.id;x.fillStyle=going?'#ffb347':S.visits&&S.visits[q.id]?'#f3ede4':'rgba(255,255,255,.55)';x.beginPath();x.arc(cx+q.x*k,cy+q.z*k,going?8:5,0,7);x.fill();}
+ x.fillStyle='#ff7e6b';x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.arc(cx+p.x*k,cy+p.z*k,9,0,7);x.fill();x.stroke();}
+setInterval(()=>{if(tab==='home'&&!document.hidden)minimap();},400);
+
+/* ---------- talking and gifts ---------- */
+async function say(){const i=$('#say'),text=i.value.trim();if(!text)return;$('#send').disabled=true;try{await api('/message',{text});i.value='';speed();await poll();scrollTo(0,document.body.scrollHeight);}catch(e){toast(e.message);}finally{$('#send').disabled=false;}}
+$('#send').onclick=say;$('#say').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();say();}});
+const GIFT={shells:'You gave Pip five shells.',seeds:'You gave Pip some seeds.',pebble:'You gave Pip a shiny pebble.',song:'You whistled Pip a song.',feather:'You gave Pip a feather.',story:''};
+document.querySelectorAll('[data-gift]').forEach(b=>b.onclick=async()=>{const kind=b.dataset.gift;if(kind==='story'){$('#say').placeholder='Tell him about your day';$('#say').focus();return;}b.disabled=true;try{await api('/gift',{kind});toast(GIFT[kind]);speed();await poll();}catch(e){toast(e.message);}finally{b.disabled=false;}});
+
+/* ---------- live updates: every 4 s while the app is open, every 2 s just after you do something ---------- */
+function speed(){fast=Date.now()+90000;}
+let polling=false;
+async function poll(){if(polling||document.hidden)return;polling=true;try{const d=await api('/snapshot');H=d.health;U=d.usage;undoOk=d.undoAvailable;d.world.hour=(()=>{const o=new URLSearchParams(location.search).get('hour');if(o)return Number(o);const c=(H.clock||'12:00').split(':');return Number(c[0])+Number(c[1]||0)/60;})();if(!TOWN.length){try{const t=await api('/places');TOWN=t.places;ITEMS=t.items;NEARV=t.near||6.5;SCALE=t.scale||2;}catch{}}d.world.items=ITEMS;if(!S){S=d.world;startIsland();}else Object.assign(S,d.world);failed=0;render();}catch(e){if(++failed===3){$('#chip').className='ak-chip bad';$('#chipT').textContent='No connection';}}finally{polling=false;}}
+(function loop(){poll();setTimeout(loop,Date.now()<fast?2000:4000);})();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});
+
+/* ---------- the island ---------- */
+async function startIsland(){const box=$('#island');try{const {createWorld}=await import('/scene.js');world=createWorld(box,S,TOWN,{scale:SCALE});let last=0,prev=performance.now();const frame=t=>{requestAnimationFrame(frame);if(document.hidden||tab!=='home'||t-last<33)return;const dt=Math.min(.1,(t-prev)/1000);prev=t;last=t;world.render(t/1000,dt);};requestAnimationFrame(frame);}catch(e){$('#nogl').style.display='grid';}}
+go(location.hash.slice(1)||'home',false);
+</script>
+</body></html>
