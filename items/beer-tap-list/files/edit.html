@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="mobile-web-app-capable" content="yes">
+<script src="buddies/worlds.js"></script>
 <script>(function(){var d=document.documentElement;function f(){var t=matchMedia("(pointer: coarse)").matches||"ontouchstart" in window,sw=Math.min(screen.width,screen.height);d.style.zoom="";var r=innerWidth/sw,z=(t&&sw<700&&r>1.2)?r:1;d.style.zoom=z>1?z.toFixed(3):"";d.style.setProperty("--ak-vh",(innerHeight/z/100)+"px")}f();addEventListener("resize",f)})();</script>
 <meta name="apple-mobile-web-app-title" content="Tap List">
 <link rel="manifest" href="edit.webmanifest">
@@ -756,6 +757,13 @@ body.ak a{color:inherit;text-decoration:none}
     background:var(--ak-card2);color:var(--ak-ink);border:1px solid var(--ak-line);box-shadow:none}
   body.ak:not(.dirty) .status:not(.err):not(.ok)::before{background:var(--ak-mint);box-shadow:0 0 0 3px rgba(94,240,207,.15)}
 
+  /* TV style picker */
+  body.ak .tvstylecard{padding:16px;margin-bottom:12px}
+  body.ak .tvstylehead{margin-bottom:12px}
+  body.ak .tvstylehead strong{font-size:16px;font-weight:600}
+  body.ak #tvStyle .seg{min-height:44px;font-size:15px}
+  body.ak #tvStyle .seg.on{color:#a35c00}
+
   /* question sheet */
   .tl-askmsg{margin:2px 4px 16px;font-size:16px;line-height:1.5;color:var(--ak-ink);user-select:text;-webkit-user-select:text}
   .tl-askbtns{display:flex;flex-direction:column;gap:10px;margin-top:14px}
@@ -873,6 +881,13 @@ body.ak a{color:inherit;text-decoration:none}
   body.ak #status{color:var(--ak-mid)}
   body.ak #status b{color:var(--ak-ink)}
 
+  /* TV style picker: a picture of each style (Jesse 12-13) */
+  #tvStyle.segs,body.ak #tvStyle.segs{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:transparent;border:0;border-radius:0;padding:0}
+  #tvStyle .seg,body.ak #tvStyle .seg{display:flex;flex-direction:column;gap:6px;align-items:stretch;padding:6px;min-height:0;border-radius:14px;
+    background:#fff;border:2px solid #e6e1d8;color:#5c5346;font-size:14px;font-weight:700;white-space:normal}
+  #tvStyle .seg img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:9px;background:#222}
+  #tvStyle .seg span{padding:0 2px 2px}
+  #tvStyle .seg.on,body.ak #tvStyle .seg.on{border-color:#e8892b;box-shadow:0 0 0 3px rgba(232,137,43,.25);color:#a35c00}
 </style>
 </head>
 <body class="ak">
@@ -966,6 +981,16 @@ body.ak a{color:inherit;text-decoration:none}
     <button class="btn-ghost" id="print-m">Print menu</button>
   </div>
   <h2>Screen</h2>
+  <div class="card tvstylecard" id="tvstylecard" hidden>
+    <div class="tvstylehead"><strong>TV style</strong>
+      <div class="hint">Bar, Dark and Celts Dolby are animated boards with the beer buddies. Classic is the original.</div></div>
+    <div class="segs" id="tvStyle" role="radiogroup" aria-label="TV style">
+      <button type="button" class="seg" data-v="classic" role="radio"><img alt="" src="buddies/previews/classic.webp" loading="lazy"><span>Classic</span></button>
+      <button type="button" class="seg" data-v="new" role="radio"><img alt="" src="buddies/previews/bar.webp" loading="lazy"><span>Bar</span></button>
+      <button type="button" class="seg" data-v="dark" role="radio"><img alt="" src="buddies/previews/dark.webp" loading="lazy"><span>Dark</span></button>
+      <button type="button" class="seg" data-v="dolby" role="radio"><img alt="" src="buddies/previews/dolby.webp" loading="lazy"><span>Celts Dolby</span></button>
+    </div>
+  </div>
   <details>
     <summary>Display settings<span class="sub">Name, clock, layout, background</span></summary>
     <div class="inner">
@@ -1297,6 +1322,41 @@ body.ak a{color:inherit;text-decoration:none}
     var t = document.getElementById("aktoast"); if(!t) return;
     t.textContent = msg; t.classList.add("on");
     clearTimeout(akToast._t); akToast._t = setTimeout(function(){ t.classList.remove("on"); }, 3200);
+  }
+  /* ---- phone alerts: a ping when the list is live on the TVs (Web Push via the service) ---- */
+  function alertsOK(){ return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
+  var swReg = null;
+  if(alertsOK()) navigator.serviceWorker.register("sw.js").then(function(r){
+    swReg = r;
+    /* already allowed on this phone: make sure the service still knows where to find it */
+    if(Notification.permission === "granted") subscribeAlerts(function(){});
+  }, function(){});
+  function b64ToBytes(b){ b = b.replace(/-/g, "+").replace(/_/g, "/"); while(b.length % 4) b += "="; var r = atob(b), o = new Uint8Array(r.length); for(var i = 0; i < r.length; i++) o[i] = r.charCodeAt(i); return o; }
+  function subscribeAlerts(cb){
+    if(!swReg){ cb(false); return; }
+    var x = new XMLHttpRequest(); x.open("GET", WORKER_URL + "/push/key", true);
+    x.onload = function(){
+      var k = null; try { k = JSON.parse(x.responseText).key; } catch(e){}
+      if(!k){ cb(false); return; }
+      swReg.pushManager.getSubscription().then(function(old){
+        return old || swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(k) });
+      }).then(function(sub){
+        workerPost("/push/sub", { password: getPw(), sub: sub.toJSON() }, function(err, st){ cb(!err && st === 200); });
+      }, function(){ cb(false); });
+    };
+    x.onerror = function(){ cb(false); }; x.send();
+  }
+  function enableAlerts(){
+    Notification.requestPermission().then(function(p){
+      if(p !== "granted"){ akToast("Alerts are off. You can turn them on in Settings."); return; }
+      subscribeAlerts(function(ok){ akToast(ok ? "Alerts on. We'll ping you when the TVs update." : "Couldn't turn alerts on just now."); });
+    });
+  }
+  /* offered once per phone, right after a publish, when it's actually useful */
+  function offerAlerts(){
+    if(!alertsOK() || Notification.permission !== "default") return;
+    try { if(localStorage.getItem("tapedit.alertsAsked")) return; localStorage.setItem("tapedit.alertsAsked", "1"); } catch(e){ return; }
+    akAsk("Want a ping on this phone when your changes are live on the TVs?", "Turn on alerts", enableAlerts, { noLabel: "Not now" });
   }
   function akAsk(msg, yesLabel, onYes, opts){
     opts = opts || {};
@@ -1970,6 +2030,7 @@ body.ak a{color:inherit;text-decoration:none}
     $("rotateSeconds").value = data.rotateSeconds || 20;
     $("showClock").checked   = data.showClock !== false;
     $("artwork").checked     = !!data.artwork;
+    paintTvStyle();
     $("hideKicked").checked  = !!data.hideKicked;
     $("logoOnly").checked    = !!data.logoOnly;
     $("logoSize").value      = data.logoSize || "m";
@@ -2231,6 +2292,40 @@ body.ak a{color:inherit;text-decoration:none}
   });
   $("showClock").addEventListener("change", function(){ data.showClock = this.checked; touched(); });
   $("artwork").addEventListener("change", function(){ data.artwork = this.checked; touched(); });
+  /* TV style: Classic (the original board) or New (modern + beer buddies) */
+  function paintTvStyle(){
+    var v = data && (data.tvStyle === "new" || data.tvStyle === "dark" || data.tvStyle === "dolby" || (window.BEER_WORLDS && window.BEER_WORLDS[data.tvStyle])) ? data.tvStyle : "classic";
+    var bs = document.querySelectorAll("#tvStyle .seg");
+    for(var k = 0; k < bs.length; k++){
+      var on = bs[k].getAttribute("data-v") === v;
+      bs[k].classList.toggle("on", on); bs[k].setAttribute("aria-checked", on ? "true" : "false");
+    }
+  }
+  /* every finished world from the factory gets its own picture button */
+  (function(){
+    var WS = window.BEER_WORLDS || {}, box = $("tvStyle"); if(!box) return;
+    for(var id in WS) if(WS.hasOwnProperty(id) && WS[id].ready && !box.querySelector('[data-v="' + id + '"]')){
+      var b = document.createElement("button"); b.type = "button"; b.className = "seg"; b.setAttribute("data-v", id); b.setAttribute("role", "radio");
+      b.innerHTML = '<img alt="" src="buddies/previews/' + id + '.webp" loading="lazy" onerror="this.style.visibility=\'hidden\'"><span></span>';
+      b.querySelector("span").textContent = WS[id].name || id; box.appendChild(b);
+    }
+  })();
+  /* The TV styles are a surprise (Jesse 12-13): hidden unless this device was opened once with
+     edit.html?styles=on (remembered on this device only); ?styles=off hides them again. */
+  (function(){
+    var m = /[?&]styles=(on|off)\b/.exec(location.search || "");
+    try { if(m) { if(m[1] === "on") localStorage.setItem("tapedit.styles", "1"); else localStorage.removeItem("tapedit.styles"); } } catch(e){}
+    var on = false; try { on = localStorage.getItem("tapedit.styles") === "1"; } catch(e){}
+    var c = $("tvstylecard"); if(c) c.hidden = !on;
+  })();
+  $("tvStyle").addEventListener("click", function(e){
+    var b = e.target.closest(".seg"); if(!b) return;
+    /* Classic is the default, so it is stored as no setting at all: picking New then
+       Classic again leaves nothing to publish. */
+    var v = b.getAttribute("data-v");
+    if(v === "new" || v === "dark" || v === "dolby" || (window.BEER_WORLDS && window.BEER_WORLDS[v])) data.tvStyle = v; else delete data.tvStyle;
+    paintTvStyle(); touched();
+  });
   $("logoOnly").addEventListener("change", function(){ data.logoOnly = this.checked; touched(); });
   $("dimAtNight").addEventListener("change", function(){
     data.dimAtNight = this.checked;
@@ -2887,6 +2982,7 @@ body.ak a{color:inherit;text-decoration:none}
           adoptPublished();
           setStatus("Published. The TV updates within a minute.", "ok");
           verifyPublished();
+          setTimeout(offerAlerts, 1500);
           return;
         }
         if(status === 401){

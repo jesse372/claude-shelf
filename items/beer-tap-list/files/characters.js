@@ -1,0 +1,1247 @@
+/* Beer Buddies v2: painted cartoon characters for the "New" TV style.
+
+   Every character is a set of painted frames (buddies/chars/<name>-<frame>.webp, made
+   by editing one base painting so the frames line up). Each one has a repertoire of
+   actions: frame sequences played with a soft cross-fade, plus smooth motion (walking,
+   skating, hops, sway, squash) on every screen refresh. A director keeps them busy:
+   wandering to new spots, switching acts with random timing, and now and then doing
+   things together (the dancer joins the guitarist, a party moment, a toast).
+
+   Plain ES5 and DOM transforms (GPU-composited) for Fire TV's old Chromium.
+     BeerBuddies.start(stageEl, colors, { zone: "floor" | "ledge" })
+     BeerBuddies.stop()                                                        */
+(function(){
+  "use strict";
+
+  var CAST = window.BEER_CAST || {};
+  var BASE = (function(){
+    var s = document.querySelector('script[src*="characters.js"]');
+    return s ? s.getAttribute("src").replace(/characters\.js.*$/, "") : "";
+  })() + "buddies/chars/";
+
+  function rnd(a, b){ return a + Math.random() * (b - a); }
+  function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
+  function clamp(v, a, b){ return v < a ? a : v > b ? b : v; }
+  function has(c, f){ return !!(CAST[c] && CAST[c].frames[f]); }
+  /* frames trickle in after the board starts (Fire TV: decoding ~240 pictures at once stalled it),
+     and a move is only picked once all its pictures have arrived */
+  var LOADED = {}, LOADQ = [], loading = false;
+  function ready(c, f){ return has(c, f) && !!LOADED[c + "-" + f]; }
+  function want(c, f, first){
+    var k = c + "-" + f; if(!has(c, f) || LOADED[k]) return;
+    var at = LOADQ.indexOf(k); if(at !== -1){ if(!first) return; LOADQ.splice(at, 1); }
+    if(first) LOADQ.unshift(k); else LOADQ.push(k); pump();
+  }
+  function pump(){
+    if(loading || !LOADQ.length) return;
+    loading = true;
+    var k = LOADQ.shift(), i = k.indexOf("-"), c = k.slice(0, i), f = k.slice(i + 1), im = new Image();
+    im.onload = im.onerror = function(){ LOADED[k] = 1; setTimeout(function(){ loading = false; pump(); }, 40); };
+    im.src = src(c, f);
+  }
+  function src(c, f){ return BASE + c + "-" + f + ".webp?v=" + (CAST[c] ? CAST[c].v : 1); }
+  function keys(o){ var k, out = []; for(k in o) if(o.hasOwnProperty(k)) out.push(k); return out; }
+
+  /* ------------------------------------------------------------ repertoires ---
+     seq: frames in order (looped for the action's duration), fps, travel speed in
+     character-heights per second, bob/sway/hop amounts, effects and lines to say.
+     shuffle: pick frames at random instead of in order. */
+  var WALK = ["walk1", "walk2", "walk3", "walk4"];
+  var ACTS = {
+    guitar: {
+      zone: "floor",
+      play: { w: 5, dur: [9, 16], fps: 5, bob: 0.02, sway: 3, fx: "notes",
+              seq: ["base", "play2", "base", "play2", "play3", "play2", "base", "play2", "sing", "sing", "play2", "base",
+                    "play2", "base", "rock", "rock", "play2", "base", "play2", "play3"],
+              say: ["Hit it!", "One more song!", "This one's for the brewers!", "Wonderwall?", "Ale-elujah!"] },
+      walk: { w: 3, seq: WALK, fps: 6.5, travel: 0.6, bob: 0.006, cut: true },
+      sitfloor: { w: 3, dur: [7, 12], fps: 1.6, seq: ["sitfloor1", "sitfloor2", "sitfloor3", "sitfloor2", "sitfloor1", "sitfloor4"], fx: "notes", bob: 0.004, sway: 2 },
+      airjump:  { w: 2, dur: [2.6, 2.6], fps: 3.4, once: true, seq: ["airjump1", "airjump2", "airjump3", "airjump4", "airjump4", "base"], hopOn: "airjump3", hop: 0.3, say: ["ROCK ON!", "Encore!"] },
+      burp:     { w: 2, dur: [3.4, 3.4], fps: 2, once: true, seq: ["burp1", "burp2", "burp3", "burp3", "burp4", "base"], say: ["Pardon me!", "Better out than in!"] },
+      bow:  { w: 1, dur: [2.6, 2.6], fps: 2.5, once: true, seq: ["base", "bow", "bow", "bow", "base"], say: ["Thank you!", "You've been great!"] }
+      , tune:  { w: 3, dur: [3.8, 3.8], fps: 1.5, once: true, seq: ["tune1", "tune2", "tune3", "tune4", "base"], say: ["Bit flat...", "Perfect."] },
+      crowd: { w: 2, dur: [3.8, 3.8], fps: 1.4, once: true, seq: ["crowd1", "crowd2", "crowd3", "crowd4", "base"], say: ["Make some noise!", "I can't hear you!"] }
+    },
+    chef: {
+      zone: "floor",
+      grill: { w: 6, grill: true, dur: [10, 16], fps: 3.2, fx: "smoke", bob: 0.01, sway: 1.5,
+               seq: ["base", "base", "flip1", "flip2", "base", "shimmy", "base", "taste", "hot", "base", "flip1", "flip2", "base"],
+               say: ["Snags are on!", "Who wants a snag?", "Burnt is a flavour!", "Nearly done...", "Sausage sizzle!"] },
+      wave:  { w: 2, grill: true, dur: [2.4, 3.2], fps: 2, seq: ["wave", "base", "wave"], fx: "smoke", say: ["Oi oi!", "G'day!", "Grab a snag!"] },
+      dance: { w: 1, grill: true, dur: [3, 4.5], fps: 3, seq: ["shimmy", "base", "shimmy", "base"], bob: 0.03, sway: 5, fx: "smoke" },
+      /* away from the barbecue (it stays where it is) */
+      leave: { w: 2, grill: true, special: true },
+      walk:  { w: 3, away: true, seq: WALK, fps: 6.5, travel: 0.55, bob: 0.006, cut: true },
+      eat:   { w: 3, away: true, dur: [4, 6], fps: 1.6, seq: ["eat1", "eat2", "eat3", "eat2", "eat3", "eat4"], say: ["Mmm, snag!", "Chef's kiss!"] },
+      jig:   { w: 2, away: true, dur: [3, 5], fps: 4, seq: ["jig1", "jig2", "jig3", "jig4"], bob: 0.02, sway: 4 },
+      stretch: { w: 2, away: true, dur: [3.6, 3.6], fps: 1.3, once: true, seq: ["stretch1", "stretch2", "stretch3", "stretch4"] },
+      tongs:   { w: 3, away: true, dur: [3.2, 3.2], fps: 1.6, once: true, seq: ["tongs1", "tongs2", "tongs3", "tongs4"], say: ["Clack clack!", "Still got it."] },
+      idle:  { w: 1, away: true, dur: [1.4, 3], fps: 1, seq: ["nogrill"], turn: true, bob: 0.006 },
+      back:  { w: 0.3, away: true, special: true }
+    },
+    skater: {
+      zone: "floor",
+      ride:  { w: 6, fps: 6, travel: 1.25, cross: true, fx: "dust",
+               seq: ["push1", "push2", "push1", "push2", "base", "base", "crouch", "ollie", "ollie", "land", "base", "trick", "trick", "base"],
+               hopOn: "ollie", hop: 0.32, say: ["Radical!", "Watch this!", "Hop on!", "Yeeew!"] },
+      chill: { w: 2, dur: [2.5, 4], fps: 2, seq: ["base", "trick", "base"], bob: 0.015, sway: 2 },
+      walk:  { w: 2, seq: WALK, fps: 6.5, travel: 0.6, bob: 0.006, cut: true },
+      kickflip: { w: 3, dur: [2.4, 2.4], fps: 5, once: true, seq: ["kickflip1", "kickflip2", "kickflip3", "kickflip3", "kickflip4", "kickflip4", "base"],
+                  hopOn: "kickflip3", hop: 0.3, fx: "dust", say: ["Kickflip!", "Sick!"] },
+      sitboard: { w: 2, dur: [5, 8], fps: 1.2, seq: ["sitboard1", "sitboard2", "sitboard1", "sitboard3", "sitboard4"] }
+      , spinboard: { w: 3, dur: [3.4, 3.4], fps: 1.6, once: true, seq: ["spinboard1", "spinboard2", "spinboard3", "spinboard4", "base"], say: ["Easy.", "Ta-da!"] },
+      airguitar: { w: 2, dur: [3.2, 3.2], fps: 2, once: true, seq: ["airguitar1", "airguitar2", "airguitar3", "airguitar4", "base"], hopOn: "airguitar3", hop: 0.12 }
+    },
+    cowboy: {
+      zone: "floor",
+      lasso: { w: 5, dur: [6, 10], fps: 6, seq: ["lasso1", "lasso2", "lasso1", "lasso2", "lasso1", "lasso2", "lasso1", "lasso2",
+                                                 "lasso3", "lasso3", "base", "tip", "tip", "base"],
+               say: ["Yee-haw!", "Giddy up!", "Rodeo time!", "Howdy partner!"] },
+      walk:  { w: 4, seq: WALK, fps: 6, travel: 0.5, bob: 0.006, sway: 2, cut: true },
+      bronco:    { w: 3, dur: [4, 6], fps: 4, seq: ["bronco1", "bronco2", "bronco3", "bronco2", "bronco4", "bronco2"], hopOn: "bronco3", hop: 0.18, say: ["Yee-haw!", "Whoa there!", "Ride 'em!"] },
+      linedance: { w: 3, dur: [5, 8], fps: 3, seq: ["linedance1", "linedance2", "linedance3", "linedance4"], fx: "notes", bob: 0.01 },
+      guns:      { w: 2, dur: [2.8, 2.8], fps: 2.2, once: true, seq: ["guns1", "guns2", "guns3", "guns4", "base"], say: ["Draw!", "Pew pew!", "Fastest tap in the west."] },
+      hattrick:  { w: 3, dur: [3.2, 3.2], fps: 1.6, once: true, seq: ["hattrick1", "hattrick2", "hattrick3", "hattrick4", "base"], say: ["Still got it.", "Yee-haw!"] },
+      heelclick: { w: 2, dur: [2.6, 2.6], fps: 2, once: true, seq: ["heelclick1", "heelclick2", "heelclick3", "heelclick4", "base"], hopOn: "heelclick2", hop: 0.22, say: ["Yeehaw!", "Woo-ee!"] },
+      tip:   { w: 2, dur: [2.2, 3], fps: 2, seq: ["tip", "tip", "base"], say: ["Howdy!", "Ma'am.", "Evenin'."] }
+    },
+    dancer: {
+      zone: "floor",
+      dance: { w: 6, dur: [7, 13], fps: 3.6, shuffle: ["d1", "d2", "d3", "d4", "d5", "d6", "base"], bob: 0.035, sway: 6,
+               hopOn: "d5", hop: 0.16, fx: "notes", say: ["Woo!", "Party!", "Feel the hops!", "Dance floor's open!"] },
+      walk:  { w: 4, seq: WALK, fps: 7, travel: 0.65, bob: 0.006, cut: true },
+      moonwalk: { w: 3, dur: [3, 4], fps: 3, seq: ["moonwalk1", "moonwalk2", "moonwalk3", "moonwalk4"], sway: 3, say: ["Hee-hee!", "Smooth."] },
+      robot:    { w: 3, dur: [4, 7], fps: 2.2, seq: ["robot1", "robot2", "robot3", "robot4"], say: ["Beep boop.", "Does not compute."] },
+      floss:    { w: 3, dur: [3, 3], fps: 3.2, seq: ["floss1", "floss2", "floss3", "floss4", "floss1", "floss2", "floss3", "floss4"], bob: 0.02 },
+      disco:    { w: 3, dur: [3.6, 3.6], fps: 1.8, once: true, seq: ["disco1", "disco2", "disco3", "disco2", "disco4", "base"], fx: "notes", say: ["Staying alive!", "Disco!"] },
+      spin:     { w: 2, dur: [3, 3], fps: 3, once: true, seq: ["spin1", "spin2", "spin3", "spin2", "spin3", "spin4", "base"], say: ["Ta-da!", "Foam spin!"] }
+    },
+    stout: {
+      zone: "floor",
+      walk:   { w: 5, seq: WALK, fps: 6, travel: 0.5, bob: 0.006, cut: true },
+      mop:    { w: 3, dur: [5, 8], fps: 2.4, seq: ["mop1", "mop2", "mop3", "mop2", "mop1", "mop4"], say: ["Who spilled that?", "Clean-up on tap three!"] },
+      joke:   { w: 3, dur: [4.4, 4.4], fps: 1.6, once: true, seq: ["joke1", "joke2", "joke3", "joke4", "joke4", "base"],
+                say: ["What's a beer's favourite game? Hops-scotch!", "I'm not drunk, I'm hop-timistic!", "Knock knock! Ale who?", "Why was the stout calm? It was well-balanced!"] },
+      nap:    { w: 1, dur: [6, 10], fps: 1, seq: ["nap1", "nap2", "nap3", "nap2", "nap4"], fx: "zzz" },
+      cheers: { w: 3, dur: [2.6, 3.4], fps: 2, seq: ["base", "cheers", "cheers", "sip", "base"], fx: "foam",
+                say: ["Cheers!", "Sláinte!", "Bottoms up!", "To the brewers!"] },
+      laugh:  { w: 2, dur: [2.5, 3.5], fps: 3, seq: ["laugh", "base", "laugh", "laugh", "base"], bob: 0.03, say: ["Ha! Classic!", "Stop it!"] },
+      wave:   { w: 2, dur: [2, 3], fps: 2, seq: ["wave", "base", "wave"], say: ["G'day!", "Oi oi!"] },
+      yawn:   { w: 1, dur: [3, 3.6], fps: 1.6, seq: ["yawn", "yawn", "base"] }
+      , airdrums: { w: 3, dur: [3, 3], fps: 3, seq: ["airdrums1", "airdrums3", "airdrums1", "airdrums3", "airdrums2", "airdrums1", "airdrums3", "airdrums4"], bob: 0.02, say: ["Ba-dum-tss!", "Drum solo!"] },
+      shine:    { w: 2, dur: [3.8, 3.8], fps: 1.4, once: true, seq: ["shine1", "shine2", "shine2", "shine3", "shine4"], say: ["Lookin' good.", "Sparkling."] }
+    },
+    sitter: {
+      zone: "ledge",
+      kick:   { w: 5, dur: [5, 9], fps: 3.2, seq: ["kick1", "kick2"], bob: 0.008 },
+      sip:    { w: 3, dur: [2.6, 3.4], fps: 1.6, seq: ["base", "sip", "sip", "base"] },
+      cheers: { w: 2, dur: [2.4, 3], fps: 2, seq: ["cheers", "cheers", "base"], fx: "foam", say: ["Cheers!", "Up here!", "Bottoms up!"] },
+      point:  { w: 2, dur: [2.4, 3.2], fps: 2.4, seq: ["point", "kick1", "point"], say: ["Ha! Look at him!", "Nice moves!", "Nailed it!"] },
+      doze:   { w: 1, dur: [6, 9], fps: 1, seq: ["doze"], fx: "zzz" },
+      paper:  { w: 3, dur: [6, 10], fps: 1.2, seq: ["paper1", "paper1", "paper2", "paper1", "paper3", "paper4"], say: ["Ooh, a new IPA!", "Says here beer is good."] },
+      popcorn:{ w: 3, dur: [4, 7], fps: 2, seq: ["popcorn1", "popcorn2", "popcorn3", "popcorn1", "popcorn2", "popcorn3", "popcorn1", "popcorn4"] }
+      , clap:   { w: 2, dur: [3, 3], fps: 2, once: true, seq: ["clap1", "clap2", "clap3", "clap4", "base"], say: ["Woo!", "Encore!"] },
+      crossword:{ w: 2, dur: [4.4, 4.4], fps: 1.2, once: true, seq: ["crossword1", "crossword2", "crossword3", "crossword4", "base"], say: ["Seven letters, 'hoppy'...", "Got it!"] }
+    },
+    fisher: {
+      zone: "ledge",
+      fish: { w: 6, dur: [9, 15], fps: 2.2, seq: ["base", "wait", "wait", "base", "wait", "wait", "bite", "reel", "reel", "bite", "reel", "catch", "catch", "base"],
+              say: ["Got one!", "Hop catch!", "Too small!", "Nibble nibble...", "The big one!"] },
+      yawn: { w: 1, dur: [3, 3.6], fps: 1.4, seq: ["wait", "yawn", "yawn", "wait"] },
+      sandwich: { w: 2, dur: [5, 8], fps: 1.4, seq: ["sandwich1", "sandwich2", "sandwich3", "sandwich2", "sandwich3", "sandwich4"] },
+      cast:     { w: 2, dur: [2.6, 2.6], fps: 2.4, once: true, seq: ["cast1", "cast2", "cast3", "cast4", "base"] }
+      , untangle: { w: 2, dur: [4, 4], fps: 1.3, once: true, seq: ["untangle1", "untangle2", "untangle3", "untangle4", "base"], say: ["Who tied this?", "Sorted!"] },
+      bait:     { w: 2, dur: [4, 4], fps: 1.3, once: true, seq: ["bait1", "bait2", "bait3", "bait4", "base"], say: ["For luck.", "Come on, big fella."] }
+    }
+  };
+  /* ---- the DARK style: five characters in fixed spots, lots of different actions each.
+     sheet(prefix, frame order) -> ["swig1", "swig2", ...]; every act is a 4-frame painted sheet. */
+  function S(p, order){ var out = [], i; for(i = 0; i < order.length; i++) out.push(order[i] === 0 ? "base" : p + order[i]); return out; }
+  /* a painted frame followed by its in-between: strum1, strumb1, strum2, strumb2 ... */
+  function IB(p, order){ var out = [], i; for(i = 0; i < order.length; i++){ out.push(p + order[i]); out.push(p + "b" + order[i]); } return out; }
+  var IDLE = { w: 1.5, dur: [2, 4], fps: 1, seq: ["base"], bob: 0.006, sway: 1 };
+  ACTS.dbottle = { zone: "dledge", fixed: true, slot: 0.17, scale: 0.86, idle: IDLE,
+    swig:    { w: 4, dur: [4, 4], fps: 1.6, once: true, seq: S("swig", [1, 2, 2, 3, 4, 4, 0]) },
+    toast:   { w: 3, dur: [3.8, 3.8], fps: 1.8, once: true, seq: S("toast", [1, 2, 2, 3, 4, 4, 0]), fx: "foam", say: ["Cheers!", "To the brewers!", "Bottoms up!", "Oi! Up here!"] },
+    kick:    { w: 3, dur: [4, 7], fps: 2.4, seq: S("kick", [1, 2, 1, 2, 3, 3, 4]), say: ["Ha! Look at him!", "Nice moves, mate!"] },
+    doze:    { w: 1, dur: [5, 5], fps: 1, once: true, seq: S("doze", [1, 2, 3, 3, 3, 4, 0]), fx: "zzz" },
+    balance: { w: 1, dur: [4.4, 4.4], fps: 1.6, once: true, seq: S("balance", [1, 1, 2, 2, 3, 4, 4, 0]), say: ["Watch this!", "Nailed it!"] } };
+  ACTS.dcowboy = { zone: "dledge", fixed: true, slot: 0.84, scale: 1.0, idle: IDLE,
+    thumbs:  { w: 3, dur: [3.6, 3.6], fps: 1.6, once: true, seq: S("thumbs", [1, 1, 2, 3, 3, 4, 0]), say: ["Howdy!", "Lookin' good, partner.", "Fine brew."] },
+    chew:    { w: 4, dur: [4, 8], fps: 2.6, seq: IB("chew", [1, 2, 1, 2, 3, 4]) },
+    harmonica:{ w: 3, dur: [5, 8], fps: 2.2, seq: S("harmonica", [1, 2, 1, 2, 3, 3, 1, 2, 4]), fx: "notes" },
+    lasso:   { w: 2, dur: [4, 6], fps: 3, seq: S("lasso", [1, 2, 3, 2, 3, 4]), say: ["Yee-haw!", "Giddy up!"] },
+    doze:    { w: 1, dur: [5.6, 5.6], fps: 1, once: true, seq: S("doze", [1, 2, 2, 2, 3, 4, 0]), fx: "zzz" } };
+  ACTS.dguitar = { zone: "dfloor", fixed: true, slot: 0.12, scale: 0.8, idle: IDLE,
+    /* 8-frame cycles (painted in-betweens "strumb1-4"), the most-seen moves, so they flow (Jesse 12-13) */
+    strum:   { w: 5, dur: [6, 11], fps: 4.8, seq: IB("strum", [1, 2, 1, 2, 3, 4]), fx: "notes" },
+    shred:   { w: 3, dur: [4, 6], fps: 4.5, seq: S("shred", [1, 2, 1, 2, 3, 3, 4, 4]), fx: "notes", say: ["ROCK ON!", "Shred it!", "Encore!"] },
+    sing:    { w: 3, dur: [5, 8], fps: 1.8, seq: S("sing", [1, 2, 2, 3, 1, 4]), fx: "notes", say: ["This one's for the brewers!", "Sing along!"] },
+    shades:  { w: 2, dur: [3.6, 3.6], fps: 1.5, once: true, seq: S("shades", [1, 2, 2, 3, 4, 0]), say: ["Hey there.", "Too cool."] },
+    snap:    { w: 1, dur: [4, 4], fps: 1.6, once: true, seq: S("snap", [1, 1, 2, 3, 3, 4, 0]), say: ["TWANG!", "...unplugged set it is."] } };
+  ACTS.dchef = { zone: "dfloor", fixed: true, slot: 0.4, scale: 1.02, idle: { w: 1, dur: [2, 4], fps: 1, seq: ["base"], fx: "smoke", bob: 0.006 },
+    flip:    { w: 4, dur: [3.4, 3.4], fps: 2.2, once: true, seq: S("flip", [1, 2, 2, 3, 4, 0]), fx: "smoke", say: ["Burgers up!", "Watch the flip!"] },
+    sizzle:  { w: 4, dur: [5, 8], fps: 3.4, seq: IB("sizzle", [1, 2, 3, 4]), fx: "smoke", say: ["Sizzle sizzle!", "Nearly done...", "Who wants a burger?"] },
+    taste:   { w: 2, dur: [4, 4], fps: 1.6, once: true, seq: S("taste", [1, 2, 3, 3, 4, 0]), fx: "smoke", say: ["HOT HOT HOT!", "Chef's kiss!"] },
+    dance:   { w: 2, dur: [4, 6], fps: 2.6, seq: S("dance", [1, 2, 3, 2, 4]), fx: "smoke" },
+    flare:   { w: 1, dur: [5, 5], fps: 1.4, once: true, seq: S("flare", [1, 2, 2, 3, 3, 4, 0]), fxOn: { flare2: "flame", flare3: "soot" }, say: ["AAARGH!", "Extra crispy!"] } };
+  ACTS.dlounge = { zone: "dfloor", fixed: true, slot: 0.86, scale: 0.82, idle: { w: 3, dur: [3, 6], fps: 1, seq: ["base"], bob: 0.004 },
+    sip:     { w: 4, dur: [4, 4], fps: 1.4, once: true, seq: S("sip", [1, 2, 2, 3, 4, 0]) },
+    laugh:   { w: 3, dur: [3.4, 3.4], fps: 2, once: true, seq: S("laugh", [1, 2, 3, 2, 3, 4, 0]), say: ["Ha! Classic!", "Stop it!"] },
+    selfie:  { w: 2, dur: [4, 4], fps: 1.4, once: true, seq: S("selfie", [1, 2, 2, 3, 4, 0]), say: ["#MadLad", "Say cheese!"] },
+    snooze:  { w: 2, dur: [6, 6], fps: 1, once: true, seq: S("snooze", [1, 2, 3, 2, 3, 4, 0]), fx: "zzz" },
+    tip:     { w: 1, dur: [4.2, 4.2], fps: 1.5, once: true, seq: S("tip", [1, 2, 3, 3, 3, 4, 0]), fxOn: { tip3: "stars" }, say: ["Whoa!", "I'm good. I'm good."] } };
+
+  ACTS.dbottle.peanut2 = { w: 3, dur: [3.8, 3.8], fps: 1.6, once: true, seq: S("peanut", [1, 2, 3, 3, 4, 0]), say: ["Nailed it!", "Bar snacks!"] };
+  ACTS.dbottle.tune2 = { w: 3, dur: [4.3, 4.3], fps: 1.4, once: true, seq: S("tune", [1, 2, 2, 3, 4, 0]) };
+  ACTS.dbottle.wave2 = { w: 3, dur: [3.1, 3.1], fps: 1.6, once: true, seq: S("wave", [1, 2, 3, 4, 0]), say: ["Oi! Over here!", "G'day!"] };
+  ACTS.dbottle.phone2 = { w: 3, dur: [4.0, 4.0], fps: 1.5, once: true, seq: S("phone", [1, 2, 3, 3, 4, 0]), say: ["Ha! Look at this!"] };
+  ACTS.dbottle.yawn2 = { w: 3, dur: [4.2, 4.2], fps: 1.2, once: true, seq: S("yawn", [1, 2, 3, 4, 0]) };
+  ACTS.dcowboy.whittle2 = { w: 3, dur: [4.6, 4.6], fps: 1.3, once: true, seq: S("whittle", [1, 2, 2, 3, 4, 0]), say: ["Made ya a little somethin'."] };
+  ACTS.dcowboy.coin2 = { w: 3, dur: [2.8, 2.8], fps: 1.8, once: true, seq: S("coin", [1, 2, 3, 4, 0]), say: ["Heads. Drinks on you."] };
+  ACTS.dcowboy.scout2 = { w: 3, dur: [3.6, 3.6], fps: 1.4, once: true, seq: S("scout", [1, 2, 3, 4, 0]), say: ["Well I'll be..."] };
+  ACTS.dcowboy.boots2 = { w: 3, dur: [3.2, 3.2], fps: 2.2, once: true, seq: S("boots", [1, 2, 1, 2, 3, 4, 0]) };
+  ACTS.dcowboy.tip2 = { w: 3, dur: [3.8, 3.8], fps: 1.3, once: true, seq: S("tip", [1, 2, 3, 4, 0]), say: ["Evenin'.", "Howdy."] };
+  ACTS.dguitar.pick2 = { w: 3, dur: [4.0, 4.0], fps: 1.5, once: true, seq: S("pick", [1, 2, 2, 3, 4, 0]), say: ["Where'd it go?", "Found it!"] };
+  ACTS.dguitar.ballad2 = { w: 3, dur: [5.8, 5.8], fps: 1.2, once: true, seq: S("ballad", [1, 2, 1, 2, 3, 4, 0]), say: ["This one's slow..."] };
+  ACTS.dguitar.drum2 = { w: 3, dur: [2.7, 2.7], fps: 2.6, once: true, seq: S("drum", [1, 2, 1, 2, 3, 4, 0]) };
+  ACTS.dguitar.request2 = { w: 3, dur: [3.3, 3.3], fps: 1.5, once: true, seq: S("request", [1, 2, 3, 4, 0]), say: ["Not Wonderwall.", "Okay, okay!"] };
+  ACTS.dguitar.tune2 = { w: 3, dur: [3.6, 3.6], fps: 1.4, once: true, seq: S("tune", [1, 2, 3, 4, 0]), say: ["Bit flat...", "Perfect."] };
+  ACTS.dchef.sauce2 = { w: 3, fx: "smoke", dur: [3.3, 3.3], fps: 1.5, once: true, seq: S("sauce", [1, 2, 3, 4, 0]), say: ["Oops!", "Extra sauce!"] };
+  ACTS.dchef.juggle2 = { w: 3, fx: "smoke", dur: [3.2, 3.2], fps: 2.2, once: true, seq: S("juggle", [1, 2, 3, 2, 3, 4, 0]), say: ["Watch this!", "Ta-da!"] };
+  ACTS.dchef.smoke2 = { w: 3, fx: "smoke", dur: [3.1, 3.1], fps: 1.6, once: true, seq: S("smoke", [1, 2, 3, 4, 0]), say: ["*cough*", "Smoky!"] };
+  ACTS.dchef.stack2 = { w: 3, fx: "smoke", dur: [4.3, 4.3], fps: 1.4, once: true, seq: S("stack", [1, 2, 3, 3, 4, 0]), say: ["The MadLad Tower!", "Steady..."] };
+  ACTS.dchef.photo2 = { w: 3, fx: "smoke", dur: [3.3, 3.3], fps: 1.5, once: true, seq: S("photo", [1, 2, 3, 4, 0]), say: ["For the 'gram.", "#MadLad"] };
+  ACTS.dlounge.shades2 = { w: 3, dur: [3.6, 3.6], fps: 1.4, once: true, seq: S("shades", [1, 2, 3, 4, 0]) };
+  ACTS.dlounge.toast2 = { w: 3, dur: [4.0, 4.0], fps: 1.5, once: true, seq: S("toast", [1, 2, 3, 3, 4, 0]), say: ["Cheers!", "To the brewers!"] };
+  ACTS.dlounge.mag2 = { w: 3, dur: [4.2, 4.2], fps: 1.2, once: true, seq: S("mag", [1, 2, 3, 4, 0]), say: ["Ha!"] };
+  ACTS.dlounge.fan2 = { w: 3, dur: [3.6, 3.6], fps: 1.4, once: true, seq: S("fan", [1, 2, 3, 4, 0]), say: ["Phew, hot one."] };
+  ACTS.dlounge.wave2 = { w: 3, dur: [3.3, 3.3], fps: 1.5, once: true, seq: S("wave", [1, 2, 3, 4, 0]), say: ["Hey there.", "Lookin' good."] };
+  /* ---- CELTS DOLBY: five fixed-spot Celtic characters, 4-frame painted sheets like Dark ---- */
+  ACTS.cwarrior = { zone: "cledge", fixed: true, slot: 0.15, scale: 0.95, idle: IDLE,
+    roar:  { w: 4, dur: [3.4, 3.4], fps: 1.6, once: true, seq: S("roar", [1, 2, 2, 3, 4, 0]), say: ["FOR MADLAD!", "AAARGH!", "Who wants a fight?", "Och aye!", "Come at me!"] },
+    flex:  { w: 3, dur: [3.6, 3.6], fps: 1.4, once: true, seq: S("flex", [1, 2, 3, 4, 0]), say: ["Look at these guns!", "Brewed strong."] },
+    horn:  { w: 4, dur: [3.8, 3.8], fps: 1.4, once: true, seq: S("horn", [1, 2, 2, 3, 4, 0]), fx: "foam", say: ["SLÁINTE!", "Fill it up!"] },
+    beard: { w: 2, dur: [3.6, 3.6], fps: 1.3, once: true, seq: S("beard", [1, 2, 3, 4, 0]) } };
+  ACTS.cghost = { zone: "cledge", fixed: true, slot: 0.86, scale: 0.9, idle: { w: 1.5, dur: [2, 4], fps: 1, seq: ["base"], bob: 0.03, sway: 4 },
+    boo:    { w: 4, dur: [3.2, 3.2], fps: 1.6, once: true, seq: S("boo", [1, 2, 3, 4, 0]), say: ["BOO!", "Ooooh!", "Did I scare ye?", "Spooky!"] },
+    swirl:  { w: 3, dur: [3, 3], fps: 2, once: true, seq: S("swirl", [1, 2, 3, 4, 0]), sway: 8 },
+    laugh:  { w: 3, dur: [3, 3], fps: 1.8, once: true, seq: S("laugh", [1, 2, 3, 4, 0]), say: ["Mwahaha!", "Ha! Classic!"] },
+    vanish: { w: 2, dur: [3.6, 3.6], fps: 1.3, once: true, seq: S("vanish", [1, 2, 3, 4, 0]), say: ["Now you see me..."] } };
+  ACTS.cwizard = { zone: "cfloor", fixed: true, slot: 0.12, scale: 0.92, idle: IDLE,
+    cast:   { w: 4, dur: [3.4, 3.4], fps: 1.6, once: true, seq: S("cast", [1, 2, 3, 3, 4, 0]), fxOn: { cast2: "stars" }, say: ["Hoppus maximus!", "Abra-ca-brewski!", "Malt-o-magic!", "Behold!"] },
+    beard:  { w: 3, dur: [3.6, 3.6], fps: 1.3, once: true, seq: S("beard", [1, 2, 3, 4, 0]), say: ["Not again..."] },
+    sneeze: { w: 2, dur: [3.2, 3.2], fps: 1.6, once: true, seq: S("sneeze", [1, 2, 3, 4, 0]), say: ["ACHOO!", "Bless me."] },
+    read:   { w: 3, dur: [3.8, 3.8], fps: 1.2, once: true, seq: S("read", [1, 2, 3, 4, 0]), say: ["Ye olde recipe...", "Add more hops."] } };
+  ACTS.cboar = { zone: "cfloor", fixed: true, slot: 0.4, scale: 0.8, idle: { w: 1.5, dur: [2, 4], fps: 1, seq: ["base"], bob: 0.01 },
+    snort:  { w: 4, dur: [3, 3], fps: 1.8, once: true, seq: S("snort", [1, 2, 3, 4, 0]), fx: "dust" },
+    sniff:  { w: 3, dur: [3.6, 3.6], fps: 1.4, once: true, seq: S("sniff", [1, 2, 3, 4, 0]), fx: "dust" },
+    roll:   { w: 2, dur: [3.4, 3.4], fps: 1.4, once: true, seq: S("roll", [1, 2, 3, 4, 0]) },
+    squeal: { w: 2, dur: [2.8, 2.8], fps: 1.8, once: true, seq: S("squeal", [1, 2, 3, 4, 0]), say: ["SQUEEE!", "Oink!"] } };
+  ACTS.cmaiden = { zone: "cfloor", fixed: true, slot: 0.86, scale: 0.92, idle: IDLE,
+    cry:     { w: 4, dur: [3.2, 3.2], fps: 1.6, once: true, seq: S("cry", [1, 2, 3, 4, 0]), say: ["CHARGE!", "For the clan!", "Shields up!", "Try me!"] },
+    twirl:   { w: 3, dur: [3, 3], fps: 1.8, once: true, seq: S("twirl", [1, 2, 3, 4, 0]) },
+    sharpen: { w: 2, dur: [3.6, 3.6], fps: 1.3, once: true, seq: S("sharpen", [1, 2, 3, 4, 0]), say: ["Ouch."] },
+    horn:    { w: 3, dur: [3.8, 3.8], fps: 1.4, once: true, seq: S("horn", [1, 2, 3, 4, 0]), fx: "foam", say: ["SLÁINTE!", "To the clan!"] } };
+  /* ---- factory worlds (beer-buddies-art/world.py -> buddies/worlds.js): fishing, Hell, Christmas, ... ----
+     Each world brings its own five fixed-spot characters; nothing here changes per world. */
+  function A4(p, w, fps, say, extra){ var a = { w: w, fps: fps, once: true, seq: S(p, [1, 2, 3, 4, 0]) }; a.dur = [5 / fps, 5 / fps]; if(say && say.length) a.say = say; for(var k in extra || {}) a[k] = extra[k]; return a; }
+  var WORLDS = window.BEER_WORLDS || {}, WORLD_OF = {};
+  (function(){
+    for(var wid in WORLDS) if(WORLDS.hasOwnProperty(wid)){
+      var wd = WORLDS[wid];
+      (wd.cast || []).forEach(function(c){
+        var a = { zone: wd.z + c.where, fixed: true, slot: c.slot, scale: c.scale || 0.92, idle: IDLE };
+        (c.moves || []).forEach(function(m){ a[m.id] = A4(m.id, m.w || 2, m.fps || 1.5, m.say, m.fx ? { fx: m.fx } : null); });
+        ACTS[c.id] = a; WORLD_OF[c.id] = wid;
+      });
+    }
+  })();
+  /* in-between frames (Jesse 12-13 "smoother"): wherever a painted halfway pose "<move>b<n>" exists
+     (halfway from pose n to n+1; b4 = from 4 back to 1), slot it in and speed the frame rate up to
+     match, so the move takes the same time but flows instead of jumping between four poses */
+  (function(){
+    for(var ch in ACTS) if(ACTS.hasOwnProperty(ch) && ACTS[ch].fixed && CAST[ch]) for(var k in ACTS[ch]){
+      var a = ACTS[ch][k]; if(!a || !a.seq || a.ib) continue;
+      var out = [], i, m, m2;
+      for(i = 0; i < a.seq.length; i++){
+        out.push(a.seq[i]);
+        m = /^([a-z]+)(\d)$/.exec(a.seq[i]); m2 = i + 1 < a.seq.length ? /^([a-z]+)(\d)$/.exec(a.seq[i + 1]) : null;
+        if(!m || /b$/.test(m[1]) || !m2 || m2[1] !== m[1]) continue;
+        var n = +m[2], n2 = +m2[2];
+        if((n2 === n + 1 || (n === 4 && n2 === 1)) && has(ch, m[1] + "b" + n)) out.push(m[1] + "b" + n);
+      }
+      if(out.length > a.seq.length){ a.fps = a.fps * out.length / a.seq.length; a.seq = out; }
+      /* computer in-betweens (interp/tween_all.py): a halfway frame "tw_<a>_<b>" between every pair the move
+         steps through, so it moves through the positions instead of fading between paintings (Jesse 12-13) */
+      var tw = [], j, nx;
+      for(j = 0; j < a.seq.length; j++){
+        tw.push(a.seq[j]);
+        nx = j + 1 < a.seq.length ? a.seq[j + 1] : (a.once ? null : a.seq[0]);
+        if(nx && nx !== a.seq[j] && has(ch, "tw_" + a.seq[j] + "_" + nx)) tw.push("tw_" + a.seq[j] + "_" + nx);
+      }
+      if(tw.length > a.seq.length){ a.fps = a.fps * tw.length / a.seq.length; a.seq = tw; }
+      a.ib = true;
+    }
+  })();
+  /* the chef only leaves his barbecue once he has frames without it (it stays where it is) */
+  ACTS.chef.anchored = !(CAST.chef && CAST.chef.frames.nogrill && CAST.chef.grill && CAST.chef.frames.walk1);
+
+  /* every floor character can stop and look the other way for a moment */
+  (function(){ for(var k in ACTS) if(ACTS.hasOwnProperty(k) && ACTS[k].zone === "floor" && k !== "chef")
+    ACTS[k].pause = { w: 1, dur: [1.2, 2.6], fps: 1, seq: ["base"], turn: 0.35, bob: 0.008 }; })();
+  function walkReady(c){ return ready(c, "walk1") && ready(c, "walk2") && ready(c, "walk3") && ready(c, "walk4"); }
+  function moveAct(b){
+    var r = b.rep;
+    if(b.name === "chef") return (!r.anchored && !b.atGrill && walkReady("chef")) ? "walk" : null;
+    return r.walk && walkReady(b.name) ? "walk" : r.ride ? "ride" : r.walk ? "walk" : null;
+  }
+  /* an act can only be picked when its painted frames exist */
+  function usable(b, k){
+    var a = b.rep[k]; if(!a || !a.w) return false;
+    if(b.name === "chef"){
+      if(b.rep.anchored){ if(!a.grill || a.special) return false; }
+      else if(b.atGrill ? !a.grill : !a.away) return false;
+      if(k === "back" || k === "leave") return true;
+    }
+    var fr = a.shuffle || a.seq || [], i, got = 0;
+    for(i = 0; i < fr.length; i++) if(ready(b.name, fr[i])) got++;
+    return a.shuffle ? got >= 2 : got === fr.length;
+  }
+
+  /* ------------------------------------------------------------ gags ---
+     Scripted funny moments. Each step: frame(s) f for t seconds; optional fps (cycle
+     frames), fx at the start, a line to say, a hop (height in char-heights), a move
+     (char-heights, + = the way it faces), a lean/fall angle rot, and wob (drunk sway).
+     react: other characters (by name) who respond with an act when it lands. */
+  var GAGS = {
+    flare: { who: "chef", needsGrill: true, react: { stout: "laugh", sitter: "point", dancer: "walk" }, steps: [
+      { f: ["base", "flip1"], t: 1.4, fps: 3 },
+      { f: "flip2", t: 0.35, fx: "flame" },
+      { f: "scared", t: 1.3, hop: 0.28, say: ["AAARGH!", "WHOA!", "MY FOAM!"] },
+      { f: "singed", t: 3.2, fx: "soot", say: ["...I meant to do that.", "Extra crispy!", "Who turned the gas up?"] },
+      { f: "base", t: 0.8 } ] },
+    drunk: { who: "stout", react: { sitter: "point", chef: "wave" }, steps: [
+      { f: "tipsy", t: 2.4, wob: 9, say: ["*hic*"] },
+      { f: ["tipsy", "base"], t: 1.6, fps: 2, wob: 12, say: ["One more... *hic*"] },
+      { f: "stagger", t: 1.2, move: 0.35, wob: 16 },
+      { f: "fall", t: 3.6, fx: "thud", hop: 0.12 },
+      { f: "fall", t: 0.1, fx: "stars" },
+      { f: "dazed", t: 3, fx: "stars", say: ["Who moved the floor?", "I'm fine. Totally fine.", "Pretty stars..."] },
+      { f: "base", t: 1 } ] },
+    wipeout: { who: "skater", react: { cowboy: "tip", sitter: "point" }, steps: [
+      { f: ["push1", "push2"], t: 1.4, fps: 6, move: 1.6 },
+      { f: "crouch", t: 0.3, move: 0.3 },
+      { f: "wipeout", t: 0.8, hop: 0.45, move: 0.7, say: ["WHOOOA!"] },
+      { f: "crashed", t: 0.1, fx: "thud" },
+      { f: "crashed", t: 3, fx: "stars", say: ["Nailed it.", "Totally meant that.", "Ow."] },
+      { f: "base", t: 0.8 } ] },
+    snap: { who: "guitar", react: { dancer: "dance" }, steps: [
+      { f: ["base", "play2"], t: 2.4, fps: 5, fx: "notes" },
+      { f: "play3", t: 0.3 },
+      { f: "snap", t: 2.4, hop: 0.1, say: ["TWANG!", "*SPROING*"] },
+      { f: "base", t: 1.2, say: ["...unplugged set it is."] } ] },
+    slip: { who: "dancer", react: { stout: "laugh", sitter: "point" }, steps: [
+      { f: ["d1", "d2", "d3"], t: 2.2, fps: 3.6, fx: "notes" },
+      { f: "slip", t: 0.9, hop: 0.3, move: 0.3, say: ["WHOOPS!"] },
+      { f: "slip", t: 0.1, fx: "thud" },
+      { f: "base", t: 1.8, say: ["I'm OK!", "Totally choreographed."] } ] },
+    tangle: { who: "cowboy", react: { skater: "chill", sitter: "point" }, steps: [
+      { f: ["lasso1", "lasso2"], t: 2.2, fps: 6, say: ["Watch this, partner!"] },
+      { f: "tangled", t: 0.1, fx: "thud" },
+      { f: "tangled", t: 3.4, hop: 0.06, say: ["Nobody saw that.", "Little help here?"] },
+      { f: "base", t: 1 } ] },
+    startle: { who: "sitter", react: { fisher: "yawn" }, steps: [
+      { f: "doze", t: 3.6, fx: "zzz" },
+      { f: "startle", t: 1.3, hop: 0.12, say: ["WHOA!", "I'm awake!"] },
+      { f: "base", t: 1.4, say: ["...that was close."] } ] },
+    ladder: { who: "stout", enters: true, react: { sitter: "point", guitar: "play" }, steps: [
+      { f: ["carry1", "carry2", "carry3", "carry4"], fps: 6, cut: true, walkTo: "spot", t: 99, say: ["Hold my beer...", "Make way!", "Ladder coming through!"] },
+      { f: "base", t: 1.0, ladder: "raise" },
+      { f: ["climb1", "climb2", "climb3", "climb4"], fps: 3.4, cut: true, t: 4.6, climb: 1 },
+      { f: ["top1", "top1", "top2", "top2", "top3", "top4"], fps: 1.6, t: 3.8, climb: 1, say: ["Best seat in the house!", "I can see the brewery from here!", "Who ordered a tall one?", "Top shelf!"] },
+      { f: ["climb4", "climb3", "climb2", "climb1"], fps: 3.4, cut: true, t: 3.6, climb: 0 },
+      { f: "base", t: 1.0, ladder: "lower" },
+      { f: ["carry1", "carry2", "carry3", "carry4"], fps: 6, cut: true, walkTo: "off", t: 99 } ] },
+    boot: { who: "fisher", react: { sitter: "point" }, steps: [
+      { f: "wait", t: 2.4 },
+      { f: ["bite", "reel"], t: 1.8, fps: 3, say: ["Big one!"] },
+      { f: "boot", t: 3, say: ["...a boot.", "Not again.", "Size nine?"] },
+      { f: "base", t: 1 } ] }
+  };
+
+  /* ------------------------------------------------------------ a character --- */
+  function Buddy(world, name, x){
+    this.w = world; this.name = name; this.rep = ACTS[name];
+    this.x = x; this.y = 0; this.dir = 1; this.t = rnd(0, 9);
+    this.act = null; this.actT = 0; this.frame = ""; this.lastAct = ""; this.to = x;
+    var m = CAST[name]; this.aspect = m ? m.w / m.h : 1;
+    var el = this.el = document.createElement("div"); el.className = "bb2";
+    var sh = this.sh = document.createElement("div"); sh.className = "bb2-sh";
+    var inner = this.inner = document.createElement("div"); inner.className = "bb2-in";
+    this.imgs = [document.createElement("img"), document.createElement("img")];
+    this.imgs[0].alt = this.imgs[1].alt = ""; this.top = 0;
+    inner.appendChild(this.imgs[0]); inner.appendChild(this.imgs[1]);
+    if(world.zone === "floor") el.appendChild(sh);
+    el.appendChild(inner); world.stage.appendChild(el);
+    this.size();
+    this.show("base", true);
+  }
+  Buddy.prototype.size = function(){
+    var m = CAST[this.name] || { w: 300, h: 300 }, k = this.w.charH * (this.rep.scale || 1) / (m.base_h || m.h);
+    var ch = m.h * k, wd = m.w * k, foot = (m.foot || 0) * k, ax = (m.ax != null ? m.ax : m.w / 2) * k;
+    this.h = this.w.charH * (this.rep.scale || 1); this.wd = wd; this.k = k;
+    this.inner.style.width = wd + "px"; this.inner.style.height = ch + "px";
+    this.inner.style.marginLeft = (-ax) + "px"; this.inner.style.marginTop = (-(ch - foot)) + "px";
+    this.inner.style.transformOrigin = this.inner.style.webkitTransformOrigin = ax.toFixed(1) + "px " + (ch - foot).toFixed(1) + "px";
+    if(this.prop){ var ps = this.prop.firstChild.style; ps.width = wd + "px"; ps.height = ch + "px"; ps.marginLeft = (-ax) + "px"; ps.marginTop = (-(ch - foot)) + "px"; }
+    this.sh.style.width = (wd * 0.55) + "px"; this.sh.style.marginLeft = (-wd * 0.275) + "px";
+  };
+  /* cross-fade to a new painted frame: the hidden layer takes the new picture and
+     fades up over the old one, then the old one drops away */
+  Buddy.prototype.show = function(f, instant, cut){
+    if(!has(this.name, f)) f = "base";
+    if(f === this.frame) return;
+    this.frame = f;
+    if(this.xf) this.endFade();                       /* finish any blend still running */
+    var next = this.imgs[1 - this.top], cur = this.imgs[this.top];
+    next.src = src(this.name, f);
+    next.style.zIndex = 2; cur.style.zIndex = 1;
+    if(instant){ next.style.opacity = 1; cur.style.opacity = 0; }
+    else {
+      /* blend inside the animation loop (not a browser transition), so it stays in step on any TV.
+         The blend always finishes before the next frame is due (fast acts used to be cut mid-fade,
+         which read as flicker); walk cycles get a very short blend instead of a hard cut. */
+      var fr = (this.a && this.a.fps) || 3, d = Math.min(0.5, 0.65 / fr);
+      if(cut) d = Math.min(0.07, 0.4 / fr);
+      next.style.opacity = 0; this.xf = { next: next, cur: cur, t: 0, d: d };
+      this.popT = 0;                                  /* and give the new pose a soft settle */
+    }
+    this.top = 1 - this.top;
+  };
+  Buddy.prototype.endFade = function(){ var x = this.xf; x.next.style.opacity = 1; x.cur.style.opacity = 0; this.xf = null; };
+  Buddy.prototype.stepFade = function(dt){
+    if(this.popT != null) this.popT += dt;
+    var x = this.xf; if(!x) return;
+    x.t += dt; var u = Math.min(1, x.t / x.d);
+    x.next.style.opacity = (u * u * (3 - 2 * u)).toFixed(3);
+    if(u >= 1) this.endFade();
+  };
+  /* the settle after a pose change: a quick squash that eases out */
+  Buddy.prototype.settle = function(){
+    if(this.popT == null || this.popT > 0.3 || (this.a && this.a.fps > 2.6)) return 1;
+    return 1 + 0.03 * Math.sin(Math.PI * this.popT / 0.3);
+  };
+
+  /* the time of day sets the mood: sleepy late at night, a party from Friday 5 pm */
+  var SLEEPY = /doze|snooze|nap|yawn/, LIVELY = /dance|shred|drum|toast|floss|disco|jig|airguitar|heelclick|crowd|cheers|bronco|linedance|juggle|boots/;
+  function moodOf(k){
+    var d = new Date(), h = d.getHours(), wd = d.getDay();
+    var late = h >= 22 || h < 6, party = (wd === 5 && h >= 17) || (wd === 6 && h >= 12) || (wd === 0 && h >= 12 && h < 19);
+    if(SLEEPY.test(k)) return late ? 3 : party ? 0.3 : 1;
+    if(LIVELY.test(k)) return party ? 2.2 : late ? 0.6 : 1;
+    return 1;
+  }
+  Buddy.prototype.choose = function(){
+    var rep = this.rep, names = [], total = 0, k, i, r, hist = this.hist || (this.hist = []), seen = this.seen || (this.seen = {}), n = 0;
+    for(k in rep) if(rep.hasOwnProperty(k) && usable(this, k)) n++;
+    var keep = Math.max(3, Math.min(6, n - 2));         /* remember most of what it just did */
+    for(k in rep) if(rep.hasOwnProperty(k) && usable(this, k)){
+      if(hist.indexOf(k) !== -1 && k !== "walk") continue;
+      /* flatter odds (the old favourites hogged the screen), boosted for acts not seen in a while */
+      var wgt = k === "walk" || k === "back" || k === "leave" ? rep[k].w : (1 + rep[k].w * 0.35) * (1 + Math.min(2, (this.t - (seen[k] != null ? seen[k] : -999)) / 60));
+      wgt *= moodOf(k);
+      if(k === "back") wgt += Math.min(6, Math.max(0, (this.awayFor || 0) - 20) / 10);     /* the longer he's away, the likelier he heads back */
+      names.push(k); total += wgt; rep[k]._w = wgt;
+    }
+    if(!names.length){ for(k in rep) if(rep.hasOwnProperty(k) && usable(this, k)){ names.push(k); total += rep[k].w; rep[k]._w = rep[k].w; } }
+    if(!names.length) return;
+    r = Math.random() * total;
+    for(i = 0; i < names.length; i++){ r -= rep[names[i]]._w; if(r <= 0) break; }
+    var pickd = names[Math.min(i, names.length - 1)];
+    hist.push(pickd); while(hist.length > keep) hist.shift(); seen[pickd] = this.t;
+    this.begin(pickd);
+  };
+
+  /* a one-off scripted outing (Jesse 12-14): visit a mate, smoko in the corner, fetch a ladder... built from the
+     same steps as the Bar gags. Ends with onEnd (e.g. back in the slot, facing the painted way). */
+  Buddy.prototype.outing = function(steps, spot, onEnd){
+    var g = { steps: steps, dyn: true, onEnd: onEnd };
+    this.act = "gag:outing"; this.a = { gag: g, fps: 3 }; this.g = g; this.si = -1; this.sT = 0; this.actT = 0;
+    this.lastAct = this.act; this.rot = 0; this.climbFrom = 0; this.gagSpot = spot; this.roaming = true; this.pend = null;
+    this.nextStep();
+  };
+  Buddy.prototype.gag = function(name){
+    var g = GAGS[name]; if(!g) return;
+    this.act = "gag:" + name; this.a = { gag: g, fps: 3 }; this.g = g; this.si = -1; this.sT = 0; this.actT = 0;
+    this.lastAct = this.act; this.rot = 0; this.climbFrom = 0;
+    var W = this.w.W; this.gagSpot = pick([0.22, 0.3, 0.7, 0.78]) * W;
+    this.nextStep();
+  };
+  Buddy.prototype.nextStep = function(){
+    this.si++; this.sT = 0; this.fT = 0; this.idx = 0; this.climbFrom = this.y;
+    var st = this.g.steps[this.si]; if(!st) return false;
+    this.a.fps = st.fps || 2;
+    if(st.fx) this.w.fx(st.fx, this);
+    if(st.say) this.w.say(this, pick(st.say), st.keep);
+    if(st.meet) st.meet(this);
+    this.show(typeof st.f === "string" ? st.f : st.f[0]);
+    if(this.si === 2 && this.g.react) this.w.react(this.g.react, this);
+    return true;
+  };
+  Buddy.prototype.begin = function(name, opts){
+    var a = this.rep[name]; if(!a) return;
+    if(this.g) return;                     /* never cut a gag short */
+    if(name === "leave"){
+      /* step away from the barbecue: it stays exactly where it is */
+      this.atGrill = false; this.awayFor = 0; this.w.grillShown(true);
+      this.show("nogrill", true);
+      this.begin("walk"); return;
+    }
+    this.returning = false;
+    if(name === "back"){ this.begin("walk", { to: this.w.grillX }); this.returning = true; return; }
+    this.act = name; this.a = a; this.actT = 0; this.lastAct = name; this.idx = 0; this.fT = 0;
+    this.fxT = 0.3; this.said = false;
+    this.dur = a.dur ? rnd(a.dur[0], a.dur[1]) : 99;
+    this.stepLen = 0; if(!a.travel) this.spd = 0;
+    /* looping acts stop after about one and a half rounds, so nobody repeats the same moves for long */
+    if(a.dur && !a.once && !a.travel && !this.rep.fixed){
+      var cyc = (a.seq || a.shuffle || [0]).length / (a.fps || 3);
+      this.dur = Math.min(this.dur, Math.max(2.6, cyc * 1.05));
+    }
+    if(a.travel){
+      var W = this.w.W, m = this.wd * 0.5 + 10;
+      if(opts && opts.to != null) this.to = opts.off ? opts.to : clamp(opts.to, m, W - m);
+      else if(a.cross) this.to = this.x < W / 2 ? rnd(W * 0.72, W - m) : rnd(m, W * 0.28);
+      else {
+        /* head for the emptiest spot on the bar, so they spread out instead of piling up */
+        var best = this.x, bestGap = -1, c, k2, gap, o;
+        for(var tries = 0; tries < 14; tries++){
+          c = rnd(m, W - m); if(Math.abs(c - this.x) < W * 0.12) continue;
+          gap = 1e9;
+          for(k2 = 0; k2 < this.w.buddies.length; k2++){
+            o = this.w.buddies[k2]; if(o === this) continue;
+            gap = Math.min(gap, Math.abs(c - o.x), Math.abs(c - (o.a && o.a.travel ? o.to : o.x)));
+          }
+          if(gap > bestGap){ bestGap = gap; best = c; }
+        }
+        this.to = best;
+      }
+      this.dir = this.to >= this.x ? 1 : -1;
+    }
+    if(a.turn && Math.random() < (a.turn === true ? 1 : a.turn) && !(this.name === "chef" && this.atGrill) && !this.rep.fixed) this.dir = -this.dir;
+    this.sayLater = a.say && Math.random() < 0.55 ? rnd(0.4, 1.6) : -1;
+  };
+
+  /* coming on and going off: walk in from an edge, walk out past the nearest edge */
+  Buddy.prototype.enter = function(gagName){
+    var W = this.w.W, side = Math.random() < 0.5 ? -1 : 1;
+    this.away = false; this.leaving = false; this.g = null; this.act = null;
+    this.el.style.display = ""; this.el.style.opacity = 1;
+    if(this.w.zone === "ledge"){ this.pop = { t: 0, dir: 1 }; return; }
+    this.x = side < 0 ? -this.wd * 0.7 : W + this.wd * 0.7; this.dir = -side; this.fc = this.dir; this.spd = 0;
+    if(gagName){ this.gag(gagName); return; }
+    var mv = moveAct(this);
+    if(mv) this.begin(mv); else { this.goAway(); this.awayT = 3; }      /* can't walk on yet: try again shortly */
+  };
+  Buddy.prototype.exit = function(){
+    if(this.g || this.away || this.leaving) return;
+    if(this.w.zone === "ledge"){ this.leaving = true; this.pop = { t: 0, dir: -1 }; return; }
+    var mv = moveAct(this); if(!mv) return;
+    var W = this.w.W, side = this.x < W / 2 ? -1 : 1;
+    this.leaving = true; this.act = null;
+    this.begin(mv, { to: side < 0 ? -this.wd * 0.8 : W + this.wd * 0.8, off: true });
+  };
+  Buddy.prototype.goAway = function(){
+    this.away = true; this.leaving = false; this.act = null; this.g = null;
+    this.el.style.display = "none"; this.awayT = rnd(10, 45);
+  };
+
+  /* turning round: the sprite squeezes through edge-on over ~0.2s (a cartoon turn) instead of
+     snapping to its mirror image */
+  Buddy.prototype.facing = function(dt){
+    var want = this.dir < 0 ? -1 : 1;
+    if(this.fc == null || (this.rep.fixed && !this.roaming)) this.fc = want;
+    var s = dt * 10;
+    this.fc = this.fc < want ? Math.min(want, this.fc + s) : Math.max(want, this.fc - s);
+    var m = Math.abs(this.fc); m = m * m * (3 - 2 * m);
+    return (this.fc < 0 ? -1 : 1) * Math.max(0.05, m);
+  };
+  /* walking speed eases up from a standstill and slows into the stop */
+  Buddy.prototype.stride = function(vmax, dist, dt){
+    var acc = vmax / 0.4;
+    this.spd = Math.min(vmax, (this.spd || 0) + acc * dt);
+    return Math.max(vmax * 0.18, Math.min(this.spd, Math.sqrt(2 * acc * Math.abs(dist)))) * dt;
+  };
+  /* sway and bob amounts glide between acts instead of jumping */
+  Buddy.prototype.ease = function(key, want, dt){
+    var v = this[key]; if(v == null) v = want;
+    v += (want - v) * Math.min(1, dt * 3.5); this[key] = v; return v;
+  };
+  Buddy.prototype.tickGag = function(dt){
+    var st = this.g.steps[this.si], H = this.h, flip = this.dir < 0 ? -1 : 1;
+    this.sT += dt; this.fT += dt;
+    if(typeof st.f !== "string" && st.fps && this.fT >= 1 / st.fps){ this.fT = 0; this.idx++; this.show(st.f[this.idx % st.f.length], false, st.cut); }
+    var u = Math.min(1, this.sT / st.t), arrived = false;
+    if(st.walkTo){
+      var W2 = this.w.W, tx = st.walkTo === "off" ? (this.x < W2 / 2 ? -this.wd * 0.8 : W2 + this.wd * 0.8) : st.walkTo === "home" ? (this.rep.slot || 0.5) * W2 : this.gagSpot;
+      if(st.walkTo === "off" && this.offTo == null) this.offTo = tx;
+      if(st.walkTo === "off") tx = this.offTo;
+      var dd = tx - this.x;
+      if(Math.abs(dd) > 1) this.dir = dd > 0 ? 1 : -1; flip = this.dir;
+      /* turn round on the spot first, then walk (never backwards) */
+      var vv = this.fc != null && this.fc * this.dir < 0.6 ? (this.spd = 0) : st.walkTo === "off" ? 0.42 * H * dt : this.stride(0.42 * H, dd, dt);
+      if(Math.abs(dd) <= vv){ this.x = tx; arrived = true; } else this.x += this.dir * vv;
+    }
+    if(st.ladder) this.w.ladder(this, st.ladder, u);
+    if(st.move){
+      var m = this.w.W, nx = this.x + st.move * H * flip * dt / st.t;
+      this.x = clamp(nx, this.wd * 0.5, m - this.wd * 0.5);
+    }
+    var hop = st.hop ? st.hop * H * Math.sin(u * Math.PI) : 0;
+    var wob = st.wob ? st.wob * Math.sin(this.t * 3.1) : 0;
+    if(st.climb != null){
+      var cu = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      this.y = this.climbFrom + (st.climb * this.w.climbH - this.climbFrom) * cu + 2 * Math.abs(Math.sin(this.t * 9));
+    } else this.y = hop;
+    var lean = wob, sq = (1 + 0.014 * Math.sin(this.t * 6)) * this.settle(), fs = this.facing(dt);
+    this.el.style.transform = this.el.style.webkitTransform = "translate3d(" + this.x.toFixed(1) + "px," + (this.w.floor - this.y).toFixed(1) + "px,0)";
+    this.inner.style.transform = this.inner.style.webkitTransform =
+      "rotate(" + (lean * flip).toFixed(2) + "deg) scale(" + (fs * (2 - sq)).toFixed(3) + "," + sq.toFixed(3) + ")";
+    this.sh.style.transform = this.sh.style.webkitTransform = "translate3d(0," + this.y.toFixed(1) + "px,0) scale(" + Math.max(0.4, 1 - this.y / H * 1.6).toFixed(2) + ",1)";
+    if((this.sT >= st.t || (st.walkTo && arrived)) && !this.nextStep()){
+      var gone = this.g.enters, done = this.g.onEnd; this.g = null; this.act = null; this.offTo = null; if(this.w.ladder) this.w.ladder(this, "lower", 1);
+      if(done){ this.roaming = false; done(this); }
+      if(gone) this.goAway();
+    }
+  };
+
+  Buddy.prototype.tick = function(dt){
+    this.t += dt;
+    if(this.pend){ this.pend.t -= dt; if(this.pend.t <= 0){ var pa = this.pend.act; this.pend = null; if(free(this)){ this.begin(pa); (this.hist || (this.hist = [])).push(pa); } } }
+    this.stepFade(dt);
+    if(this.pop){
+      /* on the beam: rise up from behind it, or sink down behind it */
+      var pp = this.pop; pp.t += dt; var pu = Math.min(1, pp.t / 0.7), vis = pp.dir > 0 ? pu : 1 - pu;
+      this.el.style.opacity = vis.toFixed(2);
+      this.el.style.transform = this.el.style.webkitTransform = "translate3d(" + this.x.toFixed(1) + "px," + (this.w.floor + (1 - vis) * this.h * 0.5).toFixed(1) + "px,0)";
+      if(pu >= 1){ this.pop = null; if(pp.dir < 0){ this.goAway(); return; } }
+      else return;
+    }
+    if(this.g){ this.tickGag(dt); return; }
+    if(!this.act) this.choose();
+    if(!this.act || !this.a){                        /* pictures still arriving: stand in place for now */
+      this.el.style.transform = this.el.style.webkitTransform = "translate3d(" + this.x.toFixed(1) + "px," + this.w.floor.toFixed(1) + "px,0)";
+      var f0 = this.dir < 0 ? -1 : 1; this.inner.style.transform = this.inner.style.webkitTransform = "scale(" + f0 + ",1)";
+      return;
+    }
+    var a = this.a, vmax = a.travel ? a.travel * this.h : 0;
+    this.actT += dt; this.fT += dt * (a.travel ? Math.max(0.45, (this.spd || 0) / vmax) : 1);
+    /* next painted frame: loops hold each pose a slightly different time, so they never tick like a metronome */
+    var step = this.stepLen || 1 / (a.fps || 3);
+    if(this.fT >= step){
+      this.fT -= step; if(this.fT > step) this.fT = 0;
+      this.stepLen = (a.once || a.cut) ? 1 / (a.fps || 3) : rnd(0.8, 1.25) / (a.fps || 3);
+      if(a.shuffle){ var f, guard = 0; do { f = pick(a.shuffle); } while(f === this.frame && ++guard < 5); this.show(f); }
+      else { this.idx++; if(a.once && this.idx >= a.seq.length) this.idx = a.seq.length - 1;
+             var nf = a.seq[this.idx % a.seq.length]; if(a.fxOn && a.fxOn[nf] && nf !== this.frame) this.w.fx(a.fxOn[nf], this); this.show(nf, false, a.cut); }
+    }
+    /* travel */
+    var done = false, H = this.h;
+    if(a.travel){
+      var d = this.to - this.x;
+      if(Math.abs(d) > 1) this.dir = d > 0 ? 1 : -1;      /* never walks backwards, whatever turned it */
+      var turning = this.fc != null && this.fc * this.dir < 0.6;
+      var v = turning ? 0 : this.leaving ? vmax * dt : this.stride(vmax, d, dt);
+      if(turning) this.spd = 0;
+      if(Math.abs(d) <= v){ this.x = this.to; done = true; } else this.x += (d > 0 ? 1 : -1) * v;
+    } else if(this.actT >= this.dur) done = true;
+    /* motion: bob on the frame beat, sway, squash and stretch, hops */
+    var beat = this.t * Math.PI * (a.fps || 3);
+    /* walking bounces on each step; everything else breathes smoothly */
+    var bA = this.ease("bA", a.bob || 0.012, dt), sA = this.ease("sA", a.sway || 1.2, dt);
+    var ph = this.ph || (this.ph = rnd(0, 6));
+    var bob = this.rep.fixed ? bA * H * Math.pow(Math.sin(this.t * 1.25 + ph), 2)
+            : bA * H * (a.travel ? Math.abs(Math.sin(beat)) : Math.pow(Math.sin(beat * 0.5), 2));
+    var hop = 0;
+    if(a.hop && this.frame === a.hopOn){ this.hopT = (this.hopT || 0) + dt; hop = a.hop * H * Math.sin(Math.min(1, this.hopT / 0.45) * Math.PI); }
+    else this.hopT = 0;
+    var sway = sA * Math.sin(this.t * 1.7 + (this.ph || (this.ph = rnd(0, 6))));
+    var sq = (this.rep.fixed ? 1 + 0.012 * Math.sin(this.t * 2.3 + ph) : 1 + 0.016 * Math.sin(beat * 2)) * this.settle();
+    this.y = bob + hop;
+    /* effects and lines */
+    if(a.fx){ this.fxT -= dt; if(this.fxT <= 0){ this.fxT = a.fx === "smoke" ? 0.2 : a.fx === "dust" ? 0.14 : a.fx === "zzz" ? 1.1 : a.fx === "foam" ? 0.08 : 0.55; this.w.fx(a.fx, this); } }
+    if(this.sayLater >= 0 && this.actT >= this.sayLater && !this.said){ this.said = true; this.w.say(this, pick(a.say)); }
+    var flip = this.dir < 0 ? -1 : 1;
+    this.el.style.transform = this.el.style.webkitTransform = "translate3d(" + this.x.toFixed(1) + "px," + (this.w.floor - this.y).toFixed(1) + "px,0)";
+    this.inner.style.transform = this.inner.style.webkitTransform =
+      "rotate(" + (sway * flip).toFixed(2) + "deg) scale(" + (this.facing(dt) * (2 - sq)).toFixed(3) + "," + sq.toFixed(3) + ")";
+    this.sh.style.transform = this.sh.style.webkitTransform = "translate3d(0," + this.y.toFixed(1) + "px,0) scale(" + Math.max(0.4, 1 - this.y / H * 1.6).toFixed(2) + ",1)";
+    if(this.name === "chef" && !this.atGrill) this.awayFor = (this.awayFor || 0) + dt;
+    if(done){
+      this.act = null;
+      if(this.leaving){ this.goAway(); return; }
+      if(this.returning){
+        /* back at the barbecue: pick the tongs up again */
+        this.returning = false; this.atGrill = true; this.dir = 1; this.x = this.w.grillX;
+        this.w.grillShown(false); this.show("base", true); this.begin("grill"); return;
+      }
+      this.w.after(this);
+    }
+  };
+
+  /* ------------------------------------------------------------ the stage --- */
+  function World(stage, opts){
+    this.stage = stage; this.zone = (opts && opts.zone) || "floor";
+    this.buddies = []; this.parts = []; this.party = rnd(120, 240);
+    this.gagT = this.zone === "floor" ? rnd(14, 24) : rnd(45, 70); this.deck = [];
+    this.target = this.rollTarget(); this.targetT = rnd(35, 80); this.dirT = 1.5; this.churnT = rnd(18, 35);
+    this.measure();
+  }
+  World.prototype.measure = function(){
+    this.W = this.stage.clientWidth || 1280; this.H = this.stage.clientHeight || 200;
+    var fixedZone = /^[a-z](floor|ledge)$/.test(this.zone), ledge = /ledge$/.test(this.zone);
+    this.charH = ledge ? this.H * (fixedZone ? 1.15 : 1.0) : this.H * 0.9;
+    this.floor = ledge ? this.H * (fixedZone ? 1.25 : 1.5) : this.H * (fixedZone ? 0.84 : 0.94);
+    /* how far up the ladder goes: from the bar to the top of the beer list (about 25% down the screen) */
+    var r = this.stage.getBoundingClientRect ? this.stage.getBoundingClientRect() : { top: 0 };
+    this.climbH = Math.max(this.H, r.top + this.floor - (window.innerHeight || 1080) * 0.245);
+    for(var i = 0; i < this.buddies.length; i++){
+      var b = this.buddies[i]; b.size();
+      /* fixed-spot characters keep their spot when the screen changes size (a phone turned sideways
+         left the cowboy sitting under the sign) */
+      if(b.rep.fixed && b.rep.slot != null) b.x = b.rep.slot * this.W;
+    }
+  };
+  World.prototype.rollTarget = function(){
+    return this.zone === "ledge" ? pick([1, 1, 2, 2, 2, 0]) : pick([2, 3, 3, 4, 4, 2, 3]);
+  };
+  World.prototype.visible = function(){ var n = 0; for(var i = 0; i < this.buddies.length; i++) if(!this.buddies[i].away) n++; return n; };
+  World.prototype.here = function(){ var out = [], i; for(i = 0; i < this.buddies.length; i++){ var b = this.buddies[i]; if(!b.away && !b.leaving) out.push(b); } return out; };
+  /* keep 2-4 on the bar (0-2 on the beam): bring someone on or send someone off, at random */
+  World.prototype.direct = function(dt){
+    var i, here = this.here();
+    this.targetT -= dt; if(this.targetT <= 0){ this.targetT = rnd(35, 80); this.target = this.rollTarget(); }
+    for(i = 0; i < this.buddies.length; i++) if(this.buddies[i].away) this.buddies[i].awayT -= dt;
+    this.churnT -= dt;
+    this.dirT -= dt; if(this.dirT > 0) return; this.dirT = rnd(1.2, 3);
+    if(here.length < this.target || (this.churnT <= 0 && here.length <= this.target)){
+      var ready = [];
+      /* only someone who can actually walk on (walk pictures arrived) - otherwise they'd sit just off-screen */
+      for(i = 0; i < this.buddies.length; i++) if(this.buddies[i].away && this.buddies[i].awayT <= 0 && (this.zone === "ledge" || moveAct(this.buddies[i]))) ready.push(this.buddies[i]);
+      if(ready.length && this.visible() < (this.zone === "ledge" ? 2 : 4)){ pick(ready).enter(); if(this.churnT <= 0 && here.length >= this.target) this.sendOff(); return; }
+    }
+    if(here.length > this.target || this.churnT <= 0){ this.sendOff(); }
+  };
+  World.prototype.sendOff = function(){
+    var c = [], here = this.here(), i;
+    for(i = 0; i < here.length; i++) if(!here[i].g && !(here[i].a && here[i].a.travel) && moveAct(here[i])) c.push(here[i]);
+    if(c.length){ pick(c).exit(); this.churnT = rnd(18, 40); }
+  };
+  /* the ladder for the ladder gag: one per stage, drawn behind the climber */
+  World.prototype.ladder = function(b, mode, u){
+    if(!this.lad){
+      var L = this.lad = document.createElement("div"); L.className = "bb2-ladder";
+      var im = document.createElement("img"); im.alt = ""; im.src = BASE.replace(/chars\/$/, "") + "ladder.webp";
+      im.onerror = function(){ L.className += " drawn"; im.style.display = "none"; };
+      L.appendChild(im); this.stage.insertBefore(L, this.stage.firstChild);
+    }
+    var L2 = this.lad, h = this.climbH + b.h * 0.25, w = Math.max(26, b.wd * 0.32);
+    var ang = mode === "raise" ? -90 * (1 - (u < 1 ? u * u * (3 - 2 * u) : 1)) : -90 * (u * u * (3 - 2 * u));
+    L2.style.display = "block";
+    L2.style.width = w + "px"; L2.style.height = h + "px"; L2.style.marginLeft = (-w / 2) + "px"; L2.style.marginTop = (-h) + "px";
+    L2.style.transform = L2.style.webkitTransform = "translate3d(" + b.x.toFixed(1) + "px," + this.floor.toFixed(1) + "px,0) rotate(" + (ang * b.dir).toFixed(1) + "deg)";
+    if(mode === "lower" && u >= 1) L2.style.display = "none";
+  };
+  World.prototype.grillShown = function(on){ if(this.grill) this.grill.style.display = on ? "" : "none"; };
+  World.prototype.castFixed = function(){
+    for(var k in ACTS) if(ACTS.hasOwnProperty(k) && ACTS[k].zone === this.zone && CAST[k]){
+      var b = new Buddy(this, k, ACTS[k].slot * this.W); b.dir = 1; b.t = rnd(0, 20); this.buddies.push(b);
+    }
+  };
+  World.prototype.cast = function(){
+    if(/^[a-z](floor|ledge)$/.test(this.zone)){ if(!this.buddies.length) this.castFixed(); return; }
+    var want = [], k, i;
+    for(k in ACTS) if(ACTS.hasOwnProperty(k) && ACTS[k].zone === this.zone && CAST[k]) want.push(k);
+    if(this.buddies.length) return;
+    var W = this.W;
+    if(this.zone === "ledge"){
+      for(i = 0; i < want.length; i++) this.buddies.push(new Buddy(this, want[i], (i % 2 ? rnd(0.79, 0.85) : rnd(0.14, 0.2)) * W));
+    } else {
+      var spots = [0.1, 0.27, 0.6, 0.75, 0.9], j = 0;
+      for(i = 0; i < want.length; i++){
+        var x = want[i] === "chef" ? 0.4 : spots[j++ % spots.length];
+        this.buddies.push(new Buddy(this, want[i], x * W));
+      }
+    }
+    for(i = 0; i < this.buddies.length; i++){ var b = this.buddies[i]; b.dir = b.x > W / 2 ? -1 : 1; b.t = rnd(0, 20); }
+    var chef = this.get("chef");
+    if(chef){
+      chef.atGrill = true; chef.dir = 1; this.grillX = chef.x;
+      if(!chef.rep.anchored){
+        /* the grill on its own, drawn exactly where the chef's painted grill sits */
+        var g = this.grill = document.createElement("div"); g.className = "bb2 bb2-prop";
+        var gi = document.createElement("div"); gi.className = "bb2-in";
+        var im = document.createElement("img"); im.alt = ""; im.src = BASE + "prop-grill.webp?v=" + CAST.chef.v; im.style.opacity = 1;
+        gi.appendChild(im); g.appendChild(gi); this.stage.insertBefore(g, this.stage.firstChild);
+        chef.prop = g; chef.size();
+        g.style.transform = g.style.webkitTransform = "translate3d(" + this.grillX.toFixed(1) + "px," + this.floor.toFixed(1) + "px,0)";
+        g.style.display = "none";
+      }
+    }
+    /* only some start on screen; the rest turn up later */
+    /* the chef is always at his barbecue; of the rest, only some start on screen */
+    var order = this.buddies.slice().sort(function(a, b){ return (b.rep.anchored ? 1 : 0) - (a.rep.anchored ? 1 : 0) || Math.random() - 0.5; });
+    for(i = 0; i < order.length; i++){
+      if(order[i].rep.anchored){ order[i].dir = 1; continue; }
+      if(i >= this.target){ order[i].goAway(); order[i].awayT = rnd(4, 40); }
+    }
+  };
+  /* has it done this act in its last few turns? (scripted reactions respect the no-repeat memory too) */
+  function recent(b, act){ var h = b.hist || [], i; for(i = Math.max(0, h.length - 3); i < h.length; i++) if(h[i] === act) return true; return false; }
+  /* when one finishes, sometimes another reacts, so they seem to notice each other */
+  /* Dark (Jesse 12-13): when one finishes something, a neighbour or two reacts with a pose they
+     already have: applause after a song, laughing at the chef's flare, toasting each other back */
+  var SONG = [["dlounge", "toast2"], ["dbottle", "toast"], ["dcowboy", "boots2"], ["dchef", "dance"], ["dlounge", "wave2"], ["dcowboy", "thumbs"]];
+  var DREACT = {
+    "dguitar:strum": SONG, "dguitar:shred": SONG, "dguitar:sing": SONG, "dguitar:ballad2": SONG, "dguitar:request2": SONG,
+    "dguitar:snap": [["dlounge", "laugh"], ["dbottle", "kick"]],
+    "dchef:flare": [["dlounge", "laugh"], ["dbottle", "kick"], ["dcowboy", "scout2"]],
+    "dchef:juggle2": [["dcowboy", "thumbs"], ["dlounge", "wave2"], ["dbottle", "wave2"]],
+    "dchef:stack2": [["dcowboy", "scout2"], ["dbottle", "wave2"]],
+    "dchef:smoke2": [["dlounge", "laugh"]],
+    "dbottle:toast": [["dlounge", "toast2"], ["dcowboy", "thumbs"]],
+    "dlounge:toast2": [["dbottle", "toast"]],
+    "dlounge:selfie": [["dbottle", "wave2"], ["dcowboy", "tip2"]],
+    "dlounge:tip": [["dbottle", "kick"], ["dguitar", "shades"]],
+    "dcowboy:tip2": [["dlounge", "wave2"]],
+    "dcowboy:harmonica": [["dguitar", "drum2"], ["dbottle", "tune2"]],
+    "dbottle:balance": [["dcowboy", "thumbs"], ["dlounge", "laugh"]],
+    "dbottle:tune2": [["dcowboy", "boots2"]],
+    "cwarrior:roar": [["cboar", "squeal"], ["cmaiden", "cry"], ["cghost", "laugh"]],
+    "cwarrior:horn": [["cmaiden", "horn"]], "cmaiden:horn": [["cwarrior", "horn"]],
+    "cghost:boo": [["cboar", "squeal"], ["cwizard", "sneeze"], ["cwarrior", "roar"]],
+    "cwizard:cast": [["cghost", "swirl"], ["cboar", "squeal"], ["cmaiden", "twirl"]],
+    "cwizard:sneeze": [["cghost", "laugh"], ["cwarrior", "flex"]],
+    "cboar:roll": [["cghost", "laugh"]], "cmaiden:cry": [["cwarrior", "roar"]]
+  };
+  function anyone(name){ for(var i = 0; i < worlds.length; i++){ var b = worlds[i].get(name); if(b) return b; } return null; }
+  /* can this one drop what it's doing to react? (never mid-gag, never mid-story) */
+  function free(b){ return b && !b.g && !b.away && (!b.a || !b.a.once || b.actT > b.dur * 0.8 || b.act === "idle"); }
+  function darkReact(b){
+    var list = DREACT[b.name + ":" + b.lastAct]; if(!list || Math.random() > 0.75) return;
+    var order = list.slice().sort(function(){ return Math.random() - 0.5; }), n = Math.random() < 0.4 ? 2 : 1, used = {};
+    for(var i = 0; i < order.length && n > 0; i++){
+      var r = anyone(order[i][0]), act = order[i][1];
+      if(!r || r === b || used[r.name] || !free(r) || !usable(r, act) || recent(r, act)) continue;
+      used[r.name] = 1; n--;
+      r.pend = { act: act, t: rnd(0.15, 0.9) };            /* a beat later, like they noticed */
+    }
+  }
+  World.prototype.after = function(b){
+    var g;
+    if(b.rep.fixed){ darkReact(b); return; }
+    if(b.name === "guitar" && b.lastAct === "walk" && !recent(b, "play") && Math.random() < 0.55){ b.begin("play"); (b.hist || (b.hist = [])).push("play"); this.join("dancer", b); return; }
+    if(b.name === "guitar" && b.lastAct === "play" && !recent(b, "bow") && Math.random() < 0.4){ b.begin("bow"); var s = this.get("stout"); if(s && !s.away && !s.leaving && s.act !== "walk") s.begin("cheers"); return; }
+    if(b.name === "skater" && b.lastAct === "ride" && Math.random() < 0.45){ b.exit(); return; }
+    if(b.name === "skater" && Math.random() < 0.3){ var c = this.get("cowboy"); if(c && !c.away && !c.leaving && c.act !== "walk") c.begin("tip"); }
+    if(b.name === "dancer" && Math.random() < 0.25){ g = this.get("guitar"); if(g && !g.away && g.act !== "walk"){ b.begin("walk", { to: g.x + (g.x > this.W / 2 ? -1 : 1) * g.wd * 1.1 }); b.joinThen = "dance"; return; } }
+  };
+  World.prototype.join = function(name, near){
+    var d = this.get(name); if(!d || d.away || d.leaving || d.g || d.act === "walk" || d.act === "ride") return;
+    var side = near.x > this.W / 2 ? -1 : 1;
+    d.begin("walk", { to: near.x + side * near.wd * 1.15 });
+    d.joinThen = "dance";
+  };
+  /* the next gag: a shuffled deck, so every gag comes round before any repeats */
+  World.prototype.runGag = function(){
+    if(!this.deck.length){
+      for(var k in GAGS) if(GAGS.hasOwnProperty(k)){
+        var b = this.get(GAGS[k].who), ok = !!b;
+        if(ok) for(var i = 0; i < GAGS[k].steps.length; i++){
+          var f = GAGS[k].steps[i].f, fl = typeof f === "string" ? [f] : f;
+          for(var q = 0; q < fl.length; q++) if(!ready(b.name, fl[q])) ok = false;     /* every painted frame must have arrived */
+        }
+        if(ok) this.deck.push(k);
+      }
+      for(var j = this.deck.length - 1; j > 0; j--){ var r = Math.floor(Math.random() * (j + 1)), t = this.deck[j]; this.deck[j] = this.deck[r]; this.deck[r] = t; }
+      if(!this.deck.length) return;
+    }
+    for(var tries = 0; tries < this.deck.length; tries++){
+      var name = this.deck.shift(), G = GAGS[name], who = this.get(G.who);
+      if(who && !who.g && !who.leaving && (!who.away || G.enters) && !(who.a && who.a.travel && !who.away) && !(G.needsGrill && !who.atGrill)){
+        if(who.away){ if(this.visible() >= 4){ this.deck.push(name); continue; } who.enter(name); }
+        else if(G.enters){ this.deck.push(name); continue; } else who.gag(name);
+        return;
+      }
+      this.deck.push(name);
+    }
+    this.gagT = 6;                         /* nobody free for a gag: try again shortly */
+  };
+  /* everyone nearby (on either stage) reacts to a gag */
+  World.prototype.react = function(map, src){
+    for(var w = 0; w < worlds.length; w++) for(var n in map) if(map.hasOwnProperty(n)){
+      var b = worlds[w].get(n);
+      if(b && b !== src && !b.g && !b.away && !b.leaving && b.act !== "ride" && !(b.name === "chef" && !b.atGrill)){
+        if(map[n] === "walk"){ if(!(b.a && b.a.travel) && moveAct(b)) b.begin(moveAct(b), { to: src.x + (src.x > b.x ? -1 : 1) * src.wd * 1.2 }); continue; }
+        b.begin(map[n]);
+        if(b.rep[map[n]] && worlds[w] === this && !b.rep.anchored && !(b.a && b.a.travel)) b.dir = src.x > b.x ? 1 : -1;
+      }
+    }
+  };
+  World.prototype.get = function(n){ for(var i = 0; i < this.buddies.length; i++) if(this.buddies[i].name === n) return this.buddies[i]; return null; };
+
+  /* speech bubbles + effects are plain DOM moved with transforms */
+  var BEERS = [];
+  var BEERLINES = ["That {b} is going fast!", "Who's trying the {b}?", "Another {b}, please!", "{b}? Yes please.",
+                   "Cheers to the {b}!", "Have you tried the {b}?", "{b} for me!", "Mmm, {b}..."];
+  var CELTLINES = ["A wee dram of the {b}?", "Pour me a {b}, lad!", "The {b} is braw!", "Who's for a {b}?", "{b}! Sláinte!",
+                   "By the old gods, that {b}!", "Another {b} for the clan!"];
+  function beerLine(b){
+    if(!BEERS.length) return null;
+    var wl = b && WORLD_OF[b.name] && WORLDS[WORLD_OF[b.name]].beerlines, set = wl && wl.length && Math.random() < 0.6 ? wl : (b && /^c(warrior|ghost|wizard|boar|maiden)$/.test(b.name) ? CELTLINES : BEERLINES);
+    return pick(set).replace("{b}", pick(BEERS));
+  }
+  World.prototype.say = function(b, text, keep){
+    /* now and then they talk about what's actually on tap */
+    if(!keep && text && text.charAt(0) !== "*" && BEERS.length && b.name !== "cboar" && Math.random() < 0.28) text = beerLine(b) || text;
+    var d = document.createElement("div"); d.className = "bb2-say"; d.textContent = text;
+    this.stage.appendChild(d);
+    this.parts.push({ el: d, t: 0, life: 2.6, follow: b, kind: "say" });
+  };
+  World.prototype.fx = function(kind, b){
+    var d = document.createElement("div"), H = b.h, p = { el: d, t: 0, kind: kind };
+    if(kind === "notes"){ d.className = "bb2-fx note"; d.textContent = pick(["♪", "♫", "♬"]);
+      p.x = b.x + b.dir * b.wd * rnd(0.1, 0.4); p.y = this.floor - H * rnd(0.75, 0.95); p.vx = rnd(-14, 14); p.vy = -H * 0.32; p.life = 2.2; }
+    else if(kind === "smoke"){ d.className = "bb2-fx smoke";
+      p.x = b.x + b.dir * b.wd * 0.3 + rnd(-8, 8); p.y = this.floor - H * 0.5; p.vx = rnd(-6, 12); p.vy = -H * 0.24; p.life = 2.4; p.grow = 2.6; }
+    else if(kind === "dust"){ d.className = "bb2-fx dust";
+      p.x = b.x - b.dir * b.wd * 0.3; p.y = this.floor - 4; p.vx = -b.dir * rnd(20, 50); p.vy = -rnd(6, 20); p.life = 0.8; p.grow = 1.8; }
+    else if(kind === "zzz"){ d.className = "bb2-fx zzz"; d.textContent = "z";
+      p.x = b.x + b.wd * 0.2; p.y = this.floor - H * 0.85; p.vx = 14; p.vy = -H * 0.18; p.life = 2.4; p.grow = 1.8; }
+    else if(kind === "flame"){
+      /* a fireball off the grill: a flash plus a column of flame blobs */
+      var gx = b.x + b.dir * b.wd * 0.3, gy = this.floor - H * 0.5;
+      var fl = document.createElement("div"); fl.className = "bb2-fx flash"; this.stage.appendChild(fl);
+      this.parts.push({ el: fl, t: 0, life: 0.9, x: gx, y: gy, vx: 0, vy: 0, grow: 3 });
+      for(var q = 0; q < 14; q++){
+        var e = document.createElement("div"); e.className = "bb2-fx flame"; this.stage.appendChild(e);
+        this.parts.push({ el: e, t: 0, life: rnd(0.7, 1.3), x: gx + rnd(-18, 18), y: gy, vx: rnd(-30, 30), vy: -H * rnd(0.9, 1.8), grow: rnd(1.6, 2.8) });
+      }
+      return;
+    }
+    else if(kind === "soot"){ for(var s2 = 0; s2 < 5; s2++){ var so = document.createElement("div"); so.className = "bb2-fx smoke soot"; this.stage.appendChild(so);
+        this.parts.push({ el: so, t: -s2 * 0.4, life: 2.6, x: b.x + rnd(-10, 10), y: this.floor - H * 1.0, vx: rnd(-8, 8), vy: -H * 0.2, grow: 2.2 }); } return; }
+    else if(kind === "thud"){ for(var s3 = 0; s3 < 8; s3++){ var du = document.createElement("div"); du.className = "bb2-fx dust"; this.stage.appendChild(du);
+        this.parts.push({ el: du, t: 0, life: 0.8, x: b.x + rnd(-b.wd * 0.4, b.wd * 0.4), y: this.floor - 6, vx: rnd(-70, 70), vy: -rnd(10, 40), grow: 2.2 }); } return; }
+    else if(kind === "stars"){
+      for(var s4 = 0; s4 < 3; s4++){ var st = document.createElement("div"); st.className = "bb2-fx star"; st.textContent = "\u2605"; this.stage.appendChild(st);
+        this.parts.push({ el: st, t: 0, life: 3.2, orbit: b, ph: s4 * 2.09, kind: "orbit" }); }
+      return;
+    }
+    else if(kind === "foam"){ if(b.frame !== "cheers") return; d.className = "bb2-fx foam";
+      p.x = b.x + b.dir * b.wd * 0.25; p.y = this.floor - b.y - H * 0.95; p.vx = rnd(-60, 60); p.vy = -rnd(60, 140); p.g = 320; p.life = 1.1; }
+    else return;
+    this.stage.appendChild(d); this.parts.push(p);
+  };
+  World.prototype.tickParts = function(dt){
+    for(var i = this.parts.length - 1; i >= 0; i--){
+      var p = this.parts[i]; p.t += dt;
+      var a = 1 - p.t / p.life;
+      if(a <= 0){ if(p.el.parentNode) p.el.parentNode.removeChild(p.el); this.parts.splice(i, 1); continue; }
+      if(p.kind === "say"){
+        var b = p.follow, pop = Math.min(1, p.t / 0.18);
+        /* Dark floor: beside the head, not above it, so a bubble never covers the bottom beer card */
+        var bx = b.x, by = this.floor - b.y - b.h * 1.0, ax = "-50%";
+        if(this.zone === "dfloor" || this.zone === "cfloor"){ var side = b.x > this.W * 0.6 ? -1 : 1; bx = b.x + side * b.wd * 0.32; by = this.floor - b.y - b.h * 0.72; ax = side > 0 ? "0%" : "-100%"; }
+        p.el.style.transform = p.el.style.webkitTransform = "translate3d(" + bx.toFixed(1) + "px," + by.toFixed(1) + "px,0) translate(" + ax + ",-100%) scale(" + (0.6 + 0.4 * pop).toFixed(2) + ")";
+        p.el.style.opacity = Math.min(1, a * 5).toFixed(2);
+        continue;
+      }
+      if(p.kind === "orbit"){
+        var ob = p.orbit, ang = p.t * 4.2 + p.ph;
+        /* round the head: up top when standing, off to the side when lying down */
+        var hx = ob.x + Math.cos(ang) * ob.wd * 0.32, hy = this.floor - ob.y - ob.h * (ob.frame === "fall" || ob.frame === "crashed" ? 0.45 : 0.92) + Math.sin(ang) * ob.h * 0.06;
+        p.el.style.transform = p.el.style.webkitTransform = "translate3d(" + hx.toFixed(1) + "px," + hy.toFixed(1) + "px,0) scale(" + (0.85 + 0.25 * Math.sin(ang)).toFixed(2) + ")";
+        p.el.style.opacity = Math.min(1, a * 3).toFixed(2);
+        continue;
+      }
+      if(p.g) p.vy += p.g * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      var sc = p.grow ? 1 + (p.grow - 1) * (p.t / p.life) : 1;
+      p.el.style.transform = p.el.style.webkitTransform = "translate3d(" + (p.x + Math.sin(p.t * 3) * 6).toFixed(1) + "px," + p.y.toFixed(1) + "px,0) scale(" + sc.toFixed(2) + ")";
+      p.el.style.opacity = Math.min(1, a * 2).toFixed(2);
+    }
+  };
+  World.prototype.tick = function(dt){
+    var i;
+    for(i = 0; i < this.buddies.length; i++){
+      var b = this.buddies[i];
+      /* a dancer who walked over to the guitarist starts dancing on arrival */
+      if(b.away) continue;
+      if(b.joinThen && b.act === null){ var j = b.joinThen; b.joinThen = null; if(!recent(b, j)){ b.begin(j); (b.hist || (b.hist = [])).push(j); var g = this.get("guitar"); if(g) b.dir = g.x > b.x ? 1 : -1; } }
+      b.tick(dt);
+    }
+    if((this.zone === "floor" || this.zone === "ledge") && !smokoNow()) this.direct(dt);
+    /* a gag every 40-70 seconds */
+    this.gagT -= dt;
+    if(this.gagT <= 0 && (this.zone === "floor" || this.zone === "ledge") && !smokoNow()){ this.gagT = this.zone === "floor" ? rnd(40, 70) : rnd(70, 110); this.runGag(); }
+    /* every minute or so: a party moment, everyone does their liveliest bit at once */
+    this.party -= dt;
+    var hereNow = this.here();
+    if(this.party <= 0 && this.zone === "floor" && hereNow.length){
+      this.party = rnd(240, 420);
+      for(i = 0; i < hereNow.length; i++){
+        var c = hereNow[i], r = c.rep, best = c.name === "chef" ? (c.atGrill ? "dance" : (usable(c, "jig") ? "jig" : null)) :
+              r.dance ? "dance" : r.play ? "play" : r.lasso ? "lasso" : r.cheers ? "cheers" : null;
+        if(best && !(c.a && c.a.travel) && !c.g) c.begin(best);
+      }
+      this.say(hereNow[0], pick(["Party time!", "Everybody dance!", "Last drinks? Never!"]));
+    }
+    this.tickParts(dt);
+  };
+
+  /* ------------------------------------------------------------ the loop --- */
+  var worlds = [], raf = null, last = 0;
+  /* every 10-15 minutes the whole Dark crew does something together (rare on purpose, so it's
+     an event); a new beer on the board gets a cheer within seconds */
+  var GROUPS = {
+    toast:     { acts: { dbottle: "toast", dlounge: "toast2", dcowboy: "thumbs", dguitar: "request2", dchef: "flip",
+                          cwarrior: "horn", cmaiden: "horn", cghost: "laugh", cwizard: "cast", cboar: "snort" },
+                 lines: ["Cheers to the brewers!", "To MadLad!", "Bottoms up, everyone!"] },
+    singalong: { acts: { dguitar: "ballad2", dbottle: "tune2", dcowboy: "harmonica", dchef: "dance", dlounge: "wave2" },
+                 lines: ["Everybody sing!", "One more chorus!"], fx: "notes" },
+    flare:     { acts: { dchef: "flare" }, lines: [] },
+    battle:    { acts: { cwarrior: "roar", cmaiden: "cry", cboar: "snort", cghost: "boo", cwizard: "cast" },
+                 lines: ["FOR THE CLAN!", "CHARGE!", "FOR MADLAD!", "FREEDOM... and beer!"] },
+    feast:     { acts: { cwarrior: "horn", cmaiden: "horn", cboar: "sniff", cghost: "laugh", cwizard: "read" },
+                 lines: ["To the feast!", "Sláinte mhath!"] }
+  };
+  (function(){ for(var wid in WORLDS) if(WORLDS.hasOwnProperty(wid)){ var g = WORLDS[wid].groups || {};
+    for(var gn in g) if(g.hasOwnProperty(gn)){ var key = GROUPS[gn] ? gn + "_" + wid : gn; GROUPS[key] = { acts: g[gn].acts || {}, lines: g[gn].lines || [] }; } } })();
+  var groupT = rnd(240, 420), newBeers = [], newT = 0, lastGroup = "";
+  function crew(){ var o = [], i, j; for(i = 0; i < worlds.length; i++) for(j = 0; j < worlds[i].buddies.length; j++) if(worlds[i].buddies[j].rep.fixed) o.push(worlds[i].buddies[j]); return o; }
+  function group(name, line){
+    var G = GROUPS[name], c = crew(), i, k = 0, sayer = null;
+    for(i = 0; i < c.length; i++){
+      var b = c[i], act = G.acts[b.name];
+      if(!act || b.g || !usable(b, act)) continue;
+      b.pend = { act: act, t: 0.1 + 0.25 * k++ };           /* a quick ripple along the bar, not all at once */
+      if(G.fx) b.w.fx(G.fx, b);
+      if(!sayer || Math.random() < 0.4) sayer = b;
+    }
+    var text = line || (G.lines.length ? pick(G.lines) : null);
+    if(sayer && text) sayer.w.say(sayer, text, true);
+    lastGroup = name;
+  }
+  /* ---------- outings (Jesse 12-14): get up, walk over to a mate, chat / clink, walk back ---------- */
+  function seqIf(c, p){ return ready(c, p + "1") ? S(p, [1, 2, 3, 4]) : null; }
+  function canRoam(b){ return b.rep.fixed && /floor$/.test(b.w.zone) && walkReady(b.name) && !b.g && !b.away; }
+  var REACT = ["toast", "toast2", "cheers", "horn", "laugh", "thumbs", "wave2", "hoho", "sip", "clink", "jingle", "whoop", "pop", "crowd", "cry", "relax", "drink"];
+  function reactTo(mate){
+    var ok = REACT.filter(function(k){ return mate.rep[k] && usable(mate, k); });
+    if(ok.length && !mate.g){ var k = pick(ok); mate.pend = null; mate.begin(k); (mate.hist || (mate.hist = [])).push(k); }   /* drops what it's doing */
+  }
+  var HELLO = ["G'day mate!", "How's it going?", "Oi oi!", "Cheers, legend!", "Another round?", "Missed ya!"];
+  function visit(b, mate){
+    var W = b.w.W, side = mate.x > b.x ? -1 : 1;
+    var spot = Math.max(b.wd * 0.4, Math.min(W - b.wd * 0.4, mate.x + side * (mate.wd * 0.42 + b.wd * 0.3)));
+    var stand = seqIf(b.name, "stand"), chat = seqIf(b.name, "chat"), tog = seqIf(b.name, "together"), clink = seqIf(b.name, "clink");
+    var st = [];
+    if(stand) st.push({ f: stand, fps: 3, t: 1.4 });
+    st.push({ f: WALK, fps: 6.5, cut: true, walkTo: "spot", t: 99 });
+    var meet = function(){ reactTo(mate); };
+    if(chat) st.push({ f: chat, fps: 1.6, t: 2.6, say: HELLO, meet: meet });
+    if(tog) st.push({ f: tog, fps: 1.8, t: 2.4, say: ["Up top!", "Yeah!"], meet: chat ? null : meet });
+    if(clink) st.push({ f: clink, fps: 1.5, t: 2.8, say: ["Cheers!", "To us!", "Bottoms up!"], meet: (chat || tog) ? null : meet });
+    if(st.length === (stand ? 2 : 1)) st.push({ f: "base", t: 2.4, say: HELLO, meet: meet });
+    st.push({ f: WALK, fps: 6.5, cut: true, walkTo: "home", t: 99 });
+    if(stand) st.push({ f: stand.slice().reverse(), fps: 3, t: 1.4 });
+    b.outing(st, spot, function(me){ me.x = (me.rep.slot || 0.5) * me.w.W; me.dir = 1; me.fc = 1; me.show("base"); });
+  }
+  /* LADDER (Jesse 12-14: like Bar's, and props are fetched from OFF-SCREEN): get up, walk off empty-handed, come back
+     carrying the ladder, put it up against the beer list, climb, celebrate, climb down, carry it back off, walk home */
+  function canLadder(b){ return canRoam(b) && ready(b.name, "carry1") && ready(b.name, "climb1") && ready(b.name, "top1"); }
+  function ladderOuting(b){
+    var W = b.w.W, stand = seqIf(b.name, "stand"), carry = S("carry", [1, 2, 3, 4]), climb = S("climb", [1, 2, 3, 4]);
+    var still = "walk1", st = [];
+    if(stand) st.push({ f: stand, fps: 3, t: 1.4 });
+    st.push({ f: WALK, fps: 6.5, cut: true, walkTo: "off", t: 99, say: ["Back in a sec!", "Hang on..."] });
+    st.push({ f: carry, fps: 6, cut: true, walkTo: "spot", t: 99, say: ["Ladder coming through!", "Make way!", "Hold my beer..."] });
+    st.push({ f: still, t: 1.0, ladder: "raise" });
+    st.push({ f: climb, fps: 3.4, cut: true, t: 4.6, climb: 1 });
+    st.push({ f: S("top", [1, 1, 2, 2, 3, 4]), fps: 1.6, t: 3.8, climb: 1, say: ["Best seat in the house!", "I can see the brewery from here!", "Who ordered the view?"] });
+    st.push({ f: climb.slice().reverse(), fps: 3.4, cut: true, t: 3.6, climb: 0 });
+    st.push({ f: still, t: 1.0, ladder: "lower" });
+    st.push({ f: carry, fps: 6, cut: true, walkTo: "off", t: 99 });
+    st.push({ f: WALK, fps: 6.5, cut: true, walkTo: "home", t: 99 });
+    if(stand) st.push({ f: stand.slice().reverse(), fps: 3, t: 1.4 });
+    var spot = pick([0.3, 0.36, 0.64, 0.7]) * W;
+    b.outing(st, spot, function(me){ me.x = (me.rep.slot || 0.5) * me.w.W; me.dir = 1; me.fc = 1; me.offTo = null; me.show("base"); });
+  }
+  function roaming(){ var c = crew(); for(var i = 0; i < c.length; i++) if(c[i].roaming) return true; return false; }
+  var roamT = rnd(45, 90);
+
+  /* ---------- SMOKO (Jesse 12-14): 10:30 AM and 5:30 PM (the TV's clock) everyone goes to the corner, worn out,
+     has a cigarette and whinges about the job, then trudges back ---------- */
+  var SMOKE_LINES = ["I fucking hate this job.", "Is it knock-off yet? Fuck me.", "Can't wait to get the fuck home.",
+    "Who the fuck drinks this much on a weekday?", "Same shit, different day.", "One more shift and I'm fucking done.",
+    "My feet are fucking killing me.", "If one more prick asks for a taster...", "Fuck this place.", "Five more minutes. Fuck it."];
+  var WORLD_SMOKE = { c: ["By the gods, this fucking job.", "Fuck this castle."], h: ["Even Satan gets a fucking smoko.", "Hot as fuck in here."],
+                      x: ["Fuck the elves, I'm going home.", "Ho ho fucking ho."], f: ["Fuck fishing, mate.", "Not one fucking bite all day."] };
+  var SMOKO_SECS = 210, smokoT = 0, smokoSay = 0, smokoKey = "";
+  function smokoDue(){
+    var d = new Date(), m = d.getHours() * 60 + d.getMinutes();
+    var slot = (m >= 630 && m < 634) ? "am" : (m >= 1050 && m < 1054) ? "pm" : "";
+    return slot ? d.toDateString() + slot : "";
+  }
+  function allBuddies(){ var o = [], i, j; for(i = 0; i < worlds.length; i++) for(j = 0; j < worlds[i].buddies.length; j++) o.push(worlds[i].buddies[j]); return o; }
+  function startSmoko(){
+    smokoT = SMOKO_SECS; smokoSay = 4;
+    var bs = allBuddies(), k = 0;
+    bs.forEach(function(b){
+      if(b.away || b.g) return;
+      var smoke = ready(b.name, "smoke1") ? S("smoke", [1, 2, 3, 4, 3, 2]) : ["base"];
+      var walker = /floor$/.test(b.w.zone) && walkReady(b.name) && !(b.name === "chef" && b.atGrill) && !(b.rep.fixed && !b.rep.slot);
+      if(walker){
+        var W = b.w.W, spot = Math.max(b.wd * 0.6, W * 0.07) + W * 0.08 * (k++);
+        var stand = b.rep.fixed ? seqIf(b.name, "stand") : null, st = [];
+        if(stand) st.push({ f: stand, fps: 3, t: 1.4 });
+        st.push({ f: WALK, fps: 5, cut: true, walkTo: "spot", t: 99 });
+        st.push({ f: smoke, fps: 0.9, t: SMOKO_SECS - 30 });
+        st.push({ f: WALK, fps: 4.5, cut: true, walkTo: b.rep.fixed ? "home" : "spot", t: 99 });
+        if(stand) st.push({ f: stand.slice().reverse(), fps: 3, t: 1.4 });
+        b.outing(st, spot, function(me){
+          if(me.rep.fixed){ me.x = (me.rep.slot || 0.5) * me.w.W; me.dir = 1; me.fc = 1; me.show("base"); }
+        });
+        if(!b.rep.fixed){ b.g.steps[b.g.steps.length - 1].walkTo = "off"; b.g.enters = true; }   /* the Bar crew wander off back to work */
+      } else if(smoke.length > 1){
+        b.rep._smoko = b.rep._smoko || { w: 0, fps: 0.9, seq: smoke, dur: [SMOKO_SECS - 20, SMOKO_SECS - 20] };
+        b.g = null; b.begin("_smoko");
+      }
+    });
+  }
+  function tickSmoko(dt){
+    var due = smokoDue();
+    if(due && due !== smokoKey){ smokoKey = due; startSmoko(); }
+    if(smokoT <= 0) return false;
+    smokoT -= dt; smokoSay -= dt;
+    /* nobody whinges until the whole crew has shuffled into the huddle, and only smokers talk */
+    var bsAll = allBuddies(), walking = bsAll.some(function(b){ return b.g && b.g.dyn && b.g.steps[b.si] && b.g.steps[b.si].walkTo === "spot"; });
+    if(walking) smokoSay = Math.max(smokoSay, 1.5);
+    if(smokoSay <= 0 && smokoT > 25){
+      smokoSay = rnd(5, 9);
+      var bs = bsAll.filter(function(b){ return !b.away && ((b.g && b.g.dyn && b.g.steps[b.si] && !b.g.steps[b.si].walkTo) || b.act === "_smoko"); });
+      if(bs.length){ var b = pick(bs), z = b.w.zone.charAt(0), extra = WORLD_SMOKE[z] || [];
+        b.w.say(b, pick(Math.random() < 0.3 && extra.length ? extra : SMOKE_LINES), true); }
+    }
+    return true;
+  }
+  function smokoNow(){ return smokoT > 0; }
+
+  function scene(dt){
+    if(tickSmoko(dt)) return;                           /* nothing else happens during smoko */
+    if(!crew().length) return;
+    roamT -= dt;
+    if(roamT <= 0){
+      roamT = rnd(60, 150);
+      if(!roaming()){
+        var c = crew(), who = c.filter(canRoam);
+        if(who.length){
+          var climbers = who.filter(canLadder);
+          if(climbers.length && Math.random() < 0.3){ ladderOuting(pick(climbers)); return; }
+          var b = pick(who), mates = c.filter(function(m){ return m !== b && !m.g && !m.roaming && /floor$/.test(m.w.zone); });
+          if(!mates.length) mates = c.filter(function(m){ return m !== b && !m.g; });
+          if(mates.length) visit(b, pick(mates));
+        }
+      }
+    }
+    if(newBeers.length){ newT -= dt; if(newT <= 0){ var nb = newBeers.shift(); group("toast", "New on tap: " + nb + "!"); newT = 25; } return; }
+    groupT -= dt;
+    if(groupT <= 0){
+      groupT = rnd(600, 900);
+      var c = crew(), ok = [], g, i, n;
+      for(g in GROUPS) if(GROUPS.hasOwnProperty(g)){ n = 0; for(i = 0; i < c.length; i++) if(GROUPS[g].acts[c[i].name]) n++; if(n >= Math.min(3, c.length) || (g === "flare" && n)) ok.push(g); }
+      if(ok.indexOf("toast") !== -1) ok.push("toast");     /* the toast is the classic, a bit more often */
+      if(ok.length) group(pick(ok));
+    }
+  }
+  var reqFrame = window.requestAnimationFrame || window.webkitRequestAnimationFrame || function(f){ return setTimeout(function(){ f(Date.now()); }, 16); };
+  var cancelFrame = window.cancelAnimationFrame || window.webkitCancelAnimationFrame || clearTimeout;
+  /* fetch only the characters this board actually shows (a Fire TV has little memory to spare) */
+  var preloaded = {};
+  /* queue this zone's pictures: every character's resting pose first, then walks, then the rest of
+     each character's moves taken in turns, so everyone gets new moves early */
+  function preload(zone){
+    if(preloaded[zone]) return; preloaded[zone] = true;
+    var cs = [], c, f, lists = {}, more = true, i;
+    for(c in CAST) if(CAST.hasOwnProperty(c) && ACTS[c] && ACTS[c].zone === zone) cs.push(c);
+    for(i = cs.length - 1; i >= 0; i--){ want(cs[i], "base", true); if(cs[i] === "chef") want("chef", "nogrill", true); }
+    for(i = 0; i < cs.length; i++) for(var w = 1; w <= 4; w++) want(cs[i], "walk" + w);
+    /* whole moves at a time, characters taking turns, so everyone has something to do within seconds */
+    for(i = 0; i < cs.length; i++){
+      var r = ACTS[cs[i]], acts = [], k;
+      for(k in r) if(r.hasOwnProperty(k) && r[k] && (r[k].seq || r[k].shuffle)) acts.push(r[k].seq || r[k].shuffle);
+      acts.sort(function(){ return Math.random() - 0.5; });
+      var rest = []; for(f in CAST[cs[i]].frames) if(CAST[cs[i]].frames.hasOwnProperty(f)) rest.push([f]);
+      lists[cs[i]] = acts.concat(rest);
+    }
+    while(more){ more = false; for(i = 0; i < cs.length; i++){ var l = lists[cs[i]]; if(l.length){ var grp = l.shift(); for(var q = 0; q < grp.length; q++) want(cs[i], grp[q]); more = true; } } }
+  }
+  function frame(){
+    raf = reqFrame(frame);
+    /* the page clock, not the frame timestamp: identical on a TV, and it keeps test recordings honest */
+    var now = window.performance && performance.now ? performance.now() : Date.now();
+    if(!last) last = now;
+    var raw = (now - last) / 1000;
+    /* a TV that can't hold ~50fps for a few seconds drops to an even 30: steady beats jittery */
+    slowAvg = slowAvg * 0.97 + raw * 0.03;
+    if(!half && slowAvg > 0.021) half = true;
+    else if(half && slowAvg < 0.0125) half = false;
+    if(half && raw < 0.03) return;                       /* wait for the next 30fps slot */
+    var dt = Math.min(0.06, raw); last = now;
+    if(document.hidden || dt <= 0) return;
+    for(var i = 0; i < worlds.length; i++) worlds[i].tick(dt);
+    scene(dt);
+  }
+  var slowAvg = 0.016, half = false;
+  function onResize(){ for(var i = 0; i < worlds.length; i++) worlds[i].measure(); }
+  function find(stage){ for(var i = 0; i < worlds.length; i++) if(worlds[i].stage === stage) return worlds[i]; return null; }
+
+  window.BeerBuddies = {
+    start: function(stage, colors, opts){
+      if(!stage || find(stage)) return;
+      preload((opts && opts.zone) || "floor");
+      var W = new World(stage, opts); worlds.push(W); W.cast();
+      if(!raf){ last = 0; raf = reqFrame(frame); window.addEventListener("resize", onResize); }
+    },
+    stop: function(){
+      if(raf) cancelFrame(raf); raf = null; window.removeEventListener("resize", onResize);
+      for(var i = 0; i < worlds.length; i++){ var s = worlds[i].stage; while(s.firstChild) s.removeChild(s.firstChild); }
+      worlds = [];
+    },
+    running: function(){ return worlds.length > 0; },
+    /* for testing: what everyone is doing right now */
+    peek: function(){ var o = [], i, j, b; for(i = 0; i < worlds.length; i++) for(j = 0; j < worlds[i].buddies.length; j++){ b = worlds[i].buddies[j]; o.push([b.name, b.away ? "-" : (b.act || "?"), b.frame, Math.round(b.x), b.g || (b.a && b.a.travel) ? (b.fc != null ? (b.fc < 0 ? -1 : 1) : b.dir) : 0, +(b.fc || 0).toFixed(2), b.dir, Math.round(b.to || 0), +(b.spd || 0).toFixed(1), !!b.leaving, !!b.returning]); } return o; },
+    /* for testing: drive time by hand (recording) and force an act */
+    manual: function(on){ if(on && raf){ cancelFrame(raf); raf = null; } },
+    step: function(dt){ for(var i = 0; i < worlds.length; i++) worlds[i].tick(dt); scene(dt); },
+    /* the board passes in what's on tap: used in speech bubbles, and a new beer gets a cheer */
+    beers: function(names){
+      var clean = [], i, n;
+      for(i = 0; i < (names || []).length; i++){ n = String(names[i] || "").trim(); if(n && n.length <= 22) clean.push(n); }
+      BEERS = clean;
+      var prev = null; try { prev = JSON.parse(localStorage.getItem("bb.beers") || "null"); } catch(e){}
+      try { localStorage.setItem("bb.beers", JSON.stringify(clean)); } catch(e){}
+      if(prev && prev.length) for(i = 0; i < clean.length; i++) if(prev.indexOf(clean[i]) === -1 && newBeers.indexOf(clean[i]) === -1) newBeers.push(clean[i]);
+      if(newBeers.length && newT <= 0) newT = 4;
+    },
+    group: function(name){ group(name); },
+    smoko: function(){ startSmoko(); },
+    ladder: function(name){ var b = anyone(name); if(b && canLadder(b)){ ladderOuting(b); return true; } return false; },
+    visit: function(name, mate){ var b = anyone(name), m = anyone(mate); if(b && m && canRoam(b)) visit(b, m); return !!(b && m && canRoam(b)); },
+    say: function(name, text){ var b = anyone(name); if(b) b.w.say(b, text, true); },
+    lastGroup: function(){ return lastGroup; },
+    force: function(name, act){ for(var i = 0; i < worlds.length; i++){ var b = worlds[i].get(name); if(b){ if(GAGS[act]){ if(b.away) b.enter(act); else b.gag(act); } else { if(b.away) b.enter(); b.begin(act); } } } }
+  };
+})();

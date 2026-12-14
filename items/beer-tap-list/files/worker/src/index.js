@@ -272,14 +272,18 @@ async function fireLaugh(env, body) {
   if (body.img === true) sig.img = 1;      // show the staged picture
   // A screen effect by name, e.g. {"fx":"jumble","secs":2}. Short ones allowed.
   if (typeof body.fx === "string" && /^[a-z]{1,20}$/.test(body.fx)) sig.fx = body.fx;
+  // A fake phone notification on the telly: {"fx":"notify","from":"Mum","msg":"..."} (blank = a random one)
+  if (sig.fx === "notify" && (typeof body.from === "string" || typeof body.msg === "string"))
+    sig.note = { from: String(body.from || "").trim().slice(0, 30), msg: String(body.msg || "").trim().slice(0, 140) };
   if (sig.text || sig.img) {
     const secs = Number(body.secs);
     sig.secs = Number.isFinite(secs) ? Math.max(5, Math.min(120, Math.round(secs))) : 30;
   } else if (sig.fx) {
     const secs = Number(body.secs);
-    sig.secs = Number.isFinite(secs) ? Math.max(1, Math.min(30, secs)) : 2;
+    sig.secs = Number.isFinite(secs) ? Math.max(1, Math.min(30, secs)) : (sig.fx === "notify" ? 8 : 2);
   }
   await env.SIGNAL.put("laugh", JSON.stringify(sig));
+  try { await caches.default.delete(new Request("https://ontap-cache.local/laugh")); } catch (e) {}
   return sig;
 }
 
@@ -297,6 +301,33 @@ async function autoLaugh(env, now) {
   return { fired: true, hour, n: sig.n };
 }
 
+// ---- phone alerts (Web Push, VAPID, empty body: the app's service worker fetches /push/latest) ----
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+let vapidKey = null;
+async function vapidJWT(env, aud) {
+  if (!vapidKey) vapidKey = await crypto.subtle.importKey("jwk", JSON.parse(env.VAPID_PRIVATE_JWK), { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const enc = new TextEncoder(), e = (o) => b64u(enc.encode(JSON.stringify(o)));
+  const unsigned = e({ typ: "JWT", alg: "ES256" }) + "." + e({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "mailto:alerts@madlad-taps.workers.dev" });
+  return unsigned + "." + b64u(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, vapidKey, enc.encode(unsigned)));
+}
+const okEndpoint = (e) => typeof e === "string" && e.length < 1000 &&
+  /^https:\/\/[a-z0-9.-]+\.(googleapis\.com|push\.apple\.com|mozilla\.com|windows\.com|notify\.windows\.com)\//i.test(e);
+async function readSubs(env) { try { return JSON.parse((await env.SIGNAL.get("pushsubs")) || "[]"); } catch (e) { return []; } }
+async function pushAll(env, title, body) {
+  await env.SIGNAL.put("pushmsg", JSON.stringify({ title, body, t: Date.now() }));
+  const subs = await readSubs(env); let sent = 0; const keep = [];
+  await Promise.all(subs.map(async (ep) => {
+    try {
+      const u = new URL(ep);
+      const r = await fetch(ep, { method: "POST", headers: { Authorization: `vapid t=${await vapidJWT(env, u.origin)}, k=${env.VAPID_PUBLIC}`, TTL: "21600", Urgency: "normal", "Content-Length": "0" } });
+      if (r.status !== 404 && r.status !== 410) keep.push(ep);
+      if (r.status >= 200 && r.status < 300) sent++;
+    } catch (e) { keep.push(ep); }
+  }));
+  if (keep.length !== subs.length) await env.SIGNAL.put("pushsubs", JSON.stringify(keep));
+  return { sent, devices: subs.length };
+}
+
 export default {
   async fetch(request, env) {
     const cors = corsHeaders(env, request);
@@ -308,12 +339,25 @@ export default {
     const route = url.pathname.replace(/\/+$/, "");
 
     // The TV polls this a few times a minute; it only ever reads a timestamp.
+    // Every TV polls every 10s, and each KV read counts against the free 100k/day (12-13: it ran out).
+    // So the signal is shared through the edge cache for 8s: a room of TVs costs one read, not one each.
     if (route === "/laugh" && request.method === "GET") {
-      const sig = readLaugh((await env.SIGNAL.get("laugh")) || "0:0");
-      return json(sig, 200, {
-        ...cors,
-        "Cache-Control": "no-store",
-      });
+      const cache = caches.default, key = new Request("https://ontap-cache.local/laugh");
+      let sig = null;
+      try { const hit = await cache.match(key); if (hit) sig = await hit.json(); } catch (e) {}
+      if (!sig) {
+        try { sig = readLaugh((await env.SIGNAL.get("laugh")) || "0:0"); }
+        catch (e) { sig = { t: 0, n: 0, quiet: 1 }; }           // out of reads: a calm "nothing new", not an error
+        try { await cache.put(key, new Response(JSON.stringify(sig), { headers: { "Content-Type": "application/json", "Cache-Control": "max-age=8" } })); } catch (e) {}
+      }
+      return json(sig, 200, { ...cors, "Cache-Control": "no-store" });
+    }
+
+    // Phone alerts: the public key, and the message a push is about (the app shows it).
+    if (route === "/push/key" && request.method === "GET") return json({ key: env.VAPID_PUBLIC || "" }, 200, cors);
+    if (route === "/push/latest" && request.method === "GET") {
+      let m = {}; try { m = JSON.parse((await env.SIGNAL.get("pushmsg")) || "{}"); } catch (e) {}
+      return json(m, 200, { ...cors, "Cache-Control": "no-store" });
     }
 
     // The hourly schedule, plus when it last fired, for the phone remote.
@@ -376,6 +420,21 @@ export default {
 
     if (route === "/check") return json({ ok: true }, 200, cors);
 
+    // A phone turned alerts on in the app: remember where to reach it.
+    if (route === "/push/sub") {
+      const ep = body.sub && body.sub.endpoint;
+      if (!okEndpoint(ep)) return json({ ok: false, error: "Bad subscription" }, 400, cors);
+      const subs = await readSubs(env);
+      if (subs.indexOf(ep) === -1) { subs.push(ep); while (subs.length > 25) subs.shift(); await env.SIGNAL.put("pushsubs", JSON.stringify(subs)); }
+      return json({ ok: true, devices: subs.length }, 200, cors);
+    }
+    // Send an alert to every phone that turned them on. Owner-only: needs the PUSH_ADMIN secret.
+    if (route === "/push/send") {
+      if (!env.PUSH_ADMIN || !safeEqual(body.admin, env.PUSH_ADMIN)) { await sleep(800); return json({ ok: false, error: "Not allowed" }, 403, cors); }
+      const title = String(body.title || "Tap List").slice(0, 60), msg = String(body.msg || "").slice(0, 200);
+      return json({ ok: true, ...(await pushAll(env, title, msg)) }, 200, cors);
+    }
+
     // POST form: one reading, or a batch. Its own token, so a sensor on the shed
     // wall can never publish a beer list even if someone pulls the device apart.
     if (route === "/level") {
@@ -437,6 +496,16 @@ export default {
       for (const f of files) {
         const r = await putFile(env, f.path, f.content, body.message);
         if (!r.ok) return json({ ok: false, error: r.error }, 502, cors);
+      }
+      // The useful alert the app offers: the list is live (at most one per 30 min, only if a phone opted in)
+      if (env.VAPID_PUBLIC && files.some((f) => f.path === "taps.json")) {
+        try {
+          const last = Number(await env.SIGNAL.get("pushpub")) || 0;
+          if (Date.now() - last > 30 * 60 * 1000 && (await readSubs(env)).length) {
+            await env.SIGNAL.put("pushpub", String(Date.now()));
+            await pushAll(env, "Beer list is live \u{1F37A}", "Your changes are showing on the TVs now.");
+          }
+        } catch (e) {}
       }
       return json({ ok: true }, 200, cors);
     }

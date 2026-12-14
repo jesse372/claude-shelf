@@ -36,6 +36,18 @@ _qc_notify() {
       if [ -f "$G/state/alert-$l" ] || [ $((now - t)) -lt 86400 ]; then oldl="$oldl $l"; else newl="$newl $l"; fresh=1; fi
     done
     [ $fresh = 1 ] || return 0                                  # every red job already reported
+    # Jesse 2026-12-13: only jobs that cost him money or couples page him NOW. Jobs marked "page": "daily" in
+    # registry.json (games, stats, tidy-ups, hobby apps) go in the ONE 18:40 summary instead. Told/alert markers as usual.
+    local dl urg=""
+    dl=" $(/usr/bin/python3 -c 'import json,sys;d=json.load(open(sys.argv[1]));print(" ".join(j["label"] for j in (d if isinstance(d,list) else d["jobs"]) if j.get("page")=="daily"))' "$G/registry.json" 2>/dev/null) "
+    for l in $newl; do case "$dl" in *" $l "*) ;; *) urg="$urg $l";; esac; done
+    if [ -z "$urg" ]; then
+      body="$(printf '%s\n' "$body" | awk -v keep=" $newl " '{ if ($0 ~ /^- [A-Za-z0-9._-]+ /) { split($0, a, " "); if (index(keep, " " a[2] " ")) print } }')"
+      /usr/bin/python3 "$HOME/JesseOS/workspace/notify/notify.py" send --subject "Mac mini: $(echo $newl | wc -w | tr -d ' ') small job(s) not running" \
+        --level daily --source guardian --body "$body" >/dev/null 2>&1 || return 1
+      for l in $newl; do echo "$now" > "$G/state/alert-$l"; echo "$now" > "$G/state/told-$l"; done
+      return 0
+    fi
     body="$(printf '%s\n' "$body" | awk -v keep=" $newl " '{ if ($0 ~ /^- [A-Za-z0-9._-]+ /) { split($0, a, " "); if (index(keep, " " a[2] " ")) print } else print }')"
     [ -n "$oldl" ] && body="$body"$'\n\n'"Already reported, still not fixed (no need to act twice):$oldl"
     subj="guardian QC — $(echo $newl | wc -w | tr -d ' ') new problem(s) need you"

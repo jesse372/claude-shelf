@@ -13,6 +13,8 @@ s = open("index.html").read()
 # a page whose build never matches build.txt reloads itself forever.
 assert re.search(r'var BUILD = "[^"]*";', s), "BUILD constant not found in index.html"
 s2 = re.sub(r'var BUILD = "[^"]*";', 'var BUILD = "%s";' % b, s, count=1)
+# the characters and their frame list ride on the same stamp, so a TV never keeps a stale copy
+s2 = re.sub(r'(characters\.js|buddies/chars/cast\.js|buddies/worlds\.js)\?v=[^"]*"', lambda m: m.group(1) + "?v=" + b + '"', s2)
 open("index.html","w").write(s2)
 open("build.txt","w").write(b + "\n")
 PY

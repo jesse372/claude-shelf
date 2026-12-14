@@ -525,6 +525,73 @@
   #photogag .pcap{font-family:"Dancing Script",cursive;font-weight:700;color:#fff;
     font-size:9vh;line-height:1.1;margin-top:2vh;white-space:nowrap}
   #writegag path.go{transition:stroke-dashoffset .9s ease-out;stroke-dashoffset:0;opacity:1}
+
+  /* ================= the telly gags dressed for the chosen TV style (Jesse 12-13) =================
+     Classic keeps the originals; Bar = warm wood and kraft paper, Dark = chalkboard, black and amber,
+     Celts Dolby = parchment, grey stone frame, purple sky and Celtic lettering. */
+  /* Bar */
+  body.style-new #scribgag,body.style-new #writegag{background:#e3cfa6 url(buddies/wood.jpg) center/cover;background-blend-mode:soft-light}
+  body.style-new #writegag .wword{color:#3b1f0e}
+  body.style-new #writegag path{stroke:#3b1f0e}
+  body.style-new #photogag{background:radial-gradient(ellipse at center,#6b3a14 0%,#2a1607 70%,#0d0702 100%)}
+  body.style-new #photogag .pframe{background:#5a3417;padding:2.2vh;border:.6vh solid #2b170a;box-shadow:inset 0 0 2vh rgba(0,0,0,.6),0 2vh 6vh rgba(0,0,0,.75)}
+  body.style-new #photogag .pcap{color:#ffd58a}
+  body.style-new #stillgag{background:rgba(26,13,4,.85)}
+  body.style-new #stillgag .sbtn{background:#ffb547;color:#2a1607}
+  /* Dark: chalkboard and amber */
+  body.style-new.theme-dark #scribgag,body.style-new.theme-dark #writegag{background:#1f2522 radial-gradient(ellipse at 40% 40%,rgba(255,255,255,.06),rgba(0,0,0,.35) 80%)}
+  body.style-new.theme-dark #writegag .wword{color:#f4f1e8;text-shadow:0 0 .04em rgba(255,255,255,.6)}
+  body.style-new.theme-dark #writegag path{stroke:#f4f1e8}
+  body.style-new.theme-dark #photogag{background:radial-gradient(ellipse at center,#3a2208 0%,#120a03 70%,#000 100%)}
+  body.style-new.theme-dark #photogag .pframe{background:#141210;padding:1.6vh;border:.35vh solid #8a6a3a;box-shadow:0 0 3vh rgba(255,140,40,.45),0 2vh 6vh rgba(0,0,0,.8)}
+  body.style-new.theme-dark #photogag .pcap{color:#ffb547;text-shadow:0 0 2vh rgba(255,140,40,.6)}
+  body.style-new.theme-dark #stillgag{background:rgba(0,0,0,.86)}
+  body.style-new.theme-dark #stillgag .sbtn{background:#e8892b;color:#140a02}
+  body.style-new.theme-dark #histgag{background:#202124;color:#e8eaed}
+  body.style-new.theme-dark #histgag .hbar{background:#35363a}
+  body.style-new.theme-dark #histgag .htab{background:#202124;color:#e8eaed}
+  body.style-new.theme-dark #histgag .hurl{border-bottom-color:#3c4043;color:#9aa0a6}
+  body.style-new.theme-dark #histgag .hbox{background:#35363a;color:#e8eaed}
+  body.style-new.theme-dark #histgag .hday,body.style-new.theme-dark #histgag .htime,body.style-new.theme-dark #histgag .hsite{color:#9aa0a6}
+  body.style-new.theme-dark #histgag .hrow{border-bottom-color:#303134}
+  body.style-new.theme-dark #histgag .hfav{background:#5f6368}
+  /* Celts Dolby: parchment, stone and purple */
+  body.style-new.theme-dolby #scribgag,body.style-new.theme-dolby #writegag{background:#efe2bf radial-gradient(ellipse at center,rgba(255,250,230,.6),rgba(150,110,60,.35) 85%);
+    box-shadow:inset 0 0 0 1.4vh #d8d2df,inset 0 0 0 1.9vh #2a1b33}
+  body.style-new.theme-dolby #writegag .wword{font-family:"Uncial Antiqua","Dancing Script",serif;font-weight:400;color:#1d1226;
+    text-shadow:.03em .03em 0 #7ad14a}
+  body.style-new.theme-dolby #writegag path{stroke:#3d8c1f}
+  body.style-new.theme-dolby #photogag{background:radial-gradient(ellipse at center,#6a3fa8 0%,#2b1650 70%,#120822 100%)}
+  body.style-new.theme-dolby #photogag .pframe{background:#d8d2df;padding:2vh;border:.5vh solid #1d1226;border-radius:1.2vh;
+    box-shadow:inset 0 0 0 .5vh #1d1226,0 0 0 .5vh #9b93a6,0 2vh 6vh rgba(0,0,0,.7)}
+  body.style-new.theme-dolby #photogag .pcap{font-family:"Uncial Antiqua","Dancing Script",serif;font-weight:400;color:#fffaf0;
+    text-shadow:0 0 1.2vh #7ad14a,.06em .06em 0 #1d1226}
+  body.style-new.theme-dolby #stillgag{background:rgba(32,14,52,.88);font-family:"Uncial Antiqua",Georgia,serif}
+  body.style-new.theme-dolby #stillgag .stitle{color:#fffaf0;text-shadow:0 0 1.5vh #7ad14a}
+  body.style-new.theme-dolby #stillgag .sbtn{background:#d8d2df;color:#1d1226;border:.3vh solid #1d1226;border-radius:1vh}
+  body.style-new.theme-dolby #histgag{background:#efe2bf;color:#2a1b10;font-family:Georgia,serif;border:.6vh solid #d8d2df;box-shadow:0 0 0 .5vh #1d1226,0 3vh 9vh rgba(0,0,0,.8)}
+  body.style-new.theme-dolby #histgag .hbar{background:#d8d2df}
+  body.style-new.theme-dolby #histgag .htab{background:#efe2bf}
+  body.style-new.theme-dolby #histgag .hbox{background:#e2d2a8;color:#2a1b10}
+  body.style-new.theme-dolby #histgag h3{font-family:"Uncial Antiqua",Georgia,serif}
+  body.style-new.theme-dolby #histgag .hrow{border-bottom-color:#d9c79b}
+  /* the doodle shower rains the style's own characters */
+  .drop img{display:block;width:100%;height:auto}
+  /* A phone notification banner sliding down on the telly (Jesse 12-13) */
+  #notifgag{position:fixed;left:50%;top:0;z-index:9780;width:38vw;min-width:520px;margin-left:-19vw;display:none;
+    -webkit-transform:translateY(-140%);transform:translateY(-140%);-webkit-transition:-webkit-transform .55s cubic-bezier(.2,1.3,.4,1);transition:transform .55s cubic-bezier(.2,1.3,.4,1);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  #notifgag.on{display:block}
+  #notifgag.in{-webkit-transform:translateY(2.2vh);transform:translateY(2.2vh)}
+  #notifgag .nb{display:flex;gap:1.6vh;align-items:flex-start;background:rgba(246,246,248,.94);color:#111;border-radius:2.6vh;padding:1.8vh 2vh;
+    box-shadow:0 1.2vh 4vh rgba(0,0,0,.45)}
+  #notifgag .ni{flex:0 0 auto;width:5.4vh;height:5.4vh;border-radius:1.3vh;display:flex;align-items:center;justify-content:center;font-size:3.4vh;line-height:1}
+  #notifgag .nm{flex:1;min-width:0}
+  #notifgag .nh{display:flex;justify-content:space-between;font-size:1.7vh;color:#6b6b70;letter-spacing:.02em;margin-bottom:.4vh}
+  #notifgag .nt{font-weight:700;font-size:2.3vh;line-height:1.2}
+  #notifgag .nx{font-size:2.2vh;line-height:1.3;margin-top:.2vh}
+  body.style-new.theme-dark #notifgag .nb{background:rgba(38,38,42,.94);color:#f5f5f7}
+  body.style-new.theme-dark #notifgag .nh{color:#9a9aa0}
   /* The rotation picture, edge to edge. */
   #fullgag{position:fixed;left:0;top:0;right:0;bottom:0;z-index:9770;display:none;background:#000}
   #fullgag.on{display:block}
@@ -550,11 +617,389 @@
     transition:opacity .6s ease;
   }
   #fshint.gone{opacity:0;pointer-events:none}
+
+
+  /* ================= TV style: NEW (Jesse 12-10) =================
+     An animated bar scene: painted backdrop, string lights that dim and flicker, a
+     steel tap tower with the logo pulsing, glowing wooden beer cards, and the Beer
+     Buddies (characters.js) on the top beam and along the bar. Classic never shows any
+     of it: every new element is display:none unless body.style-new.
+     Fire TV safe: no inset:, clamp(), aspect-ratio, masks; animations are opacity and
+     transform only, so they stay on the compositor and run smoothly. */
+  #nbscene,#nbtitle,#nbsub,#buddies{display:none}
+  @font-face{font-family:'Permanent Marker';font-style:normal;font-weight:400;font-display:swap;
+    src:url(fonts/PermanentMarker-400.woff2) format('woff2')}
+  body.style-new{--cream:#fff7e8;--gold:#ffc63a;--muted:#e9cf98}
+  body.style-new .screen{position:relative;padding:0;overflow:hidden;background:#140b05}
+  body.style-new #nbscene{display:block;position:absolute;left:0;top:0;right:0;bottom:0;z-index:0;pointer-events:none}
+  body.style-new header,body.style-new #happybar,body.style-new main,body.style-new #buddies{position:relative;z-index:2}
+  .nb-bg{position:absolute;left:0;top:0;width:100%;height:100%;background-size:cover;background-position:center}
+  .nb-vignette{position:absolute;left:0;top:0;width:100%;height:100%;
+    background:radial-gradient(120% 90% at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 100%)}
+
+  /* string lights */
+  .nb-lights{position:absolute;left:0;top:0;width:100%;height:calc(20 * var(--u));z-index:2}
+  .nb-lights svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+  .nb-bulb{position:absolute;width:calc(4.6 * var(--u));height:calc(9.2 * var(--u));margin-left:calc(-2.3 * var(--u))}
+  .nb-bulb img{position:absolute;left:0;top:0;width:100%;height:100%}
+  .nb-bulb .halo{position:absolute;left:50%;top:62%;width:calc(16 * var(--u));height:calc(16 * var(--u));
+    margin:calc(-8 * var(--u)) 0 0 calc(-8 * var(--u));border-radius:50%;
+    background:radial-gradient(circle, rgba(255,196,92,.55) 0%, rgba(255,160,50,.18) 35%, rgba(255,140,40,0) 70%)}
+  .nb-bulb .lit{position:absolute;left:0;top:0;width:100%;height:100%}
+  .nb-bulb.f1 .halo,.nb-bulb.f1 .lit{-webkit-animation:nbBreath 5.2s ease-in-out infinite;animation:nbBreath 5.2s ease-in-out infinite}
+  .nb-bulb.f2 .halo,.nb-bulb.f2 .lit{-webkit-animation:nbFlicker 7.3s linear infinite;animation:nbFlicker 7.3s linear infinite}
+  .nb-bulb.f3 .halo,.nb-bulb.f3 .lit{-webkit-animation:nbBreath 6.6s ease-in-out infinite;animation:nbBreath 6.6s ease-in-out infinite}
+  .nb-bulb.f4 .halo,.nb-bulb.f4 .lit{-webkit-animation:nbFlicker2 9.1s linear infinite;animation:nbFlicker2 9.1s linear infinite}
+  @-webkit-keyframes nbBreath{0%,100%{opacity:1}50%{opacity:.62}}
+  @keyframes nbBreath{0%,100%{opacity:1}50%{opacity:.62}}
+  @-webkit-keyframes nbFlicker{0%,61%,64%,66%,100%{opacity:1}62%{opacity:.25}63%{opacity:.85}65%{opacity:.35}80%{opacity:.8}}
+  @keyframes nbFlicker{0%,61%,64%,66%,100%{opacity:1}62%{opacity:.25}63%{opacity:.85}65%{opacity:.35}80%{opacity:.8}}
+  @-webkit-keyframes nbFlicker2{0%,30%,100%{opacity:.95}33%{opacity:.4}34%{opacity:.9}36%{opacity:.5}38%{opacity:1}70%{opacity:.7}}
+  @keyframes nbFlicker2{0%,30%,100%{opacity:.95}33%{opacity:.4}34%{opacity:.9}36%{opacity:.5}38%{opacity:1}70%{opacity:.7}}
+
+  /* hop vines that sway */
+  .nb-hop{position:absolute;-webkit-transform-origin:50% 0;transform-origin:50% 0}
+  .nb-hop img{display:block;width:100%;height:auto}
+  .nb-hop.l{left:calc(-1 * var(--uw));top:calc(-1 * var(--u));width:calc(15 * var(--uw));
+    -webkit-animation:nbSway 7s ease-in-out infinite;animation:nbSway 7s ease-in-out infinite}
+  .nb-hop.r{right:calc(-1 * var(--uw));top:calc(-1 * var(--u));width:calc(15 * var(--uw));
+    -webkit-animation:nbSway 8.5s ease-in-out -2s infinite;animation:nbSway 8.5s ease-in-out -2s infinite}
+  .nb-hop.r img{-webkit-transform:scaleX(-1);transform:scaleX(-1)}
+  @-webkit-keyframes nbSway{0%,100%{-webkit-transform:rotate(-2.5deg)}50%{-webkit-transform:rotate(2.5deg)}}
+  @keyframes nbSway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+
+  /* the tap tower and its logo */
+  .nb-tower{position:absolute;left:50%;top:calc(25 * var(--u));width:calc(15 * var(--uw));height:calc(64 * var(--u));
+    margin-left:calc(-7.5 * var(--uw))}
+  .nb-tower > img{position:absolute;left:0;top:0;width:100%;height:100%}
+  .nb-logo{position:absolute;left:50%;top:40%;width:calc(7.4 * var(--uw));height:calc(7.4 * var(--uw));
+    margin:calc(-3.7 * var(--uw)) 0 0 calc(-3.7 * var(--uw));border-radius:50%;overflow:hidden;
+    background:radial-gradient(circle at 50% 40%,#3a2414,#120904 75%);
+    box-shadow:0 0 0 calc(.35 * var(--uw)) #c9962e,0 0 0 calc(.6 * var(--uw)) #4a2e12,0 calc(.6 * var(--u)) calc(2 * var(--u)) rgba(0,0,0,.6)}
+  .nb-logo img{padding:8%}
+  /* glowing badge: a constant warm glow; on a surge the ring, the inside and the face all flare up */
+  .nb-logo{-webkit-transition:box-shadow .9s ease-in;transition:box-shadow .9s ease-in;
+    box-shadow:0 0 0 calc(.35 * var(--uw)) #d9a73a,0 0 0 calc(.6 * var(--uw)) #4a2e12,0 0 calc(2.2 * var(--u)) calc(.3 * var(--u)) rgba(255,180,70,.45)}
+  .nb-tower.surge .nb-logo{-webkit-transition:box-shadow .35s ease-out;transition:box-shadow .35s ease-out;
+    box-shadow:0 0 0 calc(.35 * var(--uw)) #ffe08a,0 0 0 calc(.6 * var(--uw)) #8a5a20,0 0 calc(6 * var(--u)) calc(1.4 * var(--u)) rgba(255,205,100,.95)}
+  .nb-logo .inner{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%;opacity:0;
+    background:radial-gradient(circle at 50% 45%, rgba(255,200,110,.75) 0%, rgba(200,120,40,.35) 55%, rgba(120,60,20,0) 80%);
+    -webkit-transition:opacity .9s ease-in;transition:opacity .9s ease-in}
+  .nb-tower.surge .nb-logo .inner{opacity:1;-webkit-transition:opacity .35s ease-out;transition:opacity .35s ease-out}
+  .nb-logo img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain}
+  /* steady glow that breathes very slightly; a surge layer the script turns all the way up at random */
+  .nb-logo .glow{opacity:.5;-webkit-animation:nbGlow 9s ease-in-out infinite;animation:nbGlow 9s ease-in-out infinite}
+  .nb-logo .surge{opacity:0;-webkit-transition:opacity .9s ease-in;transition:opacity .9s ease-in}
+  .nb-tower.surge .nb-logo .surge{opacity:1;-webkit-transition:opacity .35s ease-out;transition:opacity .35s ease-out}
+  .nb-logo-surgehalo{position:absolute;left:50%;top:40%;width:calc(26 * var(--uw));height:calc(26 * var(--uw));
+    margin:calc(-13 * var(--uw)) 0 0 calc(-13 * var(--uw));border-radius:50%;opacity:0;
+    background:radial-gradient(circle, rgba(255,214,120,.95) 0%, rgba(255,170,60,.45) 25%, rgba(255,150,40,.12) 48%, rgba(255,150,40,0) 66%);
+    -webkit-transition:opacity .9s ease-in;transition:opacity .9s ease-in}
+  .nb-tower.surge .nb-logo-surgehalo{opacity:1;-webkit-transition:opacity .35s ease-out;transition:opacity .35s ease-out}
+  .nb-logo .sheen{position:absolute;left:-60%;top:-20%;width:45%;height:140%;
+    background:linear-gradient(90deg,rgba(255,236,170,0),rgba(255,236,170,.55),rgba(255,236,170,0));
+    -webkit-transform:rotate(18deg) translateX(-200%);transform:rotate(18deg) translateX(-200%);
+    opacity:0}
+  .nb-tower.surge .nb-logo .sheen{opacity:1;-webkit-animation:nbSheen 1.6s ease-in-out 1;animation:nbSheen 1.6s ease-in-out 1}
+  .nb-logo-halo{position:absolute;left:50%;top:40%;width:calc(16 * var(--uw));height:calc(16 * var(--uw));
+    margin:calc(-8 * var(--uw)) 0 0 calc(-8 * var(--uw));border-radius:50%;
+    background:radial-gradient(circle, rgba(255,190,70,.6) 0%, rgba(255,150,30,.18) 40%, rgba(255,150,30,0) 68%);
+    opacity:.55;-webkit-animation:nbGlow 9s ease-in-out infinite;animation:nbGlow 9s ease-in-out infinite}
+  @-webkit-keyframes nbGlow{0%,100%{opacity:.42}50%{opacity:.6}}
+  @keyframes nbGlow{0%,100%{opacity:.42}50%{opacity:.6}}
+  @-webkit-keyframes nbPulse{0%,55%,100%{opacity:0}70%{opacity:1}82%{opacity:.6}}
+  @keyframes nbPulse{0%,55%,100%{opacity:0}70%{opacity:1}82%{opacity:.6}}
+  @-webkit-keyframes nbHalo{0%,55%,100%{opacity:.15}70%{opacity:1}85%{opacity:.35}}
+  @keyframes nbHalo{0%,55%,100%{opacity:.15}70%{opacity:1}85%{opacity:.35}}
+  @-webkit-keyframes nbSheen{0%{-webkit-transform:rotate(18deg) translateX(-200%)}100%{-webkit-transform:rotate(18deg) translateX(420%)}}
+  @keyframes nbSheen{0%{transform:rotate(18deg) translateX(-200%)}100%{transform:rotate(18deg) translateX(420%)}}
+
+  /* title on the sign */
+  body.style-new header{display:block;height:calc(25 * var(--u));padding:0;text-align:center}
+  body.style-new header::after,body.style-new header .brand,body.style-new header .ontap{display:none}
+  body.style-new #nbtitle{display:block;position:absolute;left:0;right:0;top:calc(5 * var(--u));
+    font-family:'Permanent Marker','Barlow Condensed',Arial,sans-serif;font-size:calc(8.4 * var(--u));line-height:1;
+    color:#fff;letter-spacing:.01em;text-transform:uppercase;white-space:nowrap;
+    text-shadow:0 calc(.5 * var(--u)) 0 #2a1406,0 0 calc(1.2 * var(--u)) rgba(0,0,0,.65),0 0 calc(4 * var(--u)) rgba(255,170,40,.35)}
+  body.style-new #nbtitle .sw{display:block;margin:calc(.6 * var(--u)) auto 0;width:42%;height:calc(1 * var(--u));border-radius:99px;
+    background:linear-gradient(90deg,rgba(255,198,58,0),#ffc63a 15%,#ffb21e 85%,rgba(255,178,30,0))}
+  body.style-new #nbsub{display:block;position:absolute;left:0;right:0;top:calc(16.6 * var(--u));
+    font-family:'Barlow Condensed',Arial,sans-serif;font-weight:600;font-size:calc(2.6 * var(--u));letter-spacing:.32em;
+    text-indent:.32em;color:#fff3d6;text-transform:uppercase;text-shadow:0 2px 6px rgba(0,0,0,.8)}
+  body.style-new header .right{position:absolute;right:calc(2.2 * var(--uw));top:calc(2 * var(--u))}
+  body.style-new .clock{font-family:'Barlow Condensed',Arial,sans-serif;font-weight:600;font-size:calc(2.6 * var(--u));
+    color:#fff3d6;letter-spacing:.1em;text-shadow:0 2px 6px rgba(0,0,0,.8);margin:0}
+
+  /* the beer cards: two columns either side of the tower */
+  body.style-new #happybar{margin:0 calc(4 * var(--uw)) calc(1 * var(--u));border-radius:99px;font-size:calc(2.4 * var(--u))}
+  body.style-new main{padding:0 calc(3 * var(--uw));margin-top:calc(1 * var(--u))}
+  body.style-new .page{top:0;left:calc(3 * var(--uw));right:calc(3 * var(--uw));
+    column-gap:calc(17 * var(--uw)) !important;row-gap:calc(1.8 * var(--u)) !important}
+  body.style-new .tap,body.style-new.bg-photo .tap{
+    border:2px solid var(--glow,#ffb547);border-radius:calc(2 * var(--u));
+    background:linear-gradient(90deg,rgba(0,0,0,.25),rgba(0,0,0,.05) 40%,rgba(0,0,0,.35)),var(--wood,#3a2414);
+    background-size:cover;
+    box-shadow:0 0 calc(1.6 * var(--u)) var(--glow,#ffb547),inset 0 0 calc(3 * var(--u)) var(--glowsoft,rgba(255,181,71,.35));
+    padding:calc((1 * var(--u)) * var(--s)) calc((1.6 * var(--u)) * var(--s));gap:calc((1.3 * var(--u)) * var(--s))}
+  body.style-new .tap::before{display:none}
+  body.style-new .tap.out{opacity:.45}
+  body.style-new .numbadge{border:0;border-right:2px solid rgba(255,230,180,.35);border-radius:0;width:auto;height:auto;
+    padding-right:calc((1.3 * var(--u)) * var(--s));flex-direction:column;
+    font-family:'Barlow Condensed',Arial,sans-serif;font-weight:600;color:#fff3d6;
+    font-size:calc((4.2 * var(--u)) * var(--s));line-height:.9;text-shadow:0 2px 4px rgba(0,0,0,.7)}
+  body.style-new .numbadge:before{content:"TAP";display:block;font-size:.42em;letter-spacing:.08em;margin-bottom:.1em}
+  body.style-new .glass{display:none}
+  body.style-new .glass.hasart{display:block}
+  body.style-new .ico{display:block;color:var(--gold);width:calc((5.2 * var(--u)) * var(--s));height:calc((5.2 * var(--u)) * var(--s));
+    -webkit-filter:drop-shadow(0 2px 3px rgba(0,0,0,.6));filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+  body.style-new .name{font-family:'Barlow Condensed',Arial,sans-serif;font-weight:600;text-transform:uppercase;
+    letter-spacing:.01em;color:#fff7e8;font-size:calc((4.9 * var(--u)) * var(--s));line-height:1;
+    text-shadow:0 2px 4px rgba(0,0,0,.75)}
+  body.style-new .style{font-family:'Barlow Condensed',Arial,sans-serif;font-weight:600;letter-spacing:.06em;
+    color:var(--gold);font-size:calc((2.8 * var(--u)) * var(--s));text-shadow:0 2px 4px rgba(0,0,0,.7)}
+  body.style-new .notes{display:none}
+  /* one line per name: a long name shrinks to fit its card instead of wrapping (Jesse 12-13:
+     "Hello Darkness My Old Friend" wrapped and pushed BLACK IPA out of the box) */
+  body.style-new .body{min-width:0;-webkit-box-flex:1;flex:1 1 auto}
+  body.style-new .name{white-space:nowrap;overflow:hidden;min-width:0;-webkit-flex:0 1 auto;flex:0 1 auto}
+  .nbico{display:none}
+  body.style-new .nbico{display:block;flex:0 0 auto;width:calc((4.4 * var(--u)) * var(--s));height:calc((5.4 * var(--u)) * var(--s));object-fit:contain;
+    -webkit-filter:drop-shadow(0 2px 3px rgba(0,0,0,.6));filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+  body.style-new .guest{color:#1a1208;background:var(--gold);border:0;border-radius:99px}
+  body.style-new .stats{border-left:2px solid rgba(255,230,180,.35);padding-left:calc((1.3 * var(--u)) * var(--s))}
+  body.style-new .stat + .stat{display:none}
+  body.style-new .stat .v{font-family:'Barlow Condensed',Arial,sans-serif;font-weight:600;color:#fff7e8;
+    font-size:calc((4.8 * var(--u)) * var(--s));text-shadow:0 2px 4px rgba(0,0,0,.7)}
+  body.style-new .stat .k{font-family:'Barlow Condensed',Arial,sans-serif;font-weight:600;color:#fff3d6;letter-spacing:.08em;
+    font-size:calc((1.9 * var(--u)) * var(--s))}
+  body.style-new .badge{font-family:'Barlow Condensed',Arial,sans-serif;border:0;border-radius:99px;background:rgba(0,0,0,.45)}
+  body.style-new .price b{color:#fff7e8}
+  body.style-new .pagehead{background:rgba(20,10,4,.75);color:var(--gold);border:2px solid var(--gold);border-radius:99px;
+    font-family:'Barlow Condensed',Arial,sans-serif;font-size:calc(3 * var(--u));box-shadow:0 0 calc(1.4 * var(--u)) rgba(255,198,58,.6)}
+  body.style-new .xrow{border-bottom-color:rgba(255,230,180,.18)}
+  body.style-new .xrow .xname{font-family:'Barlow Condensed',Arial,sans-serif;text-transform:uppercase}
+  body.style-new .msg{color:#fff3d6}
+
+  /* footer gives way to the bar; the page dots float just above it */
+  body.style-new footer{position:absolute;left:0;right:0;bottom:calc(1.6 * var(--u));border:0;margin:0;padding:0;justify-content:center;z-index:3}
+  body.style-new #foot-left{display:none}
+  body.style-new .dot{background:rgba(255,240,210,.3)}
+  body.style-new .dot.on{background:var(--gold)}
+
+  /* where the Beer Buddies live: along the bar at the bottom, and up on the beam */
+  body.style-new #buddies{display:block;flex:0 0 auto;position:relative;height:calc(27 * var(--u));overflow:visible}
+  /* painted characters (characters.js): two stacked frames that cross-fade, moved by transforms */
+  .bb2{position:absolute;left:0;top:0;will-change:transform}
+  .bb2-in{position:absolute;left:0;top:0;-webkit-transform-origin:50% 100%;transform-origin:50% 100%;will-change:transform}
+  .bb2-in img{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;will-change:opacity}
+  .bb2-sh{position:absolute;left:0;top:calc(-.8 * var(--u));height:calc(1.6 * var(--u));border-radius:50%;
+    background:radial-gradient(ellipse at center, rgba(0,0,0,.5) 0%, rgba(0,0,0,0) 70%)}
+  .bb2-say{position:absolute;left:0;top:0;z-index:6;white-space:nowrap;background:#fffaf0;color:#2a1608;
+    font-family:'Barlow Condensed',Arial,sans-serif;font-weight:600;font-size:calc(2.5 * var(--u));line-height:1.1;
+    padding:calc(.5 * var(--u)) calc(1.1 * var(--u));border-radius:calc(1.6 * var(--u));border:3px solid #2a1608;
+    box-shadow:0 calc(.5 * var(--u)) calc(1.2 * var(--u)) rgba(0,0,0,.45);-webkit-transform-origin:50% 100%;transform-origin:50% 100%}
+  .bb2-say:after{content:"";position:absolute;left:50%;bottom:calc(-1.2 * var(--u));margin-left:calc(-.7 * var(--u));
+    border-left:calc(.7 * var(--u)) solid transparent;border-right:calc(.7 * var(--u)) solid transparent;border-top:calc(1.2 * var(--u)) solid #2a1608}
+  .bb2-fx{position:absolute;left:0;top:0;z-index:5;pointer-events:none}
+  .bb2-ladder{display:none;position:absolute;left:0;top:0;-webkit-transform-origin:50% 100%;transform-origin:50% 100%;z-index:0}
+  .bb2-ladder img{display:block;width:100%;height:100%}
+  .bb2-ladder.drawn{border-left:calc(.6 * var(--u)) solid #8a5426;border-right:calc(.6 * var(--u)) solid #8a5426;
+    background:repeating-linear-gradient(180deg,transparent 0,transparent calc(3.2 * var(--u)),#a8683a calc(3.2 * var(--u)),#a8683a calc(4 * var(--u)));
+    box-shadow:0 0 0 2px #3a2010}
+  .bb2-fx.note{font-size:calc(4 * var(--u));color:#ffd166;text-shadow:0 2px 4px rgba(0,0,0,.7);margin:calc(-2 * var(--u)) 0 0 calc(-1 * var(--u))}
+  .bb2-fx.zzz{font-family:'Permanent Marker',Arial,sans-serif;font-size:calc(3.4 * var(--u));color:#e6ecff;text-shadow:0 2px 4px rgba(0,0,0,.7)}
+  .bb2-fx.star{font-size:calc(3.2 * var(--u));color:#ffe066;text-shadow:0 0 calc(1 * var(--u)) rgba(255,220,80,.9),0 2px 3px rgba(0,0,0,.6);
+    margin:calc(-1.6 * var(--u)) 0 0 calc(-1.6 * var(--u))}
+  .bb2-fx.smoke{width:calc(4 * var(--u));height:calc(4 * var(--u));margin:calc(-2 * var(--u)) 0 0 calc(-2 * var(--u));border-radius:50%;
+    background:radial-gradient(circle, rgba(225,225,225,.55) 0%, rgba(210,210,210,.25) 45%, rgba(200,200,200,0) 70%)}
+  .bb2-fx.smoke.soot{background:radial-gradient(circle, rgba(60,55,50,.7) 0%, rgba(60,55,50,.3) 45%, rgba(60,55,50,0) 70%)}
+  .bb2-fx.dust{width:calc(2.6 * var(--u));height:calc(2.6 * var(--u));margin:calc(-1.3 * var(--u)) 0 0 calc(-1.3 * var(--u));border-radius:50%;
+    background:radial-gradient(circle, rgba(222,196,150,.7) 0%, rgba(222,196,150,0) 70%)}
+  .bb2-fx.foam{width:calc(1.4 * var(--u));height:calc(1.4 * var(--u));border-radius:50%;background:#fffaf0;box-shadow:0 0 0 2px rgba(60,35,10,.5)}
+  .bb2-fx.flame{width:calc(5 * var(--u));height:calc(6 * var(--u));margin:calc(-3 * var(--u)) 0 0 calc(-2.5 * var(--u));border-radius:50% 50% 45% 45%;
+    background:radial-gradient(ellipse at 50% 65%, rgba(255,250,200,1) 0%, rgba(255,200,40,.95) 25%, rgba(255,110,20,.85) 50%, rgba(220,40,10,0) 72%)}
+  .bb2-fx.flash{width:calc(22 * var(--u));height:calc(22 * var(--u));margin:calc(-11 * var(--u)) 0 0 calc(-11 * var(--u));border-radius:50%;
+    background:radial-gradient(circle, rgba(255,220,120,.85) 0%, rgba(255,140,40,.35) 35%, rgba(255,120,30,0) 68%)}
+  .nb-ledge{position:absolute;left:0;right:0;top:calc(4 * var(--u));height:calc(16 * var(--u));z-index:4}
+
+  /* ================= TV style: DARK (Jesse 12-10 mockup) =================
+     Same scene and data as the Bar; black and gunmetal with amber light, caged lamps,
+     riveted metal beer cards, and the logo cut into the tap tower with light behind it. */
+  .nb-bgimg{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover}
+  .nb-bgimg.dim{-webkit-filter:brightness(.38) saturate(.7) contrast(1.15);filter:brightness(.38) saturate(.7) contrast(1.15)}
+  body.theme-dark .screen{background:#0a0807}
+  body.theme-dark .nb-vignette{background:radial-gradient(120% 90% at 50% 45%, rgba(0,0,0,0) 45%, rgba(0,0,0,.7) 100%)}
+  .nb-lamp{position:absolute;top:calc(-1 * var(--u));width:calc(8 * var(--u));height:calc(17 * var(--u));margin-left:calc(-4 * var(--u))}
+  .nb-lamp img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;object-position:50% 0}
+  .nb-lamp .halo{position:absolute;left:50%;top:72%;width:calc(30 * var(--u));height:calc(30 * var(--u));
+    margin:calc(-15 * var(--u)) 0 0 calc(-15 * var(--u));border-radius:50%;
+    background:radial-gradient(circle, rgba(255,186,90,.55) 0%, rgba(255,140,40,.16) 35%, rgba(255,130,30,0) 68%)}
+  .nb-lamp .lit{position:absolute;left:0;top:0}
+  /* ---- Celts Dolby (Jesse 12-13): painted Celtic scene, stone sign, carved tower, lightning ---- */
+  body.theme-art .nb-hop,body.theme-art .nb-vignette,body.theme-art .nb-logo,body.theme-art .nb-logo-halo,body.theme-art .nb-logo-surgehalo{display:none}
+  body.theme-art .nb-tower > img{-webkit-filter:none;filter:none;object-fit:contain}
+  /* painted scenes keep their top (the sign) on wide screens: any crop comes off the bottom */
+  body.theme-art .nb-bgimg{object-position:50% 0}
+  body.style-new.theme-art #nbtitle img.dsign{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;mix-blend-mode:normal}
+  body.style-new.theme-art #nbtitle:before{display:none}
+  body.style-new.theme-dolby #nbtitle,body.style-new.theme-fish #nbtitle{width:calc(41 * var(--u));height:calc(17 * var(--u));margin-left:calc(-20.5 * var(--u));top:calc(.6 * var(--u))}
+  body.theme-art .nb-flash{position:absolute;left:0;top:0;right:0;height:45%;pointer-events:none;z-index:1;opacity:0;
+    background:radial-gradient(ellipse at 50% 0%, rgba(210,190,255,.55), rgba(160,120,255,0) 70%);
+    -webkit-animation:nbLightning 13s linear infinite;animation:nbLightning 13s linear infinite}
+  @-webkit-keyframes nbLightning{0%,71%,73%,75%,100%{opacity:0}72%{opacity:.9}74%{opacity:.5}}
+  body.theme-art .nb-flash.lava{top:auto;bottom:0;height:40%;background:radial-gradient(ellipse at 50% 100%, rgba(255,110,20,.45), rgba(255,60,0,0) 70%);
+    -webkit-animation:nbLava 6s ease-in-out infinite alternate;animation:nbLava 6s ease-in-out infinite alternate}
+  @-webkit-keyframes nbLava{from{opacity:.25}to{opacity:.8}}
+  @keyframes nbLava{from{opacity:.25}to{opacity:.8}}
+  body.theme-art .nb-flash.snow{opacity:1;height:100%;-webkit-animation:none;animation:none;
+    background-image:radial-gradient(circle, rgba(255,255,255,.9) 0 1.5px, rgba(255,255,255,0) 2px),radial-gradient(circle, rgba(255,255,255,.7) 0 1px, rgba(255,255,255,0) 1.5px);
+    background-size:120px 120px,70px 70px;-webkit-animation:nbSnow 14s linear infinite;animation:nbSnow 14s linear infinite}
+  @-webkit-keyframes nbSnow{from{background-position:0 0,0 0}to{background-position:40px 120px,-30px 140px}}
+  @keyframes nbSnow{from{background-position:0 0,0 0}to{background-position:40px 120px,-30px 140px}}
+  @keyframes nbLightning{0%,71%,73%,75%,100%{opacity:0}72%{opacity:.9}74%{opacity:.5}}
+  /* the lamps' warm light falling on the shelf characters below them, flickering with the lamp */
+  .nb-spill{position:absolute;top:calc(4 * var(--u));width:calc(34 * var(--u));height:calc(30 * var(--u));margin-left:calc(-17 * var(--u));
+    pointer-events:none;z-index:3;
+    background:radial-gradient(ellipse at 50% 30%, rgba(255,170,80,.13) 0%, rgba(255,140,50,.05) 40%, rgba(255,140,50,0) 70%)}
+  .nb-spill.f2{-webkit-animation:nbFlicker 7.3s linear infinite;animation:nbFlicker 7.3s linear infinite}
+  .nb-spill.f4{-webkit-animation:nbFlicker2 9.1s linear infinite;animation:nbFlicker2 9.1s linear infinite}
+  /* a hop cone now and then drifting down off the vines */
+  .nb-leaf{position:absolute;top:0;width:calc(2.6 * var(--u));pointer-events:none;z-index:1;opacity:0;
+    -webkit-transition:-webkit-transform 13s linear,opacity 1.5s linear;transition:transform 13s linear,opacity 1.5s linear}
+  .nb-leaf img{display:block;width:100%;-webkit-animation:nbSway 2.6s ease-in-out infinite alternate;animation:nbSway 2.6s ease-in-out infinite alternate}
+  @-webkit-keyframes nbSway{from{-webkit-transform:translateX(-1.4vh) rotate(-24deg)}to{-webkit-transform:translateX(1.4vh) rotate(22deg)}}
+  @keyframes nbSway{from{transform:translateX(-1.4vh) rotate(-24deg)}to{transform:translateX(1.4vh) rotate(22deg)}}
+  .nb-lamp.f2 .halo,.nb-lamp.f2 .lit{-webkit-animation:nbFlicker 7.3s linear infinite;animation:nbFlicker 7.3s linear infinite}
+  .nb-lamp.f4 .halo,.nb-lamp.f4 .lit{-webkit-animation:nbFlicker2 9.1s linear infinite;animation:nbFlicker2 9.1s linear infinite}
+  body.theme-dark #nbtitle{color:#f1e4c8;text-shadow:0 calc(.5 * var(--u)) 0 #000,0 0 calc(1.4 * var(--u)) rgba(0,0,0,.8),0 0 calc(4 * var(--u)) rgba(255,140,40,.25)}
+  body.theme-dark #nbtitle .sw{background:linear-gradient(90deg,rgba(232,137,43,0),#e8892b 15%,#c96a1c 85%,rgba(201,106,28,0))}
+  body.theme-dark #nbsub{color:#e9dcc2}
+  /* gunmetal tap tower, logo cut into it */
+  body.theme-dark .nb-tower > img{-webkit-filter:brightness(.52) contrast(1.35) saturate(.45);filter:brightness(.52) contrast(1.35) saturate(.45)}
+  body.theme-dark .nb-logo{background:none;box-shadow:none !important;overflow:visible;width:calc(8.4 * var(--uw));height:calc(17 * var(--u));
+    margin:calc(-8.5 * var(--u)) 0 0 calc(-4.2 * var(--uw))}
+  body.theme-dark .nb-logo img{padding:0}
+  body.theme-dark .nb-logo .inner,body.theme-dark .nb-logo .sheen{display:none}
+  body.theme-dark .nb-logo .glow{-webkit-filter:drop-shadow(0 0 4px rgba(255,150,40,.9)) drop-shadow(0 0 14px rgba(255,120,20,.55));
+    filter:drop-shadow(0 0 4px rgba(255,150,40,.9)) drop-shadow(0 0 14px rgba(255,120,20,.55)) !important}
+  body.theme-dark .nb-logo-halo{background:radial-gradient(circle, rgba(255,140,40,.45) 0%, rgba(255,110,20,.12) 40%, rgba(255,110,20,0) 66%)}
+  /* riveted dark metal beer plates */
+  body.style-new.theme-dark .tap,body.style-new.theme-dark.bg-photo .tap{
+    border:2px solid #5a4630;border-radius:calc(1.4 * var(--u));
+    background:repeating-linear-gradient(90deg,rgba(255,255,255,.012) 0,rgba(255,255,255,.012) 2px,rgba(0,0,0,0) 2px,rgba(0,0,0,0) 5px),
+               linear-gradient(180deg,#2a2521 0%,#1a1715 55%,#110f0e 100%);
+    box-shadow:inset 0 1px 0 rgba(255,235,200,.10),inset 0 0 0 calc(.35 * var(--u)) rgba(0,0,0,.45),0 0 calc(1.3 * var(--u)) rgba(255,140,40,.28),0 calc(.6 * var(--u)) calc(1.4 * var(--u)) rgba(0,0,0,.6)}
+  body.style-new.theme-dark .tap::before{display:block;content:"";position:absolute;left:calc(.7 * var(--u));right:calc(.7 * var(--u));
+    top:calc(.7 * var(--u));bottom:calc(.7 * var(--u));width:auto;opacity:1;pointer-events:none;
+    background:
+      radial-gradient(circle, #a08c70 0, #5c4a36 42%, rgba(0,0,0,0) 52%) 0 0 / calc(1.2 * var(--u)) calc(1.2 * var(--u)) no-repeat,
+      radial-gradient(circle, #a08c70 0, #5c4a36 42%, rgba(0,0,0,0) 52%) 100% 0 / calc(1.2 * var(--u)) calc(1.2 * var(--u)) no-repeat,
+      radial-gradient(circle, #a08c70 0, #5c4a36 42%, rgba(0,0,0,0) 52%) 0 100% / calc(1.2 * var(--u)) calc(1.2 * var(--u)) no-repeat,
+      radial-gradient(circle, #a08c70 0, #5c4a36 42%, rgba(0,0,0,0) 52%) 100% 100% / calc(1.2 * var(--u)) calc(1.2 * var(--u)) no-repeat}
+  body.style-new.theme-dark .numbadge{color:#f0c27a;border-right-color:rgba(240,194,122,.3)}
+  body.style-new.theme-dark .name{color:#efe2c6}
+  body.style-new.theme-dark .style{color:#e8892b}
+  body.style-new.theme-dark .stats{border-left-color:rgba(240,194,122,.3)}
+  body.style-new.theme-dark .stat .v{color:#efe2c6}
+  body.style-new.theme-dark .stat .k{color:#e9d3a8}
+  /* Celts Dolby cards: dark purple-black with a light rounded ink border, like the approved mockup */
+  body.style-new.theme-dark.theme-dolby .tap,body.style-new.theme-dark.theme-dolby.bg-photo .tap{
+    border:calc(.35 * var(--u)) solid #ece6f2;border-radius:calc(1.8 * var(--u));
+    background:linear-gradient(180deg,rgba(34,20,48,.95) 0%,rgba(20,12,30,.95) 100%);
+    box-shadow:0 0 0 calc(.25 * var(--u)) #140c1c,0 calc(.5 * var(--u)) calc(1.2 * var(--u)) rgba(0,0,0,.55)}
+  body.style-new.theme-dark.theme-dolby .tap::before{display:none}
+  body.style-new.theme-dark.theme-dolby .numbadge{color:#fffaf0;border-right-color:rgba(236,230,242,.45)}
+  body.style-new.theme-dark.theme-dolby .name{color:#fffaf0}
+  body.style-new.theme-dark.theme-dolby .style{color:#ffd23f}
+  body.style-new.theme-dark.theme-dolby .stats{border-left-color:rgba(236,230,242,.45)}
+  body.style-new.theme-dark.theme-dolby .stat .v,body.style-new.theme-dark.theme-dolby .stat .k{color:#fffaf0}
+  body.theme-dark.theme-art .nb-tower > img{-webkit-filter:none;filter:none}
+  /* fishing: deep navy cards with a warm sunset-gold edge; Hell: charred black with a lava edge */
+  body.style-new.theme-dark.theme-fish .tap,body.style-new.theme-dark.theme-hell .tap{border-radius:calc(1.8 * var(--u))}
+  body.style-new.theme-dark.theme-fish .tap{border:calc(.3 * var(--u)) solid #f2a33a;background:linear-gradient(180deg,rgba(14,28,64,.93),rgba(8,16,40,.93));
+    box-shadow:0 0 calc(1.4 * var(--u)) rgba(255,170,60,.45),0 calc(.5 * var(--u)) calc(1.2 * var(--u)) rgba(0,0,0,.55)}
+  body.style-new.theme-dark.theme-hell .tap{border:calc(.3 * var(--u)) solid #ff5a1f;background:linear-gradient(180deg,rgba(28,10,6,.94),rgba(12,4,2,.94));
+    box-shadow:0 0 calc(1.6 * var(--u)) rgba(255,80,20,.55),0 calc(.5 * var(--u)) calc(1.2 * var(--u)) rgba(0,0,0,.6)}
+  body.style-new.theme-dark.theme-fish .tap::before,body.style-new.theme-dark.theme-hell .tap::before{display:none}
+  body.style-new.theme-dark.theme-fish .name,body.style-new.theme-dark.theme-hell .name,body.style-new.theme-dark.theme-fish .stat .v,body.style-new.theme-dark.theme-hell .stat .v{color:#fffaf0}
+  body.style-new.theme-dark.theme-fish .style{color:#ffd23f}
+  body.style-new.theme-dark.theme-hell .style{color:#ff8a3d}
+  body.style-new.theme-dark .pagehead{background:rgba(10,8,7,.85);color:#e8892b;border-color:#5a4630;box-shadow:0 0 calc(1.2 * var(--u)) rgba(255,140,40,.35)}
+
+  /* ================= the sign: a neon "MADLAD BREWING" (both scene styles) =================
+     Tube lettering with white-hot cores and an amber glow, a neon tube underneath, a faint
+     hum, and now and then a letter that buzzes or the whole sign stuttering (script below). */
+  @font-face{font-family:'Tilt Neon';font-style:normal;font-weight:400;font-display:swap;
+    src:url(fonts/TiltNeon-400.woff2) format('woff2')}
+  body.style-new #nbtitle,body.style-new.theme-dark #nbtitle{
+    font-family:'Tilt Neon','Barlow Condensed',Arial,sans-serif;font-weight:400;
+    font-size:calc(8 * var(--u));line-height:1;letter-spacing:.04em;text-indent:.04em;top:calc(5 * var(--u));
+    color:#fff6e6;
+    text-shadow:0 0 calc(.18 * var(--u)) #fff,0 0 calc(.5 * var(--u)) #ffe2a8,0 0 calc(1.1 * var(--u)) #ffb347,
+                0 0 calc(2.2 * var(--u)) #ff8a1f,0 0 calc(4 * var(--u)) #ff6a00,0 0 calc(7 * var(--u)) rgba(255,90,0,.55);
+    -webkit-animation:nbHum 3.7s linear infinite;animation:nbHum 3.7s linear infinite}
+  body.style-new #nbtitle .nl{display:inline-block;-webkit-transition:opacity .05s linear;transition:opacity .05s linear}
+  body.style-new #nbtitle .nl.off{opacity:.18}
+  body.style-new #nbtitle .nl.dim{opacity:.55}
+  body.style-new #nbtitle.out .nl{opacity:.14}
+  /* the neon tube underneath */
+  body.style-new #nbtitle .sw,body.style-new.theme-dark #nbtitle .sw{width:40%;height:calc(.55 * var(--u));margin-top:calc(.9 * var(--u));
+    background:#fff3dc;border-radius:99px;
+    box-shadow:0 0 calc(.3 * var(--u)) #fff,0 0 calc(1 * var(--u)) #ffb347,0 0 calc(2.2 * var(--u)) #ff8a1f,0 0 calc(4 * var(--u)) rgba(255,106,0,.7)}
+  body.style-new #nbtitle.out .sw{opacity:.15}
+  /* a soft light the sign throws onto the board behind it */
+  body.style-new #nbtitle:before{content:"";position:absolute;left:22%;right:22%;top:-35%;bottom:-60%;border-radius:50%;z-index:-1;
+    background:radial-gradient(ellipse at center, rgba(255,140,40,.28) 0%, rgba(255,120,30,.10) 45%, rgba(255,120,30,0) 70%)}
+  body.style-new #nbtitle.out:before{opacity:.2}
+  @-webkit-keyframes nbHum{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.93}49%{opacity:1}83%{opacity:.97}}
+  @keyframes nbHum{0%,100%{opacity:1}47%{opacity:1}48%{opacity:.93}49%{opacity:1}83%{opacity:.97}}
+
+  /* ================= the neon wall sign (Jesse 12-10 reference) =================
+     "MADLAD" in white neon brush lettering, "BREWING" in orange, an orange swoosh, a broken
+     orange ring and a white neon hop. The glow is layered strokes and text-shadows (no blur
+     filters) so it stays cheap on a Fire TV. The script switches parts off and on. */
+  body.style-new #nbtitle,body.style-new.theme-dark #nbtitle{position:absolute;left:50%;right:auto;top:calc(.4 * var(--u));
+    width:calc(92 * var(--u));height:calc(26 * var(--u));margin-left:calc(-46 * var(--u));
+    font-family:'Permanent Marker','Barlow Condensed',Arial,sans-serif;font-size:calc(10 * var(--u));letter-spacing:0;text-indent:0;
+    color:#fff;text-shadow:none;text-transform:uppercase;white-space:nowrap;line-height:1;
+    -webkit-animation:nbHum 3.7s linear infinite;animation:nbHum 3.7s linear infinite}
+  body.style-new #nbsub{display:none}
+  body.style-new #nbtitle .sw{display:none}
+  .ns-svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+  .ns-part{-webkit-transition:opacity .04s linear;transition:opacity .04s linear}
+  .ns-w{position:absolute;display:block;-webkit-transform:rotate(-5deg);transform:rotate(-5deg);-webkit-transform-origin:0 100%;transform-origin:0 100%}
+  .ns-w1{left:7%;top:27%;font-size:calc(11 * var(--u));color:#fff;
+    text-shadow:0 0 calc(.12 * var(--u)) #fff,0 0 calc(.45 * var(--u)) #fff,0 0 calc(1 * var(--u)) #e4ecff,
+                0 0 calc(2 * var(--u)) #b8ceff,0 0 calc(3.8 * var(--u)) rgba(150,185,255,.6)}
+  .ns-w2{left:55%;top:48%;font-size:calc(7.4 * var(--u));color:#ffe6c4;
+    text-shadow:0 0 calc(.12 * var(--u)) #fff1dc,0 0 calc(.45 * var(--u)) #ffb347,0 0 calc(1.1 * var(--u)) #ff8a1f,
+                0 0 calc(2.2 * var(--u)) #ff6a00,0 0 calc(4.2 * var(--u)) rgba(255,90,0,.6)}
+  body.style-new #nbtitle .nl{display:inline-block;-webkit-transition:opacity .04s linear;transition:opacity .04s linear}
+  body.style-new #nbtitle .off{opacity:.12}
+  body.style-new #nbtitle .dim{opacity:.5}
+  body.style-new #nbtitle.out .ns-part,body.style-new #nbtitle.out .nl{opacity:.1}
+  body.style-new #nbtitle:before{left:8%;right:8%;top:-20%;bottom:-25%;
+    background:radial-gradient(ellipse at 52% 50%, rgba(255,130,40,.22) 0%, rgba(255,120,30,.08) 45%, rgba(255,120,30,0) 70%)}
+
+  /* the neon sign as Jesse's own artwork in parts (overrides the drawn version above) */
+  /* sized to sit inside the arched wooden sign board */
+  /* on the flat face of the wooden sign board, inside its frame (each background's board differs) */
+  body.style-new #nbtitle{width:calc(56.481 * var(--u));height:calc(10.602 * var(--u));margin-left:calc(-28.241 * var(--u));top:calc(5.718 * var(--u))}
+  body.style-new.theme-dark #nbtitle{width:calc(66.667 * var(--u));height:calc(12.514 * var(--u));margin-left:calc(-33.333 * var(--u));top:calc(4.299 * var(--u))}
+  body.style-new #nbtitle img{position:absolute;display:block;mix-blend-mode:screen}
+  body.style-new #nbtitle .ns-w1{position:absolute;left:0;top:0;width:100%;height:100%;-webkit-transform:none;transform:none}
+  body.style-new #nbtitle .ns-word{position:absolute;left:0;top:0;width:100%;height:100%}
+  body.style-new #nbtitle.out .ns-glow{opacity:.15}
+  body.style-new #nbtitle .ns-glow{-webkit-transition:opacity .04s linear;transition:opacity .04s linear}
+  body.style-new #nbtitle:before{left:5%;right:5%;top:-10%;bottom:-10%;
+    background:radial-gradient(ellipse at 52% 55%, rgba(255,120,30,.20) 0%, rgba(255,110,20,.07) 45%, rgba(255,110,20,0) 70%)}
 </style>
 </head>
 <body>
 <div class="screen">
+  <div id="nbscene" aria-hidden="true"></div>
   <header>
+    <div id="nbtitle"></div><div id="nbsub"></div>
     <div class="brand">
       <div class="mark" id="mark">🍺</div>
       <div class="names">
@@ -575,6 +1020,7 @@
     <div id="foot-left">&nbsp;</div>
     <div class="dots" id="dots"></div>
   </footer>
+  <div id="buddies" aria-hidden="true"></div>
 
   <div id="fshint">Press OK for full screen</div>
   <div id="previewbadge" aria-hidden="true">Preview &mdash; not published</div>
@@ -606,6 +1052,7 @@
 <div id="writegag" aria-hidden="true"></div>
 <div id="photogag" aria-hidden="true"></div>
 <div id="fullgag" aria-hidden="true"></div>
+<div id="notifgag" aria-hidden="true"></div>
 <div id="dimveil"></div>
 
 <video id="awake" muted loop playsinline webkit-playsinline preload="auto"
@@ -618,6 +1065,9 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
+<script src="buddies/worlds.js?v=20261214-103644"></script>
+<script src="buddies/chars/cast.js?v=20261214-103644"></script>
+<script src="characters.js?v=20261214-103644"></script>
 <script>
 (function(){
   "use strict";
@@ -745,7 +1195,7 @@
 
     return '' +
       '<div class="tap' + (kicked ? " out" : "") + (priceRow ? " priced" : "") +
-           '" style="--beer:' + esc(color) + '">' +
+           '" style="--beer:' + esc(color) + glowVars(color) + '">' +
         '<div class="numbadge">' + esc(t.num != null ? t.num : "") + '</div>' +
         '<div class="glass shaped' + (art ? " hasart" : "") + '">' +
           (window.glassSVG ? window.glassSVG(window.glassFor ? window.glassFor(t) : t.icon, shown, color, (t.num != null ? t.num : "x")) : "") +
@@ -758,6 +1208,7 @@
         '<div class="body">' +
           '<div class="namerow">' +
             (window.beerIconSVG ? window.beerIconSVG(t.icon, "ico") : "") +
+            (isScene() && !t.icon ? '<img class="nbico" alt="" src="buddies/hopcone.webp">' : '') +
             '<div class="name">' + esc(t.name || "Untitled") + '</div>' +
             (t.guest ? '<div class="guest">Guest</div>' : '') +
           '</div>' +
@@ -767,6 +1218,311 @@
         '</div>' +
         '<div class="stats">' + stats + '</div>' +
       '</div>';
+  }
+
+  /* New style: a bright, saturated version of the beer colour for the card's neon edge,
+     so a stout still glows. Classic ignores these variables. */
+  /* the animated scene styles: "new" = the Bar, "dark" = the Dark bar; anything else is Classic */
+  /* painted-art styles built on the Dark layout: their own background, sign, tower and cast (zone prefix) */
+  var THEMES = {
+    dolby: { bg: "dolby-bg.jpg", tower: "dolby-tower.webp", sign: "", baked: true, z: "c", flash: "lightning" }  /* sign painted into the background, on its scroll */
+  };
+  /* every world built by the factory (buddies/worlds.js): its own background with the sign baked in, tower, lamp,
+     card colours and cast. A style that isn't built yet simply isn't here, so the board shows Classic instead. */
+  (function(){
+    var WS = window.BEER_WORLDS || {}, css = "";
+    for(var id in WS) if(WS.hasOwnProperty(id)){
+      var w = WS[id], c = w.card || {};
+      THEMES[id] = { bg: w.bg, tower: w.tower, sign: "", baked: true, z: w.z, flash: w.flash, lamp: w.lamp, glow: w.glow, glowsoft: w.glowsoft };
+      var sel = "body.style-new.theme-dark.theme-" + id;
+      css += sel + " .tap," + sel + ".bg-photo .tap{border:calc(.3 * var(--u)) solid " + (c.border || "#ccc") + ";border-radius:calc(1.8 * var(--u));" +
+             "background:linear-gradient(180deg," + (c.bg1 || "rgba(20,20,20,.93)") + "," + (c.bg2 || "rgba(10,10,10,.93)") + ");" +
+             "box-shadow:0 0 calc(1.4 * var(--u)) " + (c.glow || "rgba(0,0,0,.4)") + ",0 calc(.5 * var(--u)) calc(1.2 * var(--u)) rgba(0,0,0,.55)}" +
+             sel + " .tap::before{display:none}" + sel + " .name," + sel + " .stat .v{color:" + (c.name || "#fff") + "}" +
+             sel + " .style{color:" + (c.style || "#ffd23f") + "}";
+    }
+    if(css){ var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st); }
+  })();
+  function artTheme(){ return data && THEMES[data.tvStyle] || null; }
+  function isScene(){ return !!data && (data.tvStyle === "new" || data.tvStyle === "dark" || !!THEMES[data.tvStyle]); }
+  function glowVars(hex){
+    if(!isScene()) return "";
+    if(data.tvStyle === "dark") return ";--glow:hsl(30,90%,52%);--glowsoft:hsla(30,90%,52%,.22)";
+    if(data.tvStyle === "dolby") return ";--glow:hsl(270,15%,82%);--glowsoft:hsla(275,80%,60%,.22)";
+    if(THEMES[data.tvStyle] && THEMES[data.tvStyle].glow) return ";--glow:" + THEMES[data.tvStyle].glow + ";--glowsoft:" + (THEMES[data.tvStyle].glowsoft || "transparent");
+    var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim());
+    var r = 227, g = 173, b = 66;
+    if(m){ r = parseInt(m[1].substr(0,2),16); g = parseInt(m[1].substr(2,2),16); b = parseInt(m[1].substr(4,2),16); }
+    r /= 255; g /= 255; b /= 255;
+    var mx = Math.max(r,g,b), mn = Math.min(r,g,b), h = 0, l = (mx + mn) / 2, d = mx - mn, s2 = 0;
+    if(d){
+      s2 = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+      h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+      h *= 60;
+    } else h = 38;                         /* greys glow amber */
+    if(l < 0.25){ h = h || 30; }           /* near-black stouts glow a warm copper */
+    var S = Math.round(Math.max(s2, 0.78) * 100), L = Math.round(Math.min(0.62, Math.max(l, 0.52)) * 100), H = Math.round(h);
+    return ";--glow:hsl(" + H + "," + S + "%," + L + "%);--glowsoft:hsla(" + H + "," + S + "%," + L + "%,.35)";
+  }
+
+  /* ---------- the neon sign: Jesse's MadLad sign, cut from his picture into its parts (each letter of
+     MADLAD, BREWING, the swoosh, the three arcs of the ring, the hop and the glow) so every tube can
+     flicker on its own. Positions are percentages of the sign. ---------- */
+  var NEON = {"w":2051,"h":385,"parts":{"swoosh":[15.943,70.13,37.835,29.87],"m1":[0.0,0.0,22.428,95.844],"m2":[17.406,14.286,11.945,81.558],"m3":[24.72,14.026,10.044,72.468],"m4":[30.375,15.584,9.946,66.234],"m5":[38.03,16.623,11.653,62.078],"m6":[45.831,19.221,11.702,60.26],"b1":[53.486,12.727,12.092,72.727],"b2":[61.97,19.74,9.361,59.481],"b3":[68.016,20.0,9.215,61.818],"b4":[74.11,17.403,12.53,59.221],"b5":[83.276,22.857,6.095,51.688],"b6":[87.226,19.221,8.63,55.325],"b7":[92.443,19.481,7.557,71.948]}};
+  function neonSign(){
+    var P = NEON.parts, o = "", k, part, cls;
+    /* bent to follow the arch of the board's flat face (Jesse 12-11): each piece drops by
+       drop*(c-.5)^2 % of the sign's height and tilts to the curve; fitted per background so the
+       whole sign stays inside the board's frame (Dark 720px wide, Bar 610px, at 1080p) */
+    var dark = data.tvStyle === "dark", drop = dark ? 68.28 : 48.75, slope = dark ? 0.2563 : 0.183;
+    function img(name, extra){
+      var b = P[name]; if(!b) return "";
+      var c = (b[0] + b[2] / 2) / 100 - 0.5, top = b[1] + drop * c * c;
+      var a = (Math.atan(slope * c) * 180 / Math.PI).toFixed(2), tf = "rotate(" + a + "deg)";
+      return '<img alt="" ' + extra + ' src="buddies/neon/' + name + '.webp" style="left:' + b[0] + '%;top:' + top.toFixed(3) + '%;width:' + b[2] + '%;height:' + b[3] + '%;-webkit-transform:' + tf + ';transform:' + tf + '">';
+    }
+    o += img("glow", 'class="ns-glow"');
+    o += img("arc1", 'class="ns-part" data-part="arc1"') + img("arc2", 'class="ns-part" data-part="arc2"') + img("arc3", 'class="ns-part" data-part="arc3"');
+    o += img("hop", 'class="ns-part" data-part="hop"') + img("swoosh", 'class="ns-part" data-part="swoosh"');
+    /* BREWING: one image per letter, inside one group so the whole word can drop out too */
+    o += '<span class="ns-part ns-word" data-part="word2">';
+    for(k = 1; k <= 7; k++) o += img("b" + k, 'class="nl"');
+    o += '</span><span class="ns-w1">';
+    for(k = 1; k <= 6; k++) o += img("m" + k, 'class="nl"');
+    return o + '</span>';
+  }
+  /* ---------- the neon sign's ring, swoosh and hop: each tube drawn as four strokes, wide and
+     faint to thin and hot, which reads as a glowing tube without any blur filter ---------- */
+  function neonSVG(){
+    var OR = [[16, "#ff6a00", .12], [9, "#ff7a10", .32], [4.6, "#ff9a2e", 1], [1.7, "#ffe9cc", 1]];
+    var WH = [[16, "#9fbfff", .12], [9, "#d2e2ff", .32], [4.2, "#eef4ff", 1], [1.4, "#ffffff", 1]];
+    function tube(d, layers){
+      var o = "";
+      for(var i = 0; i < layers.length; i++) o += '<path d="' + d + '" fill="none" stroke="' + layers[i][1] + '" stroke-opacity="' + layers[i][2] +
+        '" stroke-width="' + layers[i][0] + '" stroke-linecap="round" stroke-linejoin="round"/>';
+      return o;
+    }
+    function arc(cx, cy, r, a0, a1){
+      var p0 = [cx + r * Math.cos(a0 * Math.PI / 180), cy + r * Math.sin(a0 * Math.PI / 180)];
+      var p1 = [cx + r * Math.cos(a1 * Math.PI / 180), cy + r * Math.sin(a1 * Math.PI / 180)];
+      return "M" + p0[0].toFixed(1) + " " + p0[1].toFixed(1) + " A" + r + " " + r + " 0 " + (a1 - a0 > 180 ? 1 : 0) + " 1 " + p1[0].toFixed(1) + " " + p1[1].toFixed(1);
+    }
+    var cx = 500, cy = 148, r = 116;
+    /* a hop cone: outline, four rows of overlapping bracts, a stem and two leaves */
+    var hop = "M30 14 C16 18 8 33 10 49 C12 63 21 74 30 82 C39 74 48 63 50 49 C52 33 44 18 30 14 Z " +
+              "M17 27 Q23 34 30 27 Q37 34 43 27 " +
+              "M11 40 Q17 48 23 40 Q30 48 37 40 Q43 48 49 40 " +
+              "M13 53 Q21 61 30 53 Q39 61 47 53 " +
+              "M19 66 Q24 73 30 66 Q36 73 41 66 " +
+              "M30 14 C29 8 31 4 35 1 " +
+              "M34 8 C41 0 52 2 56 10 C48 13 40 13 34 8 Z M27 9 C21 1 11 3 7 10 C14 13 22 13 27 9 Z";
+    return '<svg class="ns-svg" viewBox="0 0 920 260" preserveAspectRatio="none" aria-hidden="true">' +
+      '<g class="ns-part" data-part="arc1">' + tube(arc(cx, cy, r, 186, 254), OR) + '</g>' +
+      '<g class="ns-part" data-part="arc2">' + tube(arc(cx, cy, r, 286, 352), OR) + '</g>' +
+      '<g class="ns-part" data-part="arc3">' + tube(arc(cx, cy, r, 52, 128), OR) + '</g>' +
+      '<g class="ns-part" data-part="swoosh">' + tube("M120 232 C240 228 360 218 456 206 C506 200 548 192 582 182", OR) + '</g>' +
+      '<g class="ns-part" data-part="hop" transform="translate(' + (cx - 39) + ' -14) scale(1.3)">' + tube(hop, WH) + '</g>' +
+      '</svg>';
+  }
+
+  /* ---------- New style: the bar scene (built once, only when New is chosen) ---------- */
+  var sceneBuilt = "", emblemFor = {}, cutFor = {}, LOGO_FACE_LEN = 49870;
+  function buildScene(){
+    var sc = el("nbscene"); if(!sc) return;
+    var T = artTheme(), dolby = !!T, dark = data.tvStyle === "dark" || !!T;
+    if(sceneBuilt !== data.tvStyle){
+      var first = !sceneBuilt;
+      sceneBuilt = data.tvStyle;
+      var A = "buddies/";
+      var html = (dark ? '<img class="nb-bgimg" alt="" src="' + A + (T ? T.bg : 'dark-bg.jpg') + '" onerror="this.onerror=null;this.className+=\' dim\';this.src=\'' + A + 'scene-bg.jpg\'">'
+                       : '<div class="nb-bg" style="background-image:url(' + A + 'scene-bg.jpg)"></div>') +
+                 '<div class="nb-vignette"></div>' +
+                 '<div class="nb-hop l"><img alt="" src="' + A + 'hop-vine.webp" onerror="this.parentNode.style.display=\'none\'"></div>' +
+                 '<div class="nb-hop r"><img alt="" src="' + A + 'hop-vine.webp" onerror="this.parentNode.style.display=\'none\'"></div>' +
+                 '<div class="nb-tower" id="nbtower"><img alt="" src="' + A + (T ? T.tower : 'tower.webp') + '"><div class="nb-logo-surgehalo"></div><div class="nb-logo-halo"></div>' +
+                   '<div class="nb-logo" id="nblogo"></div></div>' +
+                 '<div class="nb-lights" id="nblights"></div>' +
+                 '<div class="nb-ledge" id="nbledge"></div>' +
+                 (dark && !dolby ? '<div class="nb-spill f2" style="left:6.5%"></div><div class="nb-spill f4" style="left:93.5%"></div>' : '') +
+                 (T && T.flash ? '<div class="nb-flash ' + T.flash + '"></div>' : '');
+      sc.innerHTML = html;
+      /* string lights: two swags across the top, bulbs hanging off them, each with its
+         own flicker so they never pulse in step */
+      var L = el("nblights"), svg = '<svg viewBox="0 0 100 20" preserveAspectRatio="none">', bulbs = "";
+      var swags = [[0, 33, 6.5], [67, 100, 6.5]];
+      var kinds = ["f1", "f2", "f3", "f1", "f4", "f3", "f2", "f1"], k = 0;
+      swags.forEach(function(sw){
+        svg += '<path d="M' + sw[0] + ',1.5 Q' + ((sw[0] + sw[1]) / 2) + ',' + (sw[2] * 2) + ' ' + sw[1] + ',1.5" fill="none" stroke="#1b120a" stroke-width=".35" vector-effect="non-scaling-stroke"/>';
+        for(var i = 1; i <= 4; i++){
+          var t = i / 5, x = sw[0] + (sw[1] - sw[0]) * t;
+          var y = (1 - t) * (1 - t) * 1.5 + 2 * (1 - t) * t * (sw[2] * 2) + t * t * 1.5;
+          bulbs += '<div class="nb-bulb ' + kinds[k++ % kinds.length] + '" style="left:' + x.toFixed(2) + '%;top:' + (y * 5 - 0.6).toFixed(2) + '%">' +
+                   '<div class="halo"></div><img alt="" src="' + A + 'bulb.webp"><img class="lit" alt="" src="' + A + 'bulb.webp" style="-webkit-filter:brightness(1.35);filter:brightness(1.35)"></div>';
+        }
+      });
+      L.innerHTML = svg + '</svg>' + bulbs;
+      if(dark){
+        /* Dark: two caged pendant lamps instead of the string lights */
+        var lamps = "", spots = [[6.5, "f2"], [93.5, "f4"]];
+        spots.forEach(function(lp){
+          lamps += '<div class="nb-lamp ' + lp[1] + '" style="left:' + lp[0] + '%"><div class="halo"></div>' +
+                   '<img alt="" src="' + A + 'lamp.webp" onerror="this.onerror=null;this.src=\'' + A + 'bulb.webp\'"><img class="lit" alt="" src="' + A + 'lamp.webp" onerror="this.style.display=\'none\'" style="-webkit-filter:brightness(1.3);filter:brightness(1.3)"></div>';
+        });
+        L.innerHTML = T ? (T.lamp ? lamps.replace(/lamp\.webp/g, T.lamp).replace(/bulb\.webp/g, T.lamp) : "") : lamps;
+      }
+      if(first) (function leaves(){
+        function one(){
+          setTimeout(one, (35 + Math.random() * 50) * 1000);
+          var sc2 = el("nbscene"); if(!sc2 || !isScene() || document.hidden) return;
+          var left = Math.random() < 0.5, x = left ? 2 + Math.random() * 9 : 89 + Math.random() * 9;
+          var d = document.createElement("div"); d.className = "nb-leaf"; d.style.left = x + "%";
+          d.style.webkitTransform = d.style.transform = "translate3d(0," + (window.innerHeight * 0.13) + "px,0)";
+          d.innerHTML = '<img alt="" src="buddies/hopcone.webp">';
+          sc2.appendChild(d);
+          void d.offsetWidth;
+          d.style.opacity = 0.9;
+          d.style.webkitTransform = d.style.transform = "translate3d(" + (left ? 1 : -1) * window.innerHeight * 0.06 + "px," + (window.innerHeight * 0.8) + "px,0) rotate(" + (left ? 160 : -160) + "deg)";
+          setTimeout(function(){ d.style.opacity = 0; }, 11000);
+          setTimeout(function(){ if(d.parentNode) d.parentNode.removeChild(d); }, 13500);
+        }
+        setTimeout(one, (20 + Math.random() * 25) * 1000);
+      })();
+      if(first) (function neon(){
+        /* a live neon sign: it flickers on piece by piece when the board starts, hums, and now and
+           then a letter buzzes, BREWING drops out, a piece of the ring sputters or the lot stutters */
+        function flick(elm, cls, pattern, done){
+          var i = 0;
+          (function step(){
+            if(i >= pattern.length){ elm.classList.remove(cls); if(done) done(); return; }
+            elm.classList.toggle(cls, pattern[i] < 0); setTimeout(step, Math.abs(pattern[i])); i++;
+          })();
+        }
+        function parts(){ var t = el("nbtitle"); return t ? t.querySelectorAll(".ns-part, .ns-w1 .nl") : []; }
+        function startup(done){
+          var t = el("nbtitle"), ps = parts(), order = [], i;
+          if(!t || !ps.length){ done(); return; }
+          for(i = 0; i < ps.length; i++) ps[i].classList.add("off");
+          var q = t.querySelectorAll('[data-part^="arc"], [data-part="hop"], .ns-w1 .nl, [data-part="swoosh"], [data-part="word2"]');
+          for(i = 0; i < q.length; i++) order.push(q[i]);
+          (function on(k){
+            if(k >= order.length){ done(); return; }
+            var e = order[k];
+            flick(e, "off", [-1, 70, -90, 40, -60, 1], function(){ e.classList.remove("off"); });
+            setTimeout(function(){ on(k + 1); }, e.classList.contains("nl") ? 90 : 220);
+          })(0);
+        }
+        function next(){
+          setTimeout(function(){
+            var t = el("nbtitle"); if(!t){ next(); return; }
+            var r = Math.random(), e;
+            if(r < 0.14) flick(t, "out", [-90, 70, -160, 60, -40, 900], next);              /* the whole sign stutters */
+            else if(r < 0.30 && (e = t.querySelector('[data-part="word2"]'))) flick(e, "off", [-60, 50, -120, 80, -400, 60, -30, 1], next);
+            else if(r < 0.44){ var a = t.querySelectorAll('[data-part^="arc"], [data-part="hop"]'); e = a[Math.floor(Math.random() * a.length)];
+              if(e) flick(e, "off", [-50, 40, -80, 30, -40, 50, -220], next); else next(); }
+            else { var ls = t.querySelectorAll(".nl"); e = ls[Math.floor(Math.random() * ls.length)];
+              if(e) flick(e, Math.random() < 0.3 ? "dim" : "off", Math.random() < 0.5 ? [-60, 40, -110, 50, -50, 30, -200, 80] : [-40, 60, -40, 400, -90, 50], next); else next(); }
+          }, 4000 + Math.random() * 14000);
+        }
+        setTimeout(function(){ startup(next); }, 600);
+      })();
+      if(first) /* now and then someone turns the logo light all the way up, then back to normal */
+      (function surge(){
+        setTimeout(function(){
+          var t = el("nbtower"); if(!t){ return; }
+          t.className = "nb-tower surge";
+          setTimeout(function(){ t.className = "nb-tower"; surge(); }, 700 + Math.random() * 1300);
+        }, 6000 + Math.random() * 29000);
+      })();
+    }
+    /* the venue's logo on the tower, with a brighter copy that pulses and a sheen that runs across */
+    var lg = el("nblogo");
+    if(lg && lg.getAttribute("data-theme") !== data.tvStyle){ lg.setAttribute("data-theme", data.tvStyle); lg.removeAttribute("data-src"); }
+    if(lg){
+      var src = data.logo || "favicon.svg";
+      /* a hand-cleaned, high-resolution copy of the MadLad face, used while the logo is the same one */
+      if(data.logo && data.logo.length === LOGO_FACE_LEN) emblemFor[data.logo] = "buddies/logo-face.png";
+      if(data.logo && emblemFor[data.logo]) src = emblemFor[data.logo];
+      else if(data.logo && !emblemFor.hasOwnProperty(data.logo)){
+        /* a wide banner logo: use the square emblem at its left end on the round badge */
+        emblemFor[data.logo] = "";
+        var im = new Image();
+        im.onload = function(){
+          try {
+            if(im.naturalWidth > im.naturalHeight * 1.6){
+              var c = document.createElement("canvas"), side = im.naturalHeight;
+              c.width = c.height = side;
+              var cx = c.getContext("2d");
+              cx.drawImage(im, 0, 0, side, side, 0, 0, side, side);
+              /* just the face: drop the round border, then crop tight around what's left */
+              var px = cx.getImageData(0, 0, side, side), dd = px.data, r0 = side * 0.44, h0 = side / 2;
+              var x0 = side, y0 = side, x1 = 0, y1 = 0, xx, yy, o;
+              for(yy = 0; yy < side; yy++) for(xx = 0; xx < side; xx++){
+                o = (yy * side + xx) * 4;
+                if((xx - h0) * (xx - h0) + (yy - h0) * (yy - h0) > r0 * r0){ dd[o + 3] = 0; continue; }
+                if(dd[o + 3] > 40){ if(xx < x0) x0 = xx; if(xx > x1) x1 = xx; if(yy < y0) y0 = yy; if(yy > y1) y1 = yy; }
+              }
+              cx.putImageData(px, 0, 0);
+              var bw = x1 - x0 + 1, bh = y1 - y0 + 1, sq = Math.round(Math.max(bw, bh) * 1.06);
+              if(bw > 4 && bh > 4){
+                var c3 = document.createElement("canvas"); c3.width = c3.height = sq;
+                c3.getContext("2d").drawImage(c, x0, y0, bw, bh, Math.round((sq - bw) / 2), Math.round((sq - bh) / 2), bw, bh);
+                c = c3;
+              }
+              emblemFor[data.logo] = c.toDataURL("image/png");
+              buildScene();
+            }
+          } catch(e){}
+        };
+        im.src = data.logo;
+      }
+      if(dark && (src.indexOf("data:") === 0 || src.indexOf("buddies/") === 0)){
+        if(cutFor[src]) src = cutFor[src];
+        else if(!cutFor.hasOwnProperty(src)){
+          cutFor[src] = "";
+          (function(raw){
+            var im2 = new Image();
+            im2.onload = function(){
+              try {
+                var n = 480, iw = im2.naturalWidth || n, ih = im2.naturalHeight || n, sc = n / Math.max(iw, ih);
+                var dw = Math.round(iw * sc), dh = Math.round(ih * sc), ox = Math.round((n - dw) / 2), oy = Math.round((n - dh) / 2);
+                var c1 = document.createElement("canvas"), c2 = document.createElement("canvas");
+                c1.width = c1.height = c2.width = c2.height = n;
+                var g1 = c1.getContext("2d"), g2 = c2.getContext("2d"), d = Math.max(2, Math.round(n * 0.008));
+                /* the cut: the logo's shapes as dark slots in the metal */
+                g1.drawImage(im2, ox, oy, dw, dh); g1.globalCompositeOperation = "source-in"; g1.fillStyle = "#140802"; g1.fillRect(0, 0, n, n);
+                /* the light inside: amber, nudged down-right so the slot's upper-left wall stays dark */
+                g2.drawImage(im2, ox, oy, dw, dh); g2.globalCompositeOperation = "source-in";
+                var gr = g2.createRadialGradient(n * 0.5, n * 0.45, n * 0.05, n * 0.5, n * 0.5, n * 0.55);
+                gr.addColorStop(0, "#ffd58a"); gr.addColorStop(0.5, "#ff9a2e"); gr.addColorStop(1, "#d8600e");
+                g2.fillStyle = gr; g2.fillRect(0, 0, n, n);
+                g1.globalCompositeOperation = "source-atop"; g1.drawImage(c2, d, d);
+                cutFor[raw] = c1.toDataURL("image/png");
+                buildScene();
+              } catch(e){}
+            };
+            im2.src = raw;
+          })(src);
+        }
+      }
+      if(lg.getAttribute("data-src") !== src){
+        lg.setAttribute("data-src", src);
+        lg.innerHTML = '<div class="inner"></div><img alt="" src="' + esc(src) + '"><img class="glow" alt="" src="' + esc(src) +
+          '" style="-webkit-filter:drop-shadow(0 0 5px rgba(255,200,110,.85));filter:drop-shadow(0 0 5px rgba(255,200,110,.85))">' +
+          '<img class="surge" alt="" src="' + esc(src) + '" style="-webkit-filter:brightness(2.2) drop-shadow(0 0 6px #ffe3a0) drop-shadow(0 0 18px #ffb347);filter:brightness(2.2) drop-shadow(0 0 6px #ffe3a0) drop-shadow(0 0 18px #ffb347)">' +
+          '<div class="sheen"></div>';
+      }
+    }
+    /* title: the venue name without any "estd 2017" tail */
+    var name = String(data.brewery || "On Tap").replace(/\s+(est\.?|estd\.?|established)\s*\d{4}.*$/i, "").trim();
+    /* the neon wall sign: first word white, the rest orange, a swoosh, a broken ring and a hop */
+    var t0 = el("nbtitle");
+    if(t0.getAttribute("data-name") !== name + "|" + data.tvStyle){
+      t0.setAttribute("data-name", name + "|" + data.tvStyle);
+      var words = name.split(/\s+/), w1 = words.shift() || "", w2 = words.join(" ");
+      var spans = function(txt){ var o = "", c; for(var li = 0; li < txt.length; li++){ c = txt.charAt(li); o += c === " " ? " " : '<span class="nl">' + esc(c) + '</span>'; } return o; };
+      t0.innerHTML = artTheme() && artTheme().baked ? "" : artTheme() && artTheme().sign ? '<img class="dsign" alt="" src="buddies/' + artTheme().sign + '">' : neonSign();
+    }
+    el("nbsub").textContent = "On tap \u00b7 today\u2019s craft beers";
   }
 
   /* ---------- night dimming ---------- */
@@ -792,10 +1548,12 @@
 
     var bg = data.bg || "charcoal";
     if(!/^(charcoal|chalk|oak|slate|copper|photo)$/.test(bg)) bg = "charcoal";
-    bodyClass = (rot ? "rot" + rot + " " : "") + "bg-" + bg + (data.logoBanner ? " banner" : "");
+    var styleNew = isScene(), styleDark = data.tvStyle === "dark" || !!artTheme();
+    bodyClass = (rot ? "rot" + rot + " " : "") + "bg-" + bg + (data.logoBanner ? " banner" : "") + (styleNew ? " style-new" : "") + (styleDark ? " theme-dark" : "") + (artTheme() ? " theme-art theme-" + data.tvStyle : "");
     document.body.className = bodyClass;
     applyDim();
     applyBgPhoto(bg);
+    if(styleNew){ buildScene(); document.body.style.setProperty("--wood", "url(buddies/wood.jpg)"); }
 
     /* header logo */
     var mark = el("mark");
@@ -840,6 +1598,7 @@
       main.innerHTML = '<div class="msg">Nothing on tap right now.<br>Check back soon 🍺</div>';
       el("dots").innerHTML = ""; el("foot-left").textContent = "";
       if(rotateTimer) clearInterval(rotateTimer);
+      syncBuddies([]);
       return;
     }
 
@@ -948,6 +1707,28 @@
     pageIndex = 0;
     startRotate(Math.max(6, Number(data.rotateSeconds) || 20));
     fitToCards(scale, false);
+    syncBuddies(taps);
+  }
+
+  /* New style only: the Beer Buddies, one per beer pouring (their colours), on the
+     floor strip at the bottom. Classic never loads them into the page. */
+  var budTheme = "";
+  function syncBuddies(taps){
+    var B = window.BeerBuddies; if(!B) return;
+    if(!isScene()){ if(B.running()) B.stop(); budTheme = ""; return; }
+    if(budTheme !== data.tvStyle){ if(B.running()) B.stop(); budTheme = data.tvStyle; }
+    var dark = data.tvStyle === "dark", T = artTheme();
+    var cols = [];
+    (taps || []).forEach(function(t){
+      if(t.status !== "coming" && t.status !== "kicked" && t.color) cols.push(t.color);
+    });
+    try {
+      var names = [];
+      (taps || []).forEach(function(t){ if(t.status !== "coming" && t.status !== "kicked" && t.name) names.push(t.name); });
+      if(B.beers) B.beers(names);
+      B.start(el("buddies"), cols, { zone: T ? T.z + "floor" : dark ? "dfloor" : "floor" });
+      if(el("nbledge")) B.start(el("nbledge"), cols.slice().reverse(), { zone: T ? T.z + "ledge" : dark ? "dledge" : "ledge" });
+    } catch(e){}
   }
 
   /* ---------- make sure nothing is ever clipped ----------
@@ -957,6 +1738,21 @@
 
      One scale is applied to EVERY page, not per page, so a beer is never a
      different size on one screen than another. */
+  /* Bar/Dark: shrink only an over-long name so it stays on one line (two passes: shrinking one
+     name can change what its neighbours have room for) */
+  function fitNames(){
+    if(!isScene() || !main) return;
+    for(var pass = 0; pass < 2; pass++){
+      var ns = main.querySelectorAll(".tap .name"), i, n, f;
+      for(i = 0; i < ns.length; i++){
+        n = ns[i]; if(!pass) n.style.fontSize = "";
+        if(n.scrollWidth > n.clientWidth + 1){
+          f = parseFloat(getComputedStyle(n).fontSize) || 30;
+          n.style.fontSize = Math.max(f * 0.5, f * n.clientWidth / n.scrollWidth * 0.96).toFixed(1) + "px";
+        }
+      }
+    }
+  }
   function fitToCards(startScale, allowGrow){
     var STEP = 0.035, FLOOR = 0.5, CEIL = 1.9;
     function overflowing(){
@@ -971,7 +1767,9 @@
       var s = Number(startScale) || 1;
       function apply(v){
         for(var i = 0; i < pages.length; i++) pages[i].style.setProperty("--s", v.toFixed(3));
+        fitNames();
       }
+
       /* Start clean — this may be a re-run after the fonts arrived. */
       var cards = main.querySelectorAll(".tap"), i;
       for(i = 0; i < cards.length; i++) cards[i].style.removeProperty("--s");
@@ -1000,6 +1798,7 @@
       document.fonts.ready.then(function(){ setTimeout(run, 0); });
     }
     setTimeout(run, 60);
+    setTimeout(fitNames, 900); setTimeout(fitNames, 3000);
   }
 
   function startRotate(seconds){
@@ -1011,6 +1810,7 @@
       if(ps[pageIndex]) ps[pageIndex].classList.remove("on");
       if(ds[pageIndex]) ds[pageIndex].classList.remove("on");
       pageIndex = (pageIndex + 1) % ps.length;
+      fitNames();
       if(ps[pageIndex]) ps[pageIndex].classList.add("on");
       if(ds[pageIndex]) ds[pageIndex].classList.add("on");
     }, seconds * 1000);
@@ -1132,6 +1932,24 @@
      change can be seen on the real board before anyone else sees it. The editor and
      the board are the same origin, so its draft is simply readable from here. */
   var PREVIEW   = /[?&]preview=1/.test(location.search || "");
+  /* ?style=dark | bar | classic: try a TV style on this one screen without publishing it
+     (Jesse 12-13: so the new look can be checked on a TV and stay a surprise) */
+  var FORCE_STYLE = (function(){ var m = /[?&]style=(dark|bar|classic|[a-z]{3,12})\b/i.exec(location.search || ""); return m ? m[1].toLowerCase() : ""; })();
+  /* Christmas Day (Jesse 12-13): the Christmas style switches itself on for 25 December (TV's own clock),
+     whatever style is chosen, and only once its art is actually there; "xmasAuto": false turns it off */
+  function isXmasDay(){ var n = new Date(); return n.getMonth() === 11 && n.getDate() === 25; }
+  function xmasReady(){ return !!(window.BEER_CAST && window.BEER_CAST.xsanta); }
+  var xmasOn = false;
+  function christmas(d){
+    xmasOn = !!(d && !FORCE_STYLE && d.xmasAuto !== false && isXmasDay() && xmasReady());
+    if(xmasOn) d.tvStyle = "xmas";
+    return d;
+  }
+  function forceStyle(d){
+    if(!FORCE_STYLE || !d) return d;
+    if(FORCE_STYLE === "classic") delete d.tvStyle; else d.tvStyle = FORCE_STYLE === "bar" ? "new" : FORCE_STYLE;
+    return d;
+  }
   var DRAFT_KEY = "tapdraft.v1";
   function draftData(){
     try {
@@ -1156,7 +1974,7 @@
       /* Keep the last good list so a boot before the wifi is up still shows beers. */
       try { localStorage.setItem(CACHE_KEY, stamp); } catch(e){}
       if(stamp === lastStamp) return;      /* unchanged - don't restart the rotation */
-      lastStamp = stamp; data = json; render();
+      lastStamp = stamp; data = christmas(forceStyle(json)); render();
       if(pollLevels) pollLevels();
     }
     function fail(){
@@ -1165,7 +1983,7 @@
       var cached = null;
       try { cached = localStorage.getItem(CACHE_KEY); } catch(e){}
       if(cached){
-        try { data = JSON.parse(cached); lastStamp = cached; render(); return; } catch(e){}
+        try { data = christmas(forceStyle(JSON.parse(cached))); lastStamp = cached; render(); return; } catch(e){}
       }
       data = FALLBACK; render();
     }
@@ -1193,6 +2011,8 @@
 
   load();
   setInterval(load, 60000);
+  /* at midnight going into (and out of) Christmas Day, redraw even though the beer list hasn't changed */
+  setInterval(function(){ if((!FORCE_STYLE && isXmasDay() && xmasReady() && (!data || data.xmasAuto !== false)) !== xmasOn){ lastStamp = ""; load(); } }, 60000);
 
   /* Prices change on the clock, but render() only runs when the data changes — so
      watch for the window opening or closing and redraw on the transition. */
@@ -1232,7 +2052,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261210-002405";
+  var BUILD = "20261214-103654";
 
   (function(){
     function check(){
@@ -1271,7 +2091,13 @@
     /* 1 - the doodle shower */
     function gagDoodles(){
       wrap.innerHTML = ""; wrap.className = "on";
-      var doodle = window.DOODLE || "", i, d;
+      var doodle = window.DOODLE || "", i, d, cast = [];
+      /* Bar / Dark / Celts Dolby: it rains that board's own beer buddies instead */
+      if(isScene() && window.BEER_CAST){
+        var wcast = (window.BEER_WORLDS && window.BEER_WORLDS[data.tvStyle] && window.BEER_WORLDS[data.tvStyle].cast || []).map(function(c){ return c.id; });
+        var pre = wcast.length ? new RegExp("^(" + wcast.join("|") + ")$") : data.tvStyle === "dolby" ? /^c(warrior|ghost|wizard|boar|maiden)$/ : data.tvStyle === "dark" ? /^d[a-z]+$/ : /^(guitar|chef|skater|cowboy|dancer|stout|sitter|fisher)$/;
+        for(var cn in window.BEER_CAST) if(pre.test(cn)) cast.push("buddies/chars/" + cn + "-base.webp?v=" + window.BEER_CAST[cn].v);
+      }
       for(i = 0; i < 60; i++){
         d = document.createElement("div");
         d.className = "drop";
@@ -1280,7 +2106,8 @@
         d.style.animationDuration = (2.4 + Math.random() * 3.0) + "s";
         d.style.animationDelay = (Math.random() * 6.5) + "s";
         d.style.setProperty("--spin", (Math.random() * 1440 - 720).toFixed(0) + "deg");
-        d.innerHTML = doodle;
+        d.innerHTML = cast.length ? '<img alt="" src="' + cast[i % cast.length] + '">' : doodle;
+        if(cast.length) d.style.width = (60 + Math.random() * 70) + "px";
         wrap.appendChild(d);
       }
       setTimeout(function(){ wrap.className = ""; wrap.innerHTML = ""; }, 10000);
@@ -1383,6 +2210,9 @@
       var W = 160, H = 90;                 /* 16:9, sliced to cover any screen */
       var CRAYON = ["#e4322b","#f2701c","#f5c518","#3f9e4d","#2f7fd1",
                     "#7b4fc0","#e2589b","#8b5a2b","#1b1b1b"];
+      /* chalk on the Dark chalkboard; ink, moss green and royal purple on the Dolby parchment */
+      if(isScene() && data.tvStyle === "dark") CRAYON = ["#f4f1e8","#ffd58a","#f7a8b8","#9be7c4","#a8d4ff","#fff2a8","#ffb547"];
+      else if(isScene() && data.tvStyle === "dolby") CRAYON = ["#1d1226","#3d8c1f","#6a3fa8","#2f5fb3","#b23a2a","#c99a2e","#1d1226"];
       var parts = [];
 
       function r(a, b){ return a + Math.random() * (b - a); }
@@ -1555,7 +2385,7 @@
     (function(){
       var l = document.createElement("link");
       l.rel = "stylesheet";
-      l.href = "https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap";
+      l.href = "https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Uncial+Antiqua&display=swap";
       document.head.appendChild(l);
     })();
 
@@ -1595,7 +2425,7 @@
       function once(){ if(!started){ started = true; go(); } }
       try {
         if(document.fonts && document.fonts.load){
-          document.fonts.load('700 40px "Dancing Script"', text).then(once, once);
+          document.fonts.load(isScene() && data.tvStyle === "dolby" ? '400 40px "Uncial Antiqua"' : '700 40px "Dancing Script"', text).then(once, once);
           setTimeout(once, 3000);
         } else once();
       } catch(e){ once(); }
@@ -1690,7 +2520,42 @@
       img.src = SIGNAL_URL.replace(/laugh$/, "gagimg") + "?t=" + Date.now();
     }
 
-    var GAGS = [gagDoodles, gagHistory, gagStill, gagScribble, gagFullPhoto];
+    /* 9 - a phone notification slides down the telly. From the remote: {fx:"notify", from, msg};
+       in the rotation it picks a random one (some mention what's on tap). */
+    var NOTES = [
+      ["Messages", "#34c759", "\u{1F4AC}", "Mum", "Are you eating properly? Call me. x"],
+      ["Tinder", "#fd3a73", "\u{1F525}", "It's a match!", "You and {beer} liked each other \u{1F37A}"],
+      ["Bank", "#0a84ff", "\u{1F3E6}", "Unusual activity", "Your bar tab is looking... impressive."],
+      ["Fitness", "#ff2d55", "\u{2764}\u{FE0F}", "Great job!", "12 steps today. 9 of them to the fridge."],
+      ["Uber Eats", "#06c167", "\u{1F959}", "On its way", "Your 3am kebab is 4 minutes away. Again."],
+      ["Find My", "#30d158", "\u{1F4CD}", "Phone left behind", "Your phone was left at the bar. Again."],
+      ["Weather", "#64d2ff", "\u{2600}\u{FE0F}", "Forecast", "100% chance of beer o'clock."],
+      ["Keg Monitor", "#ff9f0a", "\u{1F6A8}", "{beer}", "I feel empty inside \u{1F614}"],
+      ["Calendar", "#ff3b30", "\u{1F4C5}", "Reminder", "Drink some water. LOL just kidding."],
+      ["Screen Time", "#5e5ce6", "\u{23F3}", "Weekly report", "You looked at the tap list 412 times this week."],
+      ["Messages", "#34c759", "\u{1F4AC}", "Unknown", "New phone who dis? \u{1F440}"],
+      ["Spotify", "#1db954", "\u{1F3B5}", "Your year in music", "Top song: the sound of a can opening."]
+    ];
+    function gagNotify(j){
+      var box = el("notifgag"); if(!box){ done(400); return; }
+      var pick = NOTES[Math.floor(Math.random() * NOTES.length)], beers = [];
+      ((data && data.taps) || []).forEach(function(t){ if(t.name && t.status !== "coming" && t.status !== "kicked" && t.name.length <= 24) beers.push(t.name); });
+      var beer = beers.length ? beers[Math.floor(Math.random() * beers.length)] : "The keg";
+      var app = pick[0], col = pick[1], ico = pick[2], title = pick[3], msg = pick[4];
+      if(j && (j.note || j.from)){ var n = j.note || j; app = "Messages"; col = "#34c759"; ico = "\u{1F4AC}"; title = String(n.from || "Unknown"); msg = String(n.msg || ""); }
+      title = title.replace("{beer}", beer); msg = msg.replace("{beer}", beer);
+      box.innerHTML = '<div class="nb"><div class="ni" style="background:' + col + '">' + ico + '</div><div class="nm">' +
+        '<div class="nh"><span>' + esc(app.toUpperCase()) + '</span><span>now</span></div>' +
+        '<div class="nt">' + esc(title) + '</div><div class="nx">' + esc(msg) + '</div></div></div>';
+      box.className = "on";
+      void box.offsetWidth;
+      box.className = "on in";
+      var secs = Math.max(4, Math.min(20, Number(j && j.secs) || 8));
+      setTimeout(function(){ box.className = "on"; }, secs * 1000);
+      setTimeout(function(){ box.className = ""; box.innerHTML = ""; }, secs * 1000 + 700);
+      done(secs * 1000 + 900);
+    }
+    var GAGS = [gagDoodles, gagHistory, gagStill, gagScribble, gagFullPhoto, gagNotify];
 
     /* What the last signal actually did on this screen. Rides along on the next
        poll (&r=...) so `wrangler tail` shows it — the only way to see inside a TV. */
@@ -1703,6 +2568,8 @@
       try {
         if(j && j.fx === "jumble"){
           gagJumble(j.secs);
+        } else if(j && j.fx === "notify"){
+          gagNotify(j);
         } else if(j && j.img){
           gagPhoto(j.t, j.secs, typeof j.text === "string" ? j.text.trim().slice(0, 40) : "");
         } else if(j && typeof j.text === "string" && j.text.trim()){
@@ -1724,6 +2591,7 @@
         var j = null;
         try { j = JSON.parse(x.responseText); } catch(e){ return; }
         if(!j) return;
+        if(j.quiet) return;                                /* service out of reads: ignore, never treat as new */
         if(lastSeen === null){ lastSeen = j.t; return; }   /* first read just syncs */
         if(j.t && j.t !== lastSeen){ lastSeen = j.t; runGag(j.n, j); }
       };
