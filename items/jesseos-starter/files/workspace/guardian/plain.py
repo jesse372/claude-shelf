@@ -41,6 +41,9 @@ for line in sys.stdin.read().splitlines():
     if m and m.group(1) in R:
         w = what(m.group(1))
         print(f"- {short(m.group(1))}" + (f" ({w})" if w else "") + ": " + why(m.group(2)))
+    elif line.startswith("Auto-repaired this run:"):
+        names = sorted({short(l) for l in re.findall(r"(com\.[A-Za-z0-9._-]+?):? ", line) if l.rstrip(":") in R or l in R})
+        print("Fixed themselves this time: " + (", ".join(names) or "some jobs"))
     elif line.startswith("Stages still RED"):
         print("Not working, and could not fix themselves:")
     elif line.startswith("Already reported, still not fixed"):

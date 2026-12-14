@@ -20,6 +20,26 @@ ERR_RX = re.compile(r"Traceback \(most recent call last\)|\bFATAL\b|^fatal: |PUS
                     r"Segmentation fault|RENDER FAILED|\bERROR\b", re.M)
 
 
+# 2026-12-14: an upstream being down or rate-limiting us (Meta "(#4) Application request limit reached", Claude's
+# 5-hour usage limit, a Cloudflare 5xx) is not a broken job: re-running or "repairing" it only hammers the upstream,
+# and it sent 3 pages in one afternoon. While the job's newest log lines say so, it counts as WAITING (green,
+# no re-run, no page) for OUTAGE_GRACE_H; if it lasts longer it goes red once with a plain reason.
+OUTAGE_RX = re.compile(r"Application request limit reached|hit your (5-hour|weekly|usage) limit|usage limit reached|"
+                       r"intermittent error, please retry|not answering \(HTTP 5\d\d\)|HTTP Error 5\d\d|"
+                       r"Meta failed in the last 2 h", re.I)
+OUTAGE_GRACE_H = 1.5
+
+
+def outage(j):
+    """The upstream-outage phrase in the last lines of the job's log, or None."""
+    p = x(j.get("log"))
+    if not p or not os.path.exists(p): return None
+    with open(p, "rb") as fh:
+        fh.seek(max(0, os.path.getsize(p) - 1500)); tail = fh.read().decode("utf-8", "replace")
+    m = OUTAGE_RX.search("\n".join(tail.splitlines()[-8:]))
+    return m.group(0) if m else None
+
+
 def x(p): return os.path.expanduser(p) if p else p
 
 
@@ -113,8 +133,18 @@ def check(j, advance=False):
         if r.returncode != 0:
             why = (r.stdout.strip().splitlines() or r.stderr.strip().splitlines() or [""])[-1][:240]
             problems.append("health probe failed: " + (why or j["probe"][:80]))
+    if problems and f.get("loaded"):
+        why = outage(j)
+        if why:
+            s.setdefault("outage_since", now); h = (now - s["outage_since"]) / 3600
+            if h < OUTAGE_GRACE_H:
+                s["log_off"] = os.path.getsize(x(j["log"])); st_save(label, s)
+                return []                      # waiting on the upstream: not green_at, not a fault yet
+            problems = [f"waiting {h:.1f}h on an outside service: {why}"]
+        else:
+            s.pop("outage_since", None)
     if not problems:
-        snapshot(j); s["green_at"] = now
+        snapshot(j); s["green_at"] = now; s.pop("outage_since", None)
     st_save(label, s)
     return problems
 
@@ -184,6 +214,11 @@ def main():
         p = check(j)
         if not p: print("ok"); return 0
         did = tier1(j); p2 = check(j, advance=True)
+        # 2026-12-14: crash lines in a job's log were waved through as "self-repaired" whenever the job could not be
+        # re-run (rerun disabled / one re-run per 6h): tier1 only moved the log offset. That hid the new-ideas robot
+        # crashing for 10 days and 119 reels crashes in 2 days. Unproven = still a problem (told once: see _qc_notify).
+        if not p2 and not any(d in ("re-ran", "restarted") for d in did):
+            p2 = [x + " (not re-run, so not proven fixed)" for x in p if "new error line" in x]
         if not p2:
             print(f"self-repaired: {'; '.join(p)} -> {', '.join(did)}")
             open(os.path.join(STATE, "repaired.log"), "a").write(f"{time.strftime('%F %T')} {label}: {'; '.join(p)} -> {', '.join(did)}\n")
