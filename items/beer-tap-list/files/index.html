@@ -798,6 +798,7 @@
   .bb2-kit{position:absolute;left:0;top:0;z-index:2;will-change:transform}
   .bb2-kit img{display:block;height:100%;width:auto}
   .bb2-kit.flip .bb2-kitlabel{left:4%;right:40%}
+  .bb2-kit.roll .bb2-kitlabel,.bb2-kit.roll.flip .bb2-kitlabel{left:22%;right:22%;top:40%}
   .bb2-kitlabel{position:absolute;left:40%;right:4%;top:42%;text-align:center;font-family:'Barlow Condensed',Arial,sans-serif;font-weight:700;
     font-size:calc(2.6 * var(--u));line-height:1;color:#fff8e6;text-shadow:0 0 3px #000,0 0 6px #000,0 0 2px #000;white-space:nowrap;overflow:visible;letter-spacing:.02em}
   .bb2-drip{position:absolute;top:84%;width:calc(.5 * var(--u));height:calc(.9 * var(--u));margin-left:calc(-.25 * var(--u));border-radius:50% 50% 50% 50%/60% 60% 40% 40%;
@@ -1075,9 +1076,9 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
-<script src="buddies/worlds.js?v=20261215-005334"></script>
-<script src="buddies/chars/cast.js?v=20261215-005334"></script>
-<script src="characters.js?v=20261215-005334"></script>
+<script src="buddies/worlds.js?v=20261215-072755"></script>
+<script src="buddies/chars/cast.js?v=20261215-072755"></script>
+<script src="characters.js?v=20261215-072755"></script>
 <script>
 (function(){
   "use strict";
@@ -2063,7 +2064,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261215-005334";
+  var BUILD = "20261215-072755";
 
   (function(){
     function check(){

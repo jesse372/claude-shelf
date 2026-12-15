@@ -1,0 +1,36 @@
+{
+ "name": "Cull",
+ "short_name": "Cull",
+ "id": "/review/cull/",
+ "start_url": "/review/cull/",
+ "scope": "/",
+ "display": "standalone",
+ "background_color": "#120706",
+ "theme_color": "#120706",
+ "icons": [
+  {
+   "src": "/icons/cull-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/icons/cull-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "/icons/cull-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/icons/cull-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

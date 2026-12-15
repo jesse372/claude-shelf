@@ -1267,7 +1267,17 @@
   }
   World.prototype.placeCarry = function(b){
     var c = b.carry; if(!c) return;
-    var h = b.h * (c.h || 0.55), x = c.at != null ? c.at : b.x + b.dir * b.wd * 0.42;
+    var h = b.h * (c.h || 0.55), x, rot = 0, bob = 0;
+    if(c.roll){
+      /* a keg on its side, rolled along in front of whoever is pushing it, rocking as it goes (Jesse 12-15) */
+      var w = c.el.offsetWidth || h * 1.25;
+      x = c.at != null ? c.at : b.x + b.dir * (b.wd * 0.26 + w * 0.5);
+      if(c.at == null){ rot = Math.sin(x * 0.045) * 3.5; bob = -Math.abs(Math.sin(x * 0.09)) * h * 0.05; }
+      c.el.style.height = h.toFixed(1) + "px"; c.el.style.marginLeft = (-w * 0.5).toFixed(1) + "px"; c.el.style.marginTop = (-h).toFixed(1) + "px";
+      c.el.style.transform = c.el.style.webkitTransform = "translate3d(" + x.toFixed(1) + "px," + (this.floor + bob).toFixed(1) + "px,0) rotate(" + rot.toFixed(2) + "deg)";
+      return;
+    }
+    x = c.at != null ? c.at : b.x + b.dir * b.wd * 0.42;
     c.el.style.height = h.toFixed(1) + "px"; c.el.style.marginLeft = (-h * 0.4).toFixed(1) + "px"; c.el.style.marginTop = (-h).toFixed(1) + "px";
     c.el.style.transform = c.el.style.webkitTransform = "translate3d(" + x.toFixed(1) + "px," + this.floor.toFixed(1) + "px,0)";
     /* handles towards whoever is pushing it; the chalked name never mirrors */
@@ -1277,14 +1287,17 @@
   };
   function dropCarry(b){ if(b.carry){ var e = b.carry.el; if(e.parentNode) e.parentNode.removeChild(e); b.carry = null; } }
   /* walk off, come back with the thing, park it at a spot, (do the bit), take it back off, walk home */
-  function fetchOuting(b, src, label, spot, mid, onEnd, h){
+  function fetchOuting(b, src, label, spot, mid, onEnd, h, opt){
+    opt = opt || {}; var CW = opt.walk || WALK;
     var stand = seqIf(b.name, "stand"), st = [];
     if(stand) st.push({ f: stand, fps: 3, t: 1.4 });
     st.push({ f: WALK, fps: 6.5, cut: true, walkTo: "off", t: 99 });
-    st.push({ f: WALK, fps: 5.5, cut: true, walkTo: "spot", t: 99, meet: function(me){ me.carry = { el: carryEl(me, src, label), h: h || 0.55 }; me.w.placeCarry(me); }, say: LINES.keg });
-    st.push({ f: ["walk1"], t: 0.6, meet: function(me){ if(me.carry) me.carry.at = me.x + me.dir * me.wd * 0.42; } });
+    st.push({ f: CW, fps: 5.5, cut: true, walkTo: "spot", t: 99, meet: function(me){ me.carry = { el: carryEl(me, src, label), h: h || 0.55, roll: !!opt.roll };
+      if(opt.roll) me.carry.el.className += " roll"; me.w.placeCarry(me); }, say: LINES.keg });
+    st.push({ f: ["walk1"], t: 0.6, meet: function(me){ if(me.carry){ var c = me.carry, w = c.el.offsetWidth || 0;
+      c.at = c.roll ? me.x + me.dir * (me.wd * 0.26 + w * 0.5) : me.x + me.dir * me.wd * 0.42; me.w.placeCarry(me); } } });
     for(var i = 0; i < mid.length; i++) st.push(mid[i]);
-    st.push({ f: WALK, fps: 5.5, cut: true, walkTo: "off", t: 99, meet: function(me){ if(me.carry) me.carry.at = null; } });
+    st.push({ f: CW, fps: 5.5, cut: true, walkTo: "off", t: 99, meet: function(me){ if(me.carry) me.carry.at = null; } });
     st.push({ f: WALK, fps: 6.5, cut: true, walkTo: "home", t: 99, meet: function(me){ dropCarry(me); } });
     if(stand) st.push({ f: stand.slice().reverse(), fps: 3, t: 1.4 });
     b.outing(st, spot, function(me){ dropCarry(me); me.x = (me.rep.slot || 0.5) * me.w.W; me.dir = 1; me.fc = 1; me.show("base"); if(onEnd) onEnd(me); });
@@ -1292,7 +1305,9 @@
   function moodSeq(b, k, fallback){ return ready(b.name, k + "1") ? S(k, MOODS[k].seq) : [fallback || "base"]; }
   function kegRun(beer, rip){
     var ws = walkers().filter(function(b){ return !b.g && !b.away; }); if(!ws.length) return false;
-    var b = pick(ws), src = kit("keg", kitStyle(b.w));
+    var b = pick(ws), st = kitStyle(b.w), push = false && ready(b.name, "push1");   /* TODO when life.py's push sheets (trolley painted in) are built: wire them, then drop "false &&" */
+    /* hands on the trolley handles needs painted pushing poses; until then the keg is rolled in on its side (Jesse 12-15) */
+    var src = push ? kit("keg", st) : (kit("kegroll", st) || null), roll = !push;
     if(!src){                                              /* no keg painted yet: the old cheer, or a quiet send-off */
       if(rip){ var c = crew(); if(c.length){ var s = pick(c); s.w.say(s, fill(pick(LINES.rip), "b", beer), true); } }
       else group("toast", "New on tap: " + beer + "!");
@@ -1301,7 +1316,7 @@
     var mid = rip ? [{ f: moodSeq(b, "sad"), fps: 1, t: 6, say: [fill(pick(LINES.rip), "b", beer)], keep: true,
                        meet: function(){ crew().forEach(function(m){ if(m !== b && !m.g && m.rep._sad && usable(m, "_sad")) m.pend = { act: "_sad", t: rnd(0.2, 1.5) }; }); } }]
                   : [{ f: ["walk1"], t: 1.2, meet: function(){ group("toast", "New on tap: " + beer + "!"); } }, { f: ["walk1"], t: 4 }];
-    fetchOuting(b, src, rip ? "RIP " + beer : beer, rnd(0.35, 0.6) * b.w.W, mid, null, 0.78);
+    fetchOuting(b, src, null, rnd(0.35, 0.6) * b.w.W, mid, null, roll ? 0.42 : 0.78, { roll: roll, walk: push ? S("push", [1, 2, 3, 4]) : null });
     return true;
   }
   function bucketRun(){
@@ -1408,7 +1423,7 @@
       w.W * 0.58, function(me){ var i = w.buddies.indexOf(me); if(i !== -1) w.buddies.splice(i, 1); if(me.el.parentNode) me.el.parentNode.removeChild(me.el); });
   }
   function lifeTick(dt){
-    if(!LIFE.kitAsked){ LIFE.kitAsked = true; worlds.forEach(function(w){ kit("keg", kitStyle(w)); kit("bucket", kitStyle(w)); }); }
+    if(!LIFE.kitAsked){ LIFE.kitAsked = true; worlds.forEach(function(w){ kit("keg", kitStyle(w)); kit("kegroll", kitStyle(w)); kit("bucket", kitStyle(w)); }); }
     LIFE.moodT -= dt; if(LIFE.moodT <= 0){ LIFE.moodT = 60; moodTick(); }
     LIFE.wxT -= dt; if(LIFE.wxT <= 0){ LIFE.wxT = 1800; fetchWeather(); }
     dripTick(dt);
