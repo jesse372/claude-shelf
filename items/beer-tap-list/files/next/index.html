@@ -97,6 +97,7 @@
     -webkit-transition:opacity 3s ease;transition:opacity 3s ease;
   }
   body.dimmed #dimveil{opacity:.58}
+  body.lightsout #dimveil{opacity:.82}      /* closing time, on command */
 
   html,body{height:100%}
   body{
@@ -1076,9 +1077,9 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
-<script src="buddies/worlds.js?v=20261215-072755"></script>
-<script src="buddies/chars/cast.js?v=20261215-072755"></script>
-<script src="characters.js?v=20261215-072755"></script>
+<script src="buddies/worlds.js?v=20261217-162908"></script>
+<script src="buddies/chars/cast.js?v=20261217-162908"></script>
+<script src="characters.js?v=20261217-162908"></script>
 <script>
 (function(){
   "use strict";
@@ -1537,7 +1538,9 @@
   }
 
   /* ---------- night dimming ---------- */
+  var lightsOut = 0;                      /* closing time on command: lights stay down until this moment */
   function applyDim(){
+    if(Date.now() < lightsOut && isScene()){ document.body.className = bodyClass + " lightsout"; return; }
     if(!data || !data.dimAtNight){ document.body.className = bodyClass; return; }
     var from = Number(data.dimFrom); if(isNaN(from)) from = 22;
     var to   = Number(data.dimTo);   if(isNaN(to))   to   = 7;
@@ -1982,6 +1985,7 @@
 
     function apply(json){
       if(done) return; done = true;
+      if(heldBack(json)) return;           /* the website is still catching up with what was just sent live */
       var stamp = JSON.stringify(json);
       /* Keep the last good list so a boot before the wifi is up still shows beers. */
       try { localStorage.setItem(CACHE_KEY, stamp); } catch(e){}
@@ -2020,6 +2024,57 @@
       xhr.send();
     } catch(e){ fail(); }
   }
+
+  /* ---------- the live line ----------
+     A publish is sent straight to every TV over a WebSocket, so it shows in a second or
+     two instead of waiting for the website to rebuild. The minute-by-minute load() below
+     stays as the safety net. Until the website has caught up it still serves the OLD list,
+     so anything that isn't the list just sent is ignored, for ten minutes at most. */
+  var liveStampV = "", liveHold = 0, LIVE_HOLD_MS = 600000;
+  function heldBack(json){
+    if(!liveHold) return false;
+    if(Date.now() > liveHold || JSON.stringify(json) === liveStampV){ liveHold = 0; return false; }
+    return true;
+  }
+  (function(){
+    var local = /[?&]live=(ws:\/\/127\.0\.0\.1:\d+)/.exec(decodeURIComponent(location.search || ""));
+    /* only the real site connects by itself, so test copies never touch the live service */
+    if(PREVIEW || /[?&]demo=/.test(location.search || "") || !window.WebSocket) return;
+    if(!local && !/\.github\.io$/.test(location.hostname)) return;
+    var url = (local ? local[1] : WORKER_BASE.replace(/^http/, "ws")) + "/live";
+    var ws = null, wait = 2000, heard = 0;
+
+    function got(m){
+      var j; try { j = JSON.parse(m); } catch(e){ return; }
+      if(!j || !(j.age < LIVE_HOLD_MS)) return;       /* old news: the website has it by now */
+      if(!j.taps){ liveHold = 0; return; }
+      var stamp = JSON.stringify(j.taps);
+      liveStampV = stamp; liveHold = Date.now() + LIVE_HOLD_MS - j.age;
+      if(stamp === lastStamp) return;
+      try { localStorage.setItem(CACHE_KEY, stamp); } catch(e){}
+      lastStamp = stamp; data = christmas(forceStyle(j.taps)); render();
+      if(pollLevels) pollLevels();
+    }
+    function open(){
+      var me;
+      try { me = ws = new WebSocket(url); } catch(e){ again(); return; }
+      heard = Date.now();
+      me.onopen = function(){ wait = 2000; };
+      me.onmessage = function(e){ heard = Date.now(); if(e.data !== "pong") got(e.data); };
+      me.onclose = function(){ if(ws === me){ ws = null; again(); } };
+    }
+    function again(){
+      setTimeout(open, wait + Math.random() * 1000);
+      wait = Math.min(wait * 2, 60000);
+    }
+    open();
+    /* wifi can drop without the socket noticing: no answer for a while means start again */
+    setInterval(function(){
+      if(!ws) return;
+      if(Date.now() - heard > 75000){ var dead = ws; ws = null; try { dead.close(); } catch(e){} again(); return; }
+      if(ws.readyState === 1) try { ws.send("ping"); } catch(e){}
+    }, 25000);
+  })();
 
   load();
   setInterval(load, 60000);
@@ -2064,7 +2119,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261215-072923";
+  var BUILD = "20261217-163022";
 
   (function(){
     function check(){
@@ -2580,6 +2635,30 @@
       try {
         if(j && j.fx === "jumble"){
           gagJumble(j.secs);
+        } else if(j && j.fx === "smoko"){
+          /* an extra smoko on command: about 3.5 minutes, only where there are characters to have it */
+          var BB = window.BeerBuddies;
+          if(BB && BB.running()) BB.smoko(); else report = "nosmoko";
+          done(1000);
+        } else if(j && (j.fx === "keg" || j.fx === "rip")){
+          /* play the new-beer delivery (or the send-off) with a beer that's on; the list itself doesn't change */
+          var BK = window.BeerBuddies, on = (data.taps || data.beers || []).filter(function(t){ return t.name && t.status !== "coming" && t.status !== "kicked"; });
+          var nm = typeof j.text === "string" && j.text.trim() ? j.text.trim().slice(0, 40) : on.length ? String(on[Math.floor(Math.random() * on.length)].name).trim() : "";
+          if(BK && BK.running() && nm) BK.delivery(nm, j.fx === "rip"); else report = "nokeg";
+          done(1000);
+        } else if(j && /^(day|night|guest|lost|ladder)$/.test(j.fx || "")){
+          /* the rest of the characters' big moments, on command */
+          var BD = window.BeerBuddies;
+          if(!BD || !BD.running()) report = "nocrew";
+          else if(j.fx === "day") BD.day();
+          else if(j.fx === "night"){                       /* home time: the crew leave, lights out, then straight back on for the morning */
+            BD.day(38);
+            setTimeout(function(){ lightsOut = Date.now() + 10000; applyDim(); setTimeout(applyDim, 10100); }, 28000);
+          }
+          else if(j.fx === "guest") BD.guest();
+          else if(j.fx === "lost") BD.lose();
+          else (function up(n){ if(!BD.ladderAny() && n) setTimeout(function(){ up(n - 1); }, 3000); })(20);   /* when someone's free */
+          done(1000);
         } else if(j && j.fx === "notify"){
           gagNotify(j);
         } else if(j && j.img){

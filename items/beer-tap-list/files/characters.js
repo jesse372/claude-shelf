@@ -25,19 +25,28 @@
   function has(c, f){ return !!(CAST[c] && CAST[c].frames[f]); }
   /* frames trickle in after the board starts (Fire TV: decoding ~240 pictures at once stalled it),
      and a move is only picked once all its pictures have arrived */
-  var LOADED = {}, LOADQ = [], loading = false;
+  var LOADED = {}, LOADQ = [], QP = {}, flying = 0;      /* QP: each queued picture's turn, lowest first */
   function ready(c, f){ return has(c, f) && !!LOADED[c + "-" + f]; }
-  function want(c, f, first){
-    var k = c + "-" + f; if(!has(c, f) || LOADED[k]) return;
-    var at = LOADQ.indexOf(k); if(at !== -1){ if(!first) return; LOADQ.splice(at, 1); }
-    if(first) LOADQ.unshift(k); else LOADQ.push(k); pump();
+  function want(c, f, first, turn){
+    var k = c + "-" + f, p = first ? -1 : turn == null ? 50 : turn, i; if(!has(c, f) || LOADED[k] === 1 || LOADED[k] === 0) return;
+    if(QP[k] != null){ if(QP[k] <= p && !first) return; LOADQ.splice(LOADQ.indexOf(k), 1); }
+    QP[k] = p;
+    if(first) LOADQ.unshift(k);
+    else { for(i = LOADQ.length; i > 0 && QP[LOADQ[i - 1]] > p; i--){} LOADQ.splice(i, 0, k); }
+    pumpSoon();
   }
+  /* several at once (one at a time left the crew standing still for minutes, Jesse 12-17): six while
+     everyone is getting their first few moves, then two, so a Fire TV isn't kept busy in the background */
+  var pumpT = null;
+  function pumpSoon(){ if(!pumpT) pumpT = setTimeout(function(){ pumpT = null; pump(); }, 0); }
   function pump(){
-    if(loading || !LOADQ.length) return;
-    loading = true;
-    var k = LOADQ.shift(), i = k.indexOf("-"), c = k.slice(0, i), f = k.slice(i + 1), im = new Image();
-    im.onload = im.onerror = function(){ LOADED[k] = 1; setTimeout(function(){ loading = false; pump(); }, 40); };
-    im.src = src(c, f);
+    while(LOADQ.length && flying < (QP[LOADQ[0]] < 6 ? 6 : 2)) fetchOne(LOADQ.shift());
+  }
+  function fetchOne(k){
+    var i = k.indexOf("-"), im = new Image(), calm = QP[k] >= 6;
+    delete QP[k]; LOADED[k] = 0; flying++;               /* 0 = on its way, 1 = here */
+    im.onload = im.onerror = function(){ LOADED[k] = 1; setTimeout(function(){ flying--; pump(); }, calm ? 40 : 0); };
+    im.src = src(k.slice(0, i), k.slice(i + 1));
   }
   function src(c, f){ return BASE + c + "-" + f + ".webp?v=" + (CAST[c] ? CAST[c].v : 1); }
   function keys(o){ var k, out = []; for(k in o) if(o.hasOwnProperty(k)) out.push(k); return out; }
@@ -1196,7 +1205,9 @@
     return KIT[k] || (style !== "dark" && KIT[name + "-dark"]) || null;
   }
   function nowH(){ var d = new Date(); return d.getHours() + d.getMinutes() / 60; }
-  function isClosed(){ var h = nowH(), o = LIFE.open, c = LIFE.close; if(o === c) return false;
+  function isClosed(){
+    if(LIFE.shutTill){ if(Date.now() < LIFE.shutTill) return true; LIFE.shutTill = 0; }      /* playing the day on command */
+    var h = nowH(), o = LIFE.open, c = LIFE.close; if(o === c) return false;
     var dow = new Date().getDay(); if((dow === 5 || dow === 6) && o < c) c = 24;      /* Friday + Saturday: open till midnight (Jesse 12-14) */
     return o < c ? (h < o || h >= c) : (h >= c && h < o); }
   function dayMood(){
@@ -1472,23 +1483,27 @@
   var cancelFrame = window.cancelAnimationFrame || window.webkitCancelAnimationFrame || clearTimeout;
   /* fetch only the characters this board actually shows (a Fire TV has little memory to spare) */
   var preloaded = {};
-  /* queue this zone's pictures: every character's resting pose first, then walks, then the rest of
-     each character's moves taken in turns, so everyone gets new moves early */
+  /* queue this zone's pictures in turns shared by BOTH zones (floor and shelf): resting poses, then one
+     quick move each, then walks, then another move each and so on, so nobody waits for somebody else */
   function preload(zone){
     if(preloaded[zone]) return; preloaded[zone] = true;
     var cs = [], c, f, lists = {}, more = true, i;
     for(c in CAST) if(CAST.hasOwnProperty(c) && ACTS[c] && ACTS[c].zone === zone) cs.push(c);
     for(i = cs.length - 1; i >= 0; i--){ want(cs[i], "base", true); if(cs[i] === "chef") want("chef", "nogrill", true); }
-    for(i = 0; i < cs.length; i++) for(var w = 1; w <= 4; w++) want(cs[i], "walk" + w);
+    for(i = 0; i < cs.length; i++) for(var w = 1; w <= 4; w++) want(cs[i], "walk" + w, false, ACTS[cs[i]].fixed ? 3 : 0);
     /* whole moves at a time, characters taking turns, so everyone has something to do within seconds */
     for(i = 0; i < cs.length; i++){
       var r = ACTS[cs[i]], acts = [], k;
       for(k in r) if(r.hasOwnProperty(k) && r[k] && (r[k].seq || r[k].shuffle)) acts.push(r[k].seq || r[k].shuffle);
       acts.sort(function(){ return Math.random() - 0.5; });
+      /* the first one is the quickest to fetch: something to do straight away */
+      var cost = function(a){ var n = 0, s = {}; for(var z = 0; z < a.length; z++) if(a[z] !== "base" && !s[a[z]]){ s[a[z]] = 1; n++; } return n || 99; }, b0 = 0;
+      for(var z0 = 1; z0 < acts.length; z0++) if(cost(acts[z0]) < cost(acts[b0])) b0 = z0;
+      if(b0) acts.unshift(acts.splice(b0, 1)[0]);
       var rest = []; for(f in CAST[cs[i]].frames) if(CAST[cs[i]].frames.hasOwnProperty(f)) rest.push([f]);
       lists[cs[i]] = acts.concat(rest);
     }
-    while(more){ more = false; for(i = 0; i < cs.length; i++){ var l = lists[cs[i]]; if(l.length){ var grp = l.shift(); for(var q = 0; q < grp.length; q++) want(cs[i], grp[q]); more = true; } } }
+    for(var turn = 1; more; turn++){ more = false; for(i = 0; i < cs.length; i++){ var l = lists[cs[i]]; if(l.length){ var grp = l.shift(); for(var q = 0; q < grp.length; q++) want(cs[i], grp[q], false, turn); more = true; } } }
   }
   function frame(){
     raf = reqFrame(frame);
@@ -1521,6 +1536,9 @@
       if(raf) cancelFrame(raf); raf = null; window.removeEventListener("resize", onResize);
       for(var i = 0; i < worlds.length; i++){ var s = worlds[i].stage; while(s.firstChild) s.removeChild(s.firstChild); }
       worlds = [];
+      /* another style is next: its pictures must not queue behind what was left of this one */
+      LOADQ = []; QP = {}; preloaded = {};
+      LIFE.kitAsked = false;                             /* and it needs its own keg */
     },
     running: function(){ return worlds.length > 0; },
     /* for testing: what everyone is doing right now */
@@ -1547,6 +1565,11 @@
     where: function(lat, lon){ LIFE.lat = lat; LIFE.lon = lon; LIFE.wxT = 0; },
     weather: function(w){ LIFE.wx = w; LIFE.moodT = 0; },
     keg: function(beer, rip){ return kegRun(beer, rip); },
+    /* the whole crew knocks off, then strolls back in as if it's opening time */
+    day: function(secs){ LIFE.shutTill = Date.now() + (secs || 35) * 1000; },
+    ladderAny: function(){ var ws = walkers().filter(canLadder); if(!ws.length || smokoNow() || roaming()) return false; ladderOuting(pick(ws)); return true; },
+    /* play a delivery (or a send-off) on command, in turn, without touching the beer list */
+    delivery: function(beer, rip){ if(beer){ (rip ? LIFE.goneBeers : newBeers).unshift(beer); LIFE.kegT = 0; } },
     bucket: function(){ bucketRun(); },
     knock: function(){ LIFE.closed = true; knockOff(false); },
     reopen: function(){ LIFE.closed = false; walkers().forEach(function(b, k){ b._arr = Date.now() + k * 4000; }); LIFE.open = 0; LIFE.close = 0; },

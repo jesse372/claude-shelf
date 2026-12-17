@@ -981,9 +981,9 @@ body.ak a{color:inherit;text-decoration:none}
     <button class="btn-ghost" id="print-m">Print menu</button>
   </div>
   <h2>Screen</h2>
-  <div class="card tvstylecard" id="tvstylecard" hidden>
+  <div class="card tvstylecard" id="tvstylecard">
     <div class="tvstylehead"><strong>TV style</strong>
-      <div class="hint">Bar, Dark and Celts Dolby are animated boards with the beer buddies. Classic is the original.</div></div>
+      <div class="hint">Pick a look, then publish to put it on the TVs. Classic is the original; the others are animated with the beer buddies.</div></div>
     <div class="segs" id="tvStyle" role="radiogroup" aria-label="TV style">
       <button type="button" class="seg" data-v="classic" role="radio"><img alt="" src="buddies/previews/classic.webp" loading="lazy"><span>Classic</span></button>
       <button type="button" class="seg" data-v="new" role="radio"><img alt="" src="buddies/previews/bar.webp" loading="lazy"><span>Bar</span></button>
@@ -2310,14 +2310,6 @@ body.ak a{color:inherit;text-decoration:none}
       b.querySelector("span").textContent = WS[id].name || id; box.appendChild(b);
     }
   })();
-  /* The TV styles are a surprise (Jesse 12-13): hidden unless this device was opened once with
-     edit.html?styles=on (remembered on this device only); ?styles=off hides them again. */
-  (function(){
-    var m = /[?&]styles=(on|off)\b/.exec(location.search || "");
-    try { if(m) { if(m[1] === "on") localStorage.setItem("tapedit.styles", "1"); else localStorage.removeItem("tapedit.styles"); } } catch(e){}
-    var on = false; try { on = localStorage.getItem("tapedit.styles") === "1"; } catch(e){}
-    var c = $("tvstylecard"); if(c) c.hidden = !on;
-  })();
   $("tvStyle").addEventListener("click", function(e){
     var b = e.target.closest(".seg"); if(!b) return;
     /* Classic is the default, so it is stored as no setting at all: picking New then
@@ -2854,6 +2846,7 @@ body.ak a{color:inherit;text-decoration:none}
      says nothing. So after publishing, watch the live file until it actually changes.
 
      The API path needs none of this: it writes the row the board reads. */
+  var onTVs = false;                  /* the last publish went down the live line to at least one screen */
   function verifyPublished(){
     if(usingApi()) return;
     var want = lastWrittenVersion;
@@ -2869,7 +2862,7 @@ body.ak a{color:inherit;text-decoration:none}
         var got = null;
         try { got = (JSON.parse(x.responseText) || {}).updated; } catch(e){}
         if(got === want){
-          setStatus("Published — it's live, and the screens update within a minute.");
+          setStatus(onTVs ? "Published. It's on the TVs now." : "Published — it's live, and the screens update within a minute.");
           return;
         }
         again();
@@ -2884,7 +2877,7 @@ body.ak a{color:inherit;text-decoration:none}
                     "Publish again. Your changes are not lost.", "err");
           return;
         }
-        setStatus("Published — waiting for the website to catch up…");
+        if(!onTVs) setStatus("Published — waiting for the website to catch up…");
         setTimeout(poll, 8000);
       }
     })();
@@ -2980,7 +2973,8 @@ body.ak a{color:inherit;text-decoration:none}
           published = JSON.parse(JSON.stringify(data));
           clearDraft();
           adoptPublished();
-          setStatus("Published. The TV updates within a minute.", "ok");
+          onTVs = !!j.live;                /* how many screens it was sent straight to */
+          setStatus(onTVs ? "Published. It's on the TVs now." : "Published. The TV updates within a couple of minutes.", "ok");
           verifyPublished();
           setTimeout(offerAlerts, 1500);
           return;

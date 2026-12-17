@@ -7,7 +7,7 @@
   "perPage": "auto",
   "rotateSeconds": 10,
   "hideKicked": false,
-  "updated": "2026-12-13T10:16:49.943Z",
+  "updated": "2026-12-17T08:04:06.875Z",
   "taps": [
     {
       "num": 1,
@@ -328,5 +328,6 @@
   "sensors": {
     "on": false
   },
-  "artwork": true
+  "artwork": true,
+  "tvStyle": "dark"
 }

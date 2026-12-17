@@ -11,6 +11,7 @@
  *   /publish  { password, message, files[] }  -> { ok }   files: [{ path, content }]
  *   /laugh    {} | {n} | {text,secs} | {img,secs} | {fx,secs}  -> the TVs run a gag
  *   /auto     { on, from, to }                -> hourly gag schedule (GET reads it)
+ *   /live     (GET, WebSocket)                -> the TVs listen here; a publish arrives at once
  *
  * A cron trigger (wrangler.toml, top of every hour) fires the next gag in the
  * rotation by itself when /auto says it may, so the board has a laugh on the hour
@@ -328,6 +329,65 @@ async function pushAll(env, title, body) {
   return { sent, devices: subs.length };
 }
 
+/**
+ * The live line to the TVs. GitHub Pages takes 30-50 s to rebuild and the boards only
+ * look once a minute, so a publish used to take up to two minutes to show. Now it is
+ * also sent down these sockets the moment it is saved.
+ *
+ * Sockets hibernate and pings are answered without waking the object, so idle TVs
+ * cost next to nothing. If this is ever down, the boards still poll as before.
+ */
+export class LiveBoard {
+  constructor(state) {
+    this.state = state;
+    state.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+  }
+
+  async fetch(request) {
+    if (request.headers.get("Upgrade") === "websocket") {
+      if (this.state.getWebSockets().length >= 200) return new Response("Full", { status: 503 });
+      const pair = new WebSocketPair();
+      this.state.acceptWebSocket(pair[1]);
+      // A TV that was reconnecting at the moment of a publish must not miss it.
+      const last = await this.state.storage.get("last");
+      if (last) pair[1].send(this.frame(last));
+      return new Response(null, { status: 101, webSocket: pair[0] });
+    }
+    // Only the publish route below reaches this; the public /live route is upgrade-only.
+    const { taps } = await request.json();
+    const last = { taps, at: Date.now() };          // taps null = "go back to reading the website"
+    await this.state.storage.put("last", last);
+    let sent = 0;
+    for (const ws of this.state.getWebSockets()) {
+      try { ws.send(this.frame(last)); sent++; } catch (e) {}
+    }
+    return new Response(JSON.stringify({ sent }));
+  }
+
+  frame(last) {
+    return '{"age":' + (Date.now() - last.at) + ',"taps":' + (last.taps || "null") + "}";
+  }
+
+  webSocketMessage() {}
+  webSocketClose(ws, code) { try { ws.close(code === 1005 || code === 1006 ? 1000 : code); } catch (e) {} }
+  webSocketError() {}
+}
+
+const liveStub = (env) => env.LIVE.get(env.LIVE.idFromName("board"));
+
+/** Send a saved list to every TV. Never throws: the list is already safe on GitHub. */
+async function pushLive(env, files) {
+  try {
+    const f = files.find((x) => x.path === "taps.json");
+    if (!f) return 0;
+    // A new background photo only exists once Pages has rebuilt, so that one goes the slow way.
+    const slow = files.some((x) => x.path === "bgphoto.json");
+    const taps = slow ? null : JSON.stringify(JSON.parse(f.content));
+    const r = await liveStub(env).fetch("https://live/", { method: "POST", body: JSON.stringify({ taps }) });
+    return slow ? 0 : (await r.json()).sent;
+  } catch (e) { console.log("live push failed", String(e)); return 0; }
+}
+
 export default {
   async fetch(request, env) {
     const cors = corsHeaders(env, request);
@@ -351,6 +411,11 @@ export default {
         try { await cache.put(key, new Response(JSON.stringify(sig), { headers: { "Content-Type": "application/json", "Cache-Control": "max-age=8" } })); } catch (e) {}
       }
       return json(sig, 200, { ...cors, "Cache-Control": "no-store" });
+    }
+
+    if (route === "/live") {
+      if (request.headers.get("Upgrade") !== "websocket") return json({ ok: false, error: "WebSocket only" }, 426, cors);
+      return liveStub(env).fetch(request);
     }
 
     // Phone alerts: the public key, and the message a push is about (the app shows it).
@@ -497,6 +562,7 @@ export default {
         const r = await putFile(env, f.path, f.content, body.message);
         if (!r.ok) return json({ ok: false, error: r.error }, 502, cors);
       }
+      const live = await pushLive(env, files);
       // The useful alert the app offers: the list is live (at most one per 30 min, only if a phone opted in)
       if (env.VAPID_PUBLIC && files.some((f) => f.path === "taps.json")) {
         try {
@@ -507,7 +573,7 @@ export default {
           }
         } catch (e) {}
       }
-      return json({ ok: true }, 200, cors);
+      return json({ ok: true, live }, 200, cors);
     }
 
     return json({ ok: false, error: "Unknown route" }, 404, cors);

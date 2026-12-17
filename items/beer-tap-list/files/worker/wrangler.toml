@@ -18,6 +18,16 @@ ALLOWED_ORIGIN = "https://jesse372.github.io"
 binding = "SIGNAL"
 id = "7dd65713fe9b4571a451abbd7e6031df"
 
+# The live line to the TVs: every board keeps a WebSocket open to this one object,
+# and a publish is sent down it straight away (no waiting for GitHub Pages).
+[[durable_objects.bindings]]
+name = "LIVE"
+class_name = "LiveBoard"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LiveBoard"]
+
 # The hourly gag: the top of every hour (UTC on the schedule, Perth hours inside).
 # /auto in KV decides whether it actually fires.
 [triggers]

@@ -6,6 +6,8 @@ PORT="${2:-9222}"
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 [ -x "$CHROME" ] || { echo "Chrome not found at $CHROME" >&2; exit 1; }
 pkill -f "remote-debugging-port=$PORT" 2>/dev/null || true
+sleep 0.5
+if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then echo "port $PORT is already in use by something else (maybe a tunnel to the MacBook Pixieset editor): pick another port" >&2; exit 1; fi
 DIR="/tmp/chrome-probe-$NAME"
 rm -rf "$DIR" 2>/dev/null || true
 "$CHROME" --headless=new --disable-gpu --hide-scrollbars \
