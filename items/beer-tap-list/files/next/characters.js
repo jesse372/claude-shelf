@@ -1303,11 +1303,13 @@
     var stand = seqIf(b.name, "stand"), st = [];
     if(stand) st.push({ f: stand, fps: 3, t: 1.4 });
     st.push({ f: WALK, fps: 6.5, cut: true, walkTo: "off", t: 99 });
-    st.push({ f: CW, fps: 5.5, cut: true, walkTo: "spot", t: 99, meet: function(me){ me.carry = { el: carryEl(me, src, label), h: h || 0.55, roll: !!opt.roll };
-      if(opt.roll) me.carry.el.className += " roll"; me.w.placeCarry(me); }, say: LINES.keg });
+    st.push({ f: CW, fps: 5.5, cut: true, walkTo: "spot", t: 99, say: LINES.keg, meet: opt.push ? null : function(me){ me.carry = { el: carryEl(me, src, label), h: h || 0.55, roll: !!opt.roll };
+      if(opt.roll) me.carry.el.className += " roll"; me.w.placeCarry(me); } });
     st.push({ f: ["walk1"], t: 0.6, meet: function(me){ if(me.carry){ var c = me.carry, w = c.el.offsetWidth || 0;
       c.at = c.roll ? me.x + me.dir * (me.wd * 0.26 + w * 0.5) : me.x + me.dir * me.wd * 0.42; me.w.placeCarry(me); } } });
-    for(var i = 0; i < mid.length; i++) st.push(mid[i]);
+    for(var i = 0; i < mid.length; i++){ var m = mid[i];
+      if(opt.push){ m = { f: ["push1"], fps: 0.5, t: m.t, say: m.say, keep: m.keep, meet: m.meet }; }   /* parked: keeps hold of the trolley */
+      st.push(m); }
     st.push({ f: CW, fps: 5.5, cut: true, walkTo: "off", t: 99, meet: function(me){ if(me.carry) me.carry.at = null; } });
     st.push({ f: WALK, fps: 6.5, cut: true, walkTo: "home", t: 99, meet: function(me){ dropCarry(me); } });
     if(stand) st.push({ f: stand.slice().reverse(), fps: 3, t: 1.4 });
@@ -1316,9 +1318,9 @@
   function moodSeq(b, k, fallback){ return ready(b.name, k + "1") ? S(k, MOODS[k].seq) : [fallback || "base"]; }
   function kegRun(beer, rip){
     var ws = walkers().filter(function(b){ return !b.g && !b.away; }); if(!ws.length) return false;
-    var b = pick(ws), st = kitStyle(b.w), push = false && ready(b.name, "push1");   /* TODO when life.py's push sheets (trolley painted in) are built: wire them, then drop "false &&" */
+    var b = pick(ws), st = kitStyle(b.w), push = ready(b.name, "push1") && ready(b.name, "push4");   /* painted pushing a keg trolley, hands on the handles */
     /* hands on the trolley handles needs painted pushing poses; until then the keg is rolled in on its side (Jesse 12-15) */
-    var src = push ? kit("keg", st) : (kit("kegroll", st) || null), roll = !push;
+    var src = push ? "painted" : (kit("kegroll", st) || null), roll = !push;
     if(!src){                                              /* no keg painted yet: the old cheer, or a quiet send-off */
       if(rip){ var c = crew(); if(c.length){ var s = pick(c); s.w.say(s, fill(pick(LINES.rip), "b", beer), true); } }
       else group("toast", "New on tap: " + beer + "!");
@@ -1327,7 +1329,7 @@
     var mid = rip ? [{ f: moodSeq(b, "sad"), fps: 1, t: 6, say: [fill(pick(LINES.rip), "b", beer)], keep: true,
                        meet: function(){ crew().forEach(function(m){ if(m !== b && !m.g && m.rep._sad && usable(m, "_sad")) m.pend = { act: "_sad", t: rnd(0.2, 1.5) }; }); } }]
                   : [{ f: ["walk1"], t: 1.2, meet: function(){ group("toast", "New on tap: " + beer + "!"); } }, { f: ["walk1"], t: 4 }];
-    fetchOuting(b, src, null, rnd(0.35, 0.6) * b.w.W, mid, null, roll ? 0.42 : 0.78, { roll: roll, walk: push ? S("push", [1, 2, 3, 4]) : null });
+    fetchOuting(b, src, null, rnd(0.35, 0.6) * b.w.W, mid, null, roll ? 0.42 : 0.78, { roll: roll, push: push, walk: push ? S("push", [1, 2, 3, 4]) : null });
     return true;
   }
   function bucketRun(){
