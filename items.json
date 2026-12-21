@@ -1,7 +1,7 @@
 {
   "title": "Jesse's Claude Shelf",
   "site": "https://jesse372.github.io/claude-shelf/",
-  "updated": "2026-12-20T19:15:51+00:00",
+  "updated": "2026-12-21T11:51:28+00:00",
   "items": [
     {
       "slug": "beer-tap-list",
@@ -314,7 +314,7 @@
       "title": "Little Bird World",
       "emoji": "🐦",
       "type": "website",
-      "summary": "An original 3D island with a bird that explores, eats, rests and makes pebble art. Browser simulation with changing needs, visitor gifts and saved memories; no AI model or paid API required.",
+      "summary": "A private AI bird with his own island town, running entirely in the cloud on Cloudflare's free AI allowance. He keeps busy between thoughts, remembers, gossips with neighbours, makes songs and drawings, reads Wikipedia, keeps a diary and answers in seconds.",
       "how_to_use": "Ask Claude to download this project, run npm start with Node 20 or newer, and open http://127.0.0.1:4173. All site files are in dist for static hosting.",
       "requires": "A WebGL-capable browser; Node 20+ for the included local server.",
       "tags": [],
