@@ -116,6 +116,28 @@ export function createWorld(container, state, town, opts = {}) {
     else { add(geo.sphere, c, [0, .02, 0], [.62, .5, .62], hat); add(geo.sphere, '#f3ede4', [0, .3, 0], [.16, .16, .16], hat); }
   }
 
+  // ---------- Tuppence the hermit crab: trundles after him, or does whatever she is doing ----------
+  const crab = new T.Group(); scene.add(crab); crab.scale.setScalar(1.15); const shell = new T.Group(); crab.add(shell);
+  add(new T.SphereGeometry(.24, 14, 10), '#c98a5e', [0, .27, -.06], [1, .95, 1.05], shell); add(new T.SphereGeometry(.17, 12, 8), '#e0ad7f', [.05, .43, -.13], [1, .9, 1], shell); add(new T.SphereGeometry(.1, 10, 8), '#f0cfa5', [.09, .55, -.19], [1, 1, 1], shell);
+  const face = new T.Group(); crab.add(face); add(new T.SphereGeometry(.13, 10, 8), '#e8664a', [0, .13, .17], [1.15, .75, 1], face);
+  for (const q of [-1, 1]) { add(new T.CylinderGeometry(.014, .014, .15, 5), '#e8664a', [q * .06, .26, .23], [1, 1, 1], face); add(new T.SphereGeometry(.035, 8, 6), '#20302d', [q * .06, .35, .23], [1, 1, 1], face); add(new T.SphereGeometry(.07, 8, 6), '#e8664a', [q * .19, .1, .27], [1, .8, 1.35], face); for (let i = 0; i < 3; i++) { const l = add(new T.CylinderGeometry(.018, .012, .2, 4), '#d9583d', [q * (.17 + i * .02), .07, .1 - i * .1], [1, 1, 1], face, false); l.rotation.z = q * .95; } }
+  const crabAt = { x: state.position.x + 1.4, z: state.position.z + 1 };
+  function crabStep(p, t, dt) {
+    const st = (state.pal || {}).state || 'following', away = st === 'ahead' ? -2.6 : st === 'close' ? .55 : st === 'busy' || st === 'digging' || st === 'staring' ? 2.3 : 1.5, h = bird.rotation.y + (st === 'close' ? .8 : .5);
+    const gx = p.x - Math.sin(h) * away, gz = p.z - Math.cos(h) * away, dx = gx - crabAt.x, dz = gz - crabAt.z, d = Math.hypot(dx, dz), stay = st === 'sulking' && d < 9;
+    if (d > 26) { crabAt.x = gx; crabAt.z = gz; } else if (d > .25 && !stay) { const v = Math.min(d, dt * (d > 4 ? 3.2 : 1.5)); crabAt.x += dx / d * v; crabAt.z += dz / d * v; crab.rotation.y = Math.atan2(dx, dz); }
+    const moving = d > .3 && !stay; crab.position.set(crabAt.x, .13 + (moving && !reduced ? Math.abs(Math.sin(t * 16)) * .03 : 0) - (st === 'digging' && !moving ? .2 : 0), crabAt.z);
+    face.visible = !(st === 'sulking' || (state.doing || {}).what === 'sleep'); shell.rotation.z = moving && !reduced ? Math.sin(t * 16) * .06 : 0; if (st === 'busy' && !moving && !reduced) crab.rotation.y += dt * .7;
+  }
+  // how his body moves for what he is doing
+  const POSE = { sleep: 'lie', nap: 'lie', bask: 'lie', clouds: 'lie', rest: 'sit', tea: 'sit', cocoa: 'sit', soak: 'float', swim: 'float', dance: 'spin', roll: 'roll', dig: 'dig', weed: 'dig', make: 'work', knead: 'work', wash: 'work', stack: 'work', nets: 'work', polish: 'work', sandcastle: 'dig', busk: 'sway', listen: 'sway', talk: 'chat', say: 'chat', read: 'sit', browse: 'peer', look: 'peer', watch: 'sit', boats: 'sit', fish: 'sit', eat: 'dig', use: 'work', telescope: 'peer', stargaze: 'peer', 'fly-kite': 'hop', play: 'hop', swings: 'sway', wheel: 'sway', pal: 'sit' };
+  function pose(t) {
+    const now = Date.now(), k = !state.paused && state.doing && state.doing.until > now ? POSE[state.doing.what] || 'peer' : 'idle', talk = state.saying && state.saying.until > now; let y = Math.sin(t * 2.3) * .018, rx = 0, ry = 0, rz = 0;
+    if (k === 'lie') { y = -.28 + Math.sin(t * 1.3) * .012; rx = .5; } else if (k === 'sit') { y = -.16 + Math.sin(t * 1.8) * .012; } else if (k === 'float') { y = -.34 + Math.sin(t * 1.6) * .05; rz = Math.sin(t * 1.1) * .08; } else if (k === 'spin') { ry = t * 4; y = Math.abs(Math.sin(t * 6)) * .2; } else if (k === 'roll') { rz = t * 5; y = .1; }
+    else if (k === 'dig') { rx = .35 + Math.max(0, Math.sin(t * 6)) * .5; } else if (k === 'work') { rx = .18 + Math.sin(t * 7) * .1; y = Math.abs(Math.sin(t * 3.5)) * .03; } else if (k === 'sway') { rz = Math.sin(t * 2.6) * .2; } else if (k === 'peer') { rx = .12 + Math.sin(t * .8) * .1; ry = Math.sin(t * .6) * .6; } else if (k === 'hop') { y = Math.abs(Math.sin(t * 5)) * .3; } else if (k === 'idle') { ry = Math.sin(t * .45) * .5; }
+    if (talk) { y += Math.abs(Math.sin(t * 9)) * .05; beak.scale.z = 1 + Math.abs(Math.sin(t * 14)) * .4; } else beak.scale.z = 1; body.position.y = y; body.rotation.set(rx, ry, rz);
+  }
+
   // ---------- rain ----------
   const rp = new Float32Array(500 * 6); for (let i = 0; i < rp.length; i += 6) { rp[i] = rp[i + 3] = (Math.random() - .5) * 50; rp[i + 1] = Math.random() * 22; rp[i + 4] = rp[i + 1] - .4; rp[i + 2] = rp[i + 5] = (Math.random() - .5) * 50; }
   const rg = new T.BufferGeometry(); rg.setAttribute('position', new T.BufferAttribute(rp, 3)); const rain = new T.LineSegments(rg, new T.LineBasicMaterial({ color: 0xd6e6ea, transparent: true, opacity: .45 })); scene.add(rain);
@@ -159,7 +181,7 @@ export function createWorld(container, state, town, opts = {}) {
       sync(); wear(state.wearing || null); const night = sky(state.hour ?? 12, !!state.rain);
       const p = this.pos(), dx = p.x - previous.x, dz = p.z - previous.z, walking = Math.hypot(dx, dz) > .0005;
       bird.position.set(p.x, .13, p.z); if (walking) { heading = Math.atan2(dx, dz); bird.rotation.y = heading; } previous = { ...p };
-      body.position.y = reduced || state.paused ? 0 : walking ? Math.abs(Math.sin(t * 13)) * .09 : Math.sin(t * 2.3) * .018;
+      if (walking || reduced) { body.rotation.set(0, 0, 0); body.position.y = reduced ? 0 : Math.abs(Math.sin(t * 13)) * .09; } else pose(t); crabStep(p, t, dt);
       // what the camera looks at: Pip, a place you tapped on the map, or the middle of the island for the overview
       const fp = focusId === '*' ? { x: 0, z: 0 } : focusId ? places.find(q => q.id === focusId) || p : p; want.set(fp.x, 0, fp.z); target.lerp(want, Math.min(1, dt * 3.5));
       // left alone while he walks, the camera swings round behind him

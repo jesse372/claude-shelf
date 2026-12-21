@@ -1,20 +1,28 @@
 # Pip's Little World
 
-## Current set-up (2026-12-14): Jesse's private pet, "as good as Pino but just for me"
+## Current set-up (rebuilt 2026-12-21: "not anywhere near as good as that other bird, make it as good")
+Pip used to freeze between thoughts: his mind was a Mac daemon on ChatGPT (75 s a thought, plan limits, hung on the LaCie drive), about 12 thoughts a day. Now his life and mind run in the cloud and the Mac only checks on him.
+
 | Piece | Where |
 |---|---|
-| App | https://pip.jessechance.com : Worker `pip-app` (`app/src/index.js` + `app/src/page.html`, appkit look, island-dusk palette). Jesse's normal login (shared AUTH KV), owner only. Tabs: Pip (3D island, needs, gifts), Talk, Requests (his asks + promises), Diary, Mind (character, beliefs, wonderings, brain + ChatGPT usage, pause/undo/rename). Deploy: `cd app && npx wrangler deploy` |
-| World engine | Worker `pip-world-engine` (`backend/worker.js`, one Durable Object) + rules in `shared/world.js` (actions, needs, prompt). Deploy: `cd backend && npx wrangler deploy`. `app` reaches it by service binding + secret `WORLD_TOKEN` (Keychain `pip-world`/`agent`) |
-| Mind runner | `runtime/agent.py --daemon` (LaunchAgent `com.jesse.pip-world`, loop folder `~/JesseOS/workspace/loops/pip-world`). Brain = Jesse's ChatGPT plan via `codex exec`; free local model when the plan is at its limit. Usage: `run.sh --usage` and the app's Mind tab |
-| Pace | Jesse speaks or gives something: within seconds. App open: every 30 s. Alone: every 5 min. Asleep 22:00-06:00 Perth: one bedtime turn (diary + character), then a dream an hour |
-| Testing | `backend`: `npx wrangler dev --port 8791 --var WORLD_TOKEN:test --compatibility-date 2026-07-01` (local world, never the live one), serve `app/src/page.html` + `app/public` against it, drive with browser-probe. Headless Chrome needs `--use-angle=metal --ignore-gpu-blocklist` to draw the island |
-| Old site | pips-little-world.axialbeam4.chatgpt.site (first prototype, still reads the same world). `dist/` is its source |
+| App | https://pip.jessechance.com : Worker `pip-app` (`app/src/index.js` + `page.html`, `public/scene.js`). Owner login only. Tabs: Pip, Talk, Requests, Diary (Diary + letters / Made / Today), Mind. Deploy: `cd app && npx wrangler deploy` |
+| World + mind | Worker `pip-world-engine` (`backend/worker.js`, one Durable Object). An **alarm** moves him along every few seconds. Deploy: `cd backend && npx wrangler deploy` |
+| Rules | `shared/world.js` (needs, actions), `shared/town.js` (places), `shared/mind.js` (feed, memory, wants, beliefs, lessons: no model), `shared/life.js` (what he does next, keepers' characters, ALL prompts) |
+| Health | `runtime/health.py` (LaunchAgent `com.jesse.pip-world`, every 30 min; `run.sh --usage` = allowance used) |
+| Tests | `npm test`; `scripts/simulate-day.mjs` fast-forwards a saved world through a day with the real model so you can READ him before deploying |
+| Local run | `cd backend && npx wrangler dev --port 8791 --var WORLD_TOKEN:test --compatibility-date 2026-07-01`; headless Chrome needs `--use-angle=metal --ignore-gpu-blocklist` |
+
+**How he works (same shape as Pino).** A thought picks 2-4 moves and says why; the island carries them out or refuses; when the plan is empty he gets on with his day by himself with no model (`choose()`), so he never stands still. Three memories (long 48, recent 48, faded 200): nothing is kept unless it beats the weakest one, and being reminded makes a memory stronger. Wants/questions/worries cool off if ignored. "What life has taught him" is measured from what happened, never written by a model. Keepers have characters, remember him and pass on gossip. Each morning one call writes the day's island news. Bedtime (22:00): diary, small changes to who he is (old versions kept in `souls`), Sunday letter to Jesse. He makes songs, drawings, poems and builds, and goes back to them. Library = real Wikipedia (`safeQuery` keeps Jesse, names he mentions and work out of searches).
+
+**Cost: free, capped in code.** Workers AI gives the account 10,000 neurons a day free (resets 08:00 Perth), more is BILLED. `HARD=8500` in `worker.js` stops every call; `SOFT=7000` spread over the day for his own thoughts, the rest kept for Jesse and bedtime. **Never raise HARD without Jesse's yes.** Other Workers AI use on this account shares the 10,000: lower HARD if something else starts using it. Main model DeepSeek V4.1 Flash, spare Gemma 4. If a model is retired, change `MODEL`/`SPARE`.
+
+The old Mac/ChatGPT/local-Qwen runner is in `runtime/retired/`. World backup from before the change: `loops/pip-world/state/world-before-2026-12-21.json`.
 
 **Look (2026-12-14, Jesse: 'more like Pino's world, that map looks crap and small')**: home screen is the 3D world full screen at street level behind Pip (drag to look, pinch to zoom), with a floating needs bar, clock chip, round mini-map (tap = list of places to fly to, or the whole island), speech bubble and a 'Right now' drawer. Scene: ring road + lanes, ~190 trees, bushes, rocks, flowers, street lamps and windows that light up at night, fountain square, clouds, sky colour by Perth time, wooden name boards. Buildings drawn PLACE_SCALE=2x. Test a daytime look with `?hour=11`.
 
-**The town (2026-12-14, `shared/town.js`)**: island radius 50 (layout spread x2) with 17 places around his home (bakery, cafe, toy shop, bookshop, hat shop, market stall, post office, seed shed, hot pool, beach, jetty, lighthouse, fairground, bandstand, Windy Hill, observatory, library), each with a keeper and a menu. Money = shells (jobs, busking, selling fish/treasure; Jesse can give 5). Actions `do` (walks there, happens on arrival), `use`, `give`, `go place`. Shops shut at night (Perth time). Hats he buys show on the bird. Keepers are scenery for now: they have no minds of their own.
+**The town (2026-12-14, `shared/town.js`)**: island radius 50 (layout spread x2) with 17 places around his home (bakery, cafe, toy shop, bookshop, hat shop, market stall, post office, seed shed, hot pool, beach, jetty, lighthouse, fairground, bandstand, Windy Hill, observatory, library), each with a keeper and a menu. Money = shells (jobs, busking, selling fish/treasure; Jesse can give 5). Actions `do` (walks there, happens on arrival), `use`, `give`, `go place`. Shops shut at night (Perth time). Hats he buys show on the bird. Keepers have had characters and memories since 2026-12-21 (`FOLK` in `shared/life.js`).
 
-Still to build toward Pino: other characters, places to visit, looking things up, a weekly letter, phone notifications when he asks or tells you something.
+Still open: phone notifications (Jesse dislikes extra alerts: ask first).
 
 The sections below describe the first browser-only prototype (`dist/`).
 

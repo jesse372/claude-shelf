@@ -5,6 +5,7 @@
   "compatibility_date":"2026-12-12",
   "compatibility_flags":["nodejs_compat"],
   "workers_dev":true,
+  "ai":{"binding":"AI"},
   "durable_objects":{"bindings":[{"name":"WORLD","class_name":"PipWorld"}]},
   "migrations":[{"tag":"v1","new_sqlite_classes":["PipWorld"]}],
   "observability":{"enabled":true,"traces":{"enabled":true,"head_sampling_rate":0.01}}
