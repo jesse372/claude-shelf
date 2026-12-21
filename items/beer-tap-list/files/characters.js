@@ -502,6 +502,19 @@
   Buddy.prototype.begin = function(name, opts){
     var a = this.rep[name]; if(!a) return;
     if(this.g) return;                     /* never cut a gag short */
+    /* hungover / hot / sad are painted standing and without the prop: get up first, leave the boat or jetty where it is, sit back
+       down after (Jesse's board 12-21: the jetty vanished under the wader). The Hell roaster's hot pose is painted in his seat. */
+    if(this.rep.fixed && this.rep.slot != null && /^_(hung|hot|sad)$/.test(name) && !(this.name === "hroast" && name === "_hot")){
+      var up = seqIf(this.name, "stand");
+      if(this.prop || up){
+        var ms = [];
+        if(up) ms.push({ f: up, fps: 3, t: 1.4 });
+        ms.push({ f: a.seq, fps: a.fps, t: rnd(a.dur[0], a.dur[1]) });
+        if(up) ms.push({ f: up.slice().reverse(), fps: 3, t: 1.4 });
+        this.outing(ms, this.x, function(me){ me.x = me.rep.slot * me.w.W; me.dir = 1; me.fc = 1; me.show("base"); });
+        return;
+      }
+    }
     if(name === "leave"){
       /* step away from the barbecue: it stays exactly where it is */
       this.atGrill = false; this.awayFor = 0; this.w.grillShown(true);
@@ -631,7 +644,9 @@
 
   Buddy.prototype.tick = function(dt){
     this.t += dt;
-    if(this.pend){ this.pend.t -= dt; if(this.pend.t <= 0){ var pa = this.pend.act; this.pend = null; if(free(this)){ this.begin(pa); (this.hist || (this.hist = [])).push(pa); } } }
+    if(this.pend){ this.pend.t -= dt; if(this.pend.t <= 0){ var pa = this.pend.act; var late = this.pend.tries; this.pend = null;
+      if(late > 0 && !free(this)){ this.pend = { act: pa, t: 0.5, tries: late - 1 }; }                 /* mid-move at a funeral: join in when done */
+      else if(free(this)){ this.begin(pa); (this.hist || (this.hist = [])).push(pa); } } }
     this.stepFade(dt);
     if(this.pop){
       /* on the beam: rise up from behind it, or sink down behind it */
@@ -1327,8 +1342,9 @@
       return true;
     }
     var mid = rip ? [{ f: moodSeq(b, "sad"), fps: 1, t: 6, say: [fill(pick(LINES.rip), "b", beer)], keep: true,
-                       meet: function(){ crew().forEach(function(m){ if(m !== b && !m.g && m.rep._sad && usable(m, "_sad")) m.pend = { act: "_sad", t: rnd(0.2, 1.5) }; }); } }]
+                       meet: function(){ crew().forEach(function(m){ moods(m); if(m !== b && !m.g && m.rep._sad && ready(m.name, "sad1") && ready(m.name, "sad4")) m.pend = { act: "_sad", t: rnd(0.2, 1.5), tries: 16 }; }); } }]
                   : [{ f: ["walk1"], t: 1.2, meet: function(){ group("toast", "New on tap: " + beer + "!"); } }, { f: ["walk1"], t: 4 }];
+    if(rip) crew().forEach(function(m){ for(var q = 4; q >= 1; q--) want(m.name, "sad" + q, true); });      /* loaded by the time the keg is in */
     fetchOuting(b, src, null, rnd(0.35, 0.6) * b.w.W, mid, null, roll ? 0.42 : 0.78, { roll: roll, push: push, walk: push ? S("push", [1, 2, 3, 4]) : null });
     return true;
   }
@@ -1391,7 +1407,7 @@
     if(L.found || smokoNow() || roaming()) return;
     LIFE.lostT -= dt; if(LIFE.lostT > 0) return;
     LIFE.lostT = rnd(1200, 2400);
-    var who = anyone(L.who); if(!who || !canRoam(who)) return;
+    var who = anyone(L.who); if(!who || !canRoam(who)){ LIFE.lostT = 5; return; }      /* busy: ask again as soon as they're free */
     var stand = seqIf(who.name, "stand"), st = [];
     if(stand) st.push({ f: stand, fps: 3, t: 1.4 });
     st.push({ f: WALK, fps: 5, cut: true, walkTo: "spot", t: 99 });
