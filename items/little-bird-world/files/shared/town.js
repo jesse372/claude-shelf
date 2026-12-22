@@ -2,6 +2,9 @@
 // can go to"). An original island town: sixteen places around his home clearing, each with a keeper and things to
 // do. Money is shells: he earns them with small jobs and by selling what he finds, and spends them in the shops.
 // Everything here is plain data + pure functions, so the engine, the tests and the app all read the same world.
+import {CITY,CITY_PLACES,CITY_ITEMS,CITY_FOLK,inCity,JETTY_END,QUAY} from './city.js';
+import {costOf,wageOf,spend,earn,sellItem} from './economy.js';
+export {CITY,inCity,JETTY_END,QUAY};
 const P=(shape,color,position,scale,rotation)=>({shape,color,position,scale,rotation:rotation||[0,0,0]});
 const clip=(v,a,b)=>Math.max(a,Math.min(b,v));
 // The map is laid out on a small grid, then spread out (SPREAD) so the island is big enough to wander, and the
@@ -20,8 +23,9 @@ export const ITEMS={
  'hat-straw':{name:'straw hat',kind:'hat',color:'#e3c77a',shape:'straw'},'hat-top':{name:'top hat',kind:'hat',color:'#2d2f3a',shape:'top'},'hat-party':{name:'party hat',kind:'hat',color:'#e86a8a',shape:'cone'},'hat-beanie':{name:'woolly beanie',kind:'hat',color:'#4f8fd0',shape:'beanie'},
  seeds:{name:'packet of flower seeds',kind:'seed'},
  seaglass:{name:'piece of sea glass',kind:'treasure',sell:4},oldcoin:{name:'old coin',kind:'treasure',sell:9},pearl:{name:'pearl',kind:'treasure',sell:15},driftwood:{name:'curly driftwood',kind:'treasure',sell:2},
+ ...CITY_ITEMS,
 };
-const BOOKS=Object.keys(ITEMS).filter(k=>ITEMS[k].kind==='book'),HATS=Object.keys(ITEMS).filter(k=>ITEMS[k].kind==='hat');
+const BOOKS=Object.keys(ITEMS).filter(k=>ITEMS[k].kind==='book'),HATS=Object.keys(ITEMS).filter(k=>ITEMS[k].kind==='hat'&&!CITY_ITEMS[k]);
 const TOPICS=['how eels find their way home','why the moon pulls the sea','the history of string','birds who cannot fly and do not mind','how bread rises','islands that float','what lives under jetties','the invention of the wheelbarrow'];
 // what: {label, cost, pay, needs:{...}, item (bought/found), takes (item needed), cool (minutes), hours:[from,to], text}
 const LAYOUT=[
@@ -98,11 +102,54 @@ const LAYOUT=[
   read:{label:'read something new',topic:true,needs:{curiosity:.35,calm:.1},text:'Read at the library about'},
   story:{label:'join story hour',needs:{social:.3,joy:.15},text:'Sat cross-legged at story hour. Mrs Inkwell does all the voices.'}}},
 ];
-export const PLACES=LAYOUT.map(p=>({...p,x:p.x*SPREAD,z:p.z*SPREAD}));
+export const PLACES=[...LAYOUT.map(p=>({...p,region:'island',x:p.x*SPREAD,z:p.z*SPREAD})),...CITY_PLACES];
+// ---------- the keepers have characters ----------
+export const FOLK={
+ bakery:{name:'Mossy',who:'a tortoise who runs the bakery. Speaks slowly, finishes every story, disapproves of rushing and of the cafe\'s scones. Secretly pleased when anyone comes back for seconds.'},
+ cafe:{name:'Juniper',who:'an owl who runs the cafe. Half asleep in daylight, hears everything, passes most of it on. Refuses to fix the wobbly table and says it is a feature.'},
+ toyshop:{name:'Button',who:'a mouse who runs the toy shop. Nervous, exact, counts things under his breath. Cannot bear a toy being put back on the wrong shelf.'},
+ bookshop:{name:'Quill',who:'a heron who runs the bookshop. Very tall, very dry, recommends books people did not ask for. Has never admitted to not having read something.'},
+ hatshop:{name:'Madame Plume',who:'a cockatoo who makes hats. Grand, loud, kind underneath. Thinks everyone is one hat away from greatness.'},
+ market:{name:'Old Barnacle',who:'a crab who runs the market stall. Haggles over nothing, weighs everything twice, claims to be losing money. Knows what every bit of junk is worth.'},
+ postoffice:{name:'Stamp',who:'a pelican who runs the post office. Keeps letters in his beak and so mumbles. Takes the rules seriously, bends them for friends.'},
+ garden:{name:'Fern',who:'a hedgehog who runs the seed shed. Prefers plants. Blunt, muddy, generous with advice about watering.'},
+ jetty:{name:'Captain Brine',who:'a cormorant on the jetty. Only really talks in weather and is wrong about it. Lost a good boat once and will not say how.'},
+ lighthouse:{name:'Lumen',who:'a moth who keeps the lighthouse. Gets distracted by the lamp mid-sentence. Up all night, lonely around four in the morning.'},
+ fair:{name:'Twirl',who:'a gecko who runs the fairground. Talks fast, always about to unveil something. The ring toss is slightly bent and he knows it.'},
+ bandstand:{name:'Maestro Reed',who:'a frog who runs the bandstand. Strict about rhythm, scathing about whistling, cries at slow tunes.'},
+ observatory:{name:'Nova',who:'a bat who runs the observatory. Patient, literal, upside down. Corrects small facts because it matters to her.'},
+ library:{name:'Mrs Inkwell',who:'a wren who runs the library. Tiny, terrifying about late returns, does wonderful voices at story hour.'},
+};
+Object.assign(FOLK,CITY_FOLK);
+// Places Pip founds himself live in his saved world (s.own, see growth.js). bind() puts the ones from this world on the
+// end of the shared lists, so shops, keepers, walking and the app treat them exactly like the rest of the town.
+export const BASE={places:PLACES.length,items:Object.keys(ITEMS),folk:Object.keys(FOLK)};
+const PEGS=[P('box','#c9a06a',[-1.4,.4,-1],[.12,.8,.12]),P('box','#c9a06a',[1.4,.4,-1],[.12,.8,.12]),P('box','#c9a06a',[-1.4,.4,1],[.12,.8,.12]),P('box','#c9a06a',[1.4,.4,1],[.12,.8,.12]),P('box','#e8d9a8',[0,.7,1],[2.8,.04,.04]),P('box','#e8d9a8',[0,.7,-1],[2.8,.04,.04]),P('box','#a57b4c',[.4,.15,.1],[1.2,.3,.6])];
+export const STAGES=3;
+export function bind(s){
+ PLACES.length=BASE.places;for(const k of Object.keys(ITEMS))if(!BASE.items.includes(k))delete ITEMS[k];for(const k of Object.keys(FOLK))if(!BASE.folk.includes(k))delete FOLK[k];
+ Object.assign(ITEMS,s.goods||{});
+ for(const o of s.own||[]){const done=o.stage>=STAGES;PLACES.push(done?{...o,keeper:o.keeper?o.keeper.name+' the '+o.keeper.animal:null,parts:[...o.parts,...(o.keeper?keeper(o.keeper.body,o.keeper.head,2.1,1.8):[])]}:{...o,blurb:'Pip is still building this.',keeper:null,hours:undefined,parts:[...PEGS,...o.parts.slice(0,Math.ceil(o.parts.length*o.stage/STAGES))],does:{work:{label:'work on '+o.name,cool:35,needs:{energy:-.1,joy:.2,calm:.05},text:'Worked on '+o.name+'.'}}});
+  if(done&&o.keeper)FOLK[o.id]={name:o.keeper.name,who:o.keeper.who};}
+}
+export const regionOf=pos=>inCity(pos)?'city':'island';
+// Land he raises from the sea: round capes joined to the main island (s.terrain.capes). Never on the south side, where the jetty is.
+export const onIsland=(s,x,z,pad=.3)=>Math.hypot(x,z)<=s.terrain.radius-pad||(s.terrain.capes||[]).some(c=>Math.hypot(x-c.x,z-c.z)<=c.r-pad);
+export const onLand=(s,x,z)=>inCity({z})?Math.abs(x-CITY.x)<=CITY.block*CITY.half+4&&Math.abs(z-CITY.z)<=CITY.block*CITY.half+16:onIsland(s,x,z);
+// The way there: along the streets in the city, through the neck of a cape on the island, straight across everywhere else.
+export function route(s,a,b){
+ if(inCity(a)!==inCity(b))return [b];
+ if(inCity(a)){const B=CITY.block,cell=p=>({x:CITY.x+(Math.floor((p.x-CITY.x)/B)+.5)*B,z:CITY.z+(Math.floor((p.z-CITY.z)/B)+.5)*B}),ca=cell(a),cb=cell(b);if(ca.x===cb.x&&ca.z===cb.z)return [b];const za=ca.z+B/2,zb=cb.z+B/2,vx=b.x>a.x||b.x===a.x&&a.x<CITY.x?ca.x+B/2:ca.x-B/2;
+  return [{x:a.x,z:za},...(za===zb?[]:[{x:vx,z:za},{x:vx,z:zb}]),{x:b.x,z:zb},b].filter((p,i,l)=>{const q=i?l[i-1]:a;return Math.hypot(p.x-q.x,p.z-q.z)>.05;});}
+ const cape=p=>Math.hypot(p.x,p.z)>s.terrain.radius-1?(s.terrain.capes||[]).findIndex(c=>Math.hypot(p.x-c.x,p.z-c.z)<=c.r):-1,ca=cape(a),cb=cape(b),neck=i=>{const c=s.terrain.capes[i],r=Math.hypot(c.x,c.z),k=(s.terrain.radius-4)/r;return {x:c.x*k,z:c.z*k};};
+ return ca===cb?[b]:[...(ca>=0?[neck(ca)]:[]),...(cb>=0?[neck(cb)]:[]),b];
+}
+export const pathLength=(a,path)=>{let d=0,q=a;for(const p of path){d+=Math.hypot(p.x-q.x,p.z-q.z);q=p;}return d;};
+export function along(t,f){const path=t.path||[t.to],L=pathLength(t.from,path);let left=L*f,q=t.from;for(const p of path){const d=Math.hypot(p.x-q.x,p.z-q.z);if(left<=d&&d>0){const k=left/d;return {x:q.x+(p.x-q.x)*k,z:q.z+(p.z-q.z)*k};}left-=d;q=p;}return {x:t.to.x,z:t.to.z};}
 export const placeById=id=>PLACES.find(p=>p.id===id);
 export const nearest=(pos)=>{let best=null,d=1e9;for(const p of PLACES){const q=Math.hypot(p.x-pos.x,p.z-pos.z);if(q<d){d=q;best=p;}}return {place:best,dist:d};};
 // where he stands to use a place: just in front of its door
-export const doorOf=p=>{const r=Math.hypot(p.x,p.z),k=5.2;return p.id==='home'?{x:p.x,z:p.z+1}:{x:p.x*(1-k/Math.max(k,r)),z:p.z*(1-k/Math.max(k,r))};};
+export const doorOf=p=>{const r=Math.hypot(p.x,p.z),k=5.2;if(p.region==='city')return {x:p.x,z:p.z+6};return p.id==='home'?{x:p.x,z:p.z+1}:{x:p.x*(1-k/Math.max(k,r)),z:p.z*(1-k/Math.max(k,r))};};
 export const isAt=(s,p)=>Math.hypot(p.x-s.position.x,p.z-s.position.z)<NEAR;
 const open=(hours,h)=>!hours||(h>=hours[0]&&h<hours[1]);
 export function bagAdd(s,id){const it=s.bag.find(b=>b.id===id);if(it)it.n++;else s.bag.push({id,n:1});}
@@ -117,7 +164,8 @@ export function doActivity(s,placeId,what,opts={}){
  if(!open(p.hours,hour))throw Error(p.name+' is closed now (open '+p.hours[0]+':00-'+p.hours[1]+':00)');
  if(a.hours&&!open(a.hours,hour))throw Error('That is only possible '+a.hours[0]+':00-'+a.hours[1]+':00');
  const key=placeId+'.'+what;if(a.cool&&s.cool[key]&&now-s.cool[key]<a.cool*60000)throw Error('Already did that recently; try again in '+Math.ceil((a.cool*60000-(now-s.cool[key]))/60000)+' min');
- if(a.cost&&s.shells<a.cost)throw Error('That costs '+a.cost+' shells and you have '+s.shells+'. Earn some with a job, or sell a fish or treasure at the market');
+ const cost=costOf(s,p,a),wage=wageOf(s,p,a);if(cost&&s.shells<cost)throw Error('That costs '+cost+' shells today and you have '+Math.floor(s.shells)+'. Earn some with a job, trade, or sell something');
+ if(a.pay&&!a.takes&&!wage)throw Error(p.name+' cannot afford to pay anyone today');
  if(a.has&&!bagHas(s,a.has))throw Error('You need a '+ITEMS[a.has].name+' for that (the toy shop sells one)');
  if(a.once&&bagHas(s,a.item))throw Error('You already own a '+ITEMS[a.item].name);
  if(a.needsText&&!(typeof opts.text==='string'&&opts.text.trim().length>0&&opts.text.length<=240))throw Error('Put what you want to write in "text" (1-240 characters)');
@@ -125,14 +173,14 @@ export function doActivity(s,placeId,what,opts={}){
  if(a.pick){const pool=(a.pick==='book'?BOOKS:HATS).filter(id=>!bagHas(s,id));if(!pool.length)throw Error('You already own every one they sell');pick=pool[Math.floor(rng()*pool.length)];}
  if(a.takes){takes=a.takes==='treasure'?(s.bag.find(b=>ITEMS[b.id]?.kind==='treasure')||{}).id:a.takes;if(!takes||!bagHas(s,takes))throw Error(a.takes==='treasure'?'You have no treasure to sell. Dig at the beach':'You have no '+ITEMS[a.takes].name+' to sell');}
  // ---- from here nothing can fail ----
- let line=a.text,earned=a.pay||0;
- if(a.cost)s.shells-=a.cost;
- if(takes){bagTake(s,takes);earned=ITEMS[takes].sell||a.pay||1;line+=' '+earned+' shells for the '+ITEMS[takes].name+'.';}
- if(a.busk){earned=2+Math.floor(rng()*5)+(bagHas(s,'whistle')?3:0);line+=(bagHas(s,'whistle')?' with my tin whistle':' by whistling through my beak')+' and earned '+earned+' shells.';}
- if(earned){s.shells+=earned;s.earned=(s.earned||0)+earned;}
+ let line=a.text,earned=0;
+ if(cost){spend(s,p,a,cost,a.label.replace(/^./,c=>c.toUpperCase())+', '+p.name,now);if(cost>=a.cost*1.4)line+=' It was '+cost+' shells, which is robbery.';}
+ if(wage)earned=earn(s,p,wage,'Wages, '+p.name,now);
+ if(takes){bagTake(s,takes);earned=sellItem(s,p,takes,now);line+=' '+earned+' shells for the '+ITEMS[takes].name+'.';}
+ if(a.busk){earned=earn(s,p,2+Math.floor(rng()*5)+(bagHas(s,'whistle')?3:0)+Math.floor((opts.skill||0)/2)+(p.region==='city'?3:0),'Busking, '+p.name,now,'house:'+p.region);line+=(bagHas(s,'whistle')?' with my tin whistle':' by whistling through my beak')+' and earned '+earned+' shells.';}
  if(a.item)bagAdd(s,a.item);
  if(pick){bagAdd(s,pick);line+=' It is '+ITEMS[pick].name.replace('book: ','"')+(ITEMS[pick].kind==='book'?'".':'.');}
- if(a.find){const roll=rng();let acc=0,got=null;for(const [id,chance] of a.find){acc+=chance;if(roll<acc){got=id;break;}}if(got){bagAdd(s,got);line+=' and found a '+ITEMS[got].name+'!';}else line+=' and found nothing this time.';}
+ if(a.find){const roll=rng();let acc=0,got=null;for(const [id,chance] of a.find){acc+=chance*(1+.06*(opts.skill||0));if(roll<acc){got=id;break;}}if(got){bagAdd(s,got);line+=' and found a '+ITEMS[got].name+'!';}else line+=' and found nothing this time.';}
  if(a.topic)line+=' '+TOPICS[Math.floor(rng()*TOPICS.length)]+'.';
  if(a.needsText){s.chat.push({id:'c'+(++s.seq),from:'pip',text:opts.text.trim(),at:now,postcard:true});s.chat=s.chat.slice(-200);}
  for(const [k,v] of Object.entries(a.needs||{}))if(typeof s.needs[k]==='number')s.needs[k]=clip(s.needs[k]+v,0,1);

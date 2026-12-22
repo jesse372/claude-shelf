@@ -18,6 +18,22 @@ Pip used to freeze between thoughts: his mind was a Mac daemon on ChatGPT (75 s 
 
 The old Mac/ChatGPT/local-Qwen runner is in `runtime/retired/`. World backup from before the change: `loops/pip-world/state/world-before-2026-12-21.json`.
 
+## His own world, money, the internet and the city (2026-12-23, live)
+Jesse: "give it free reign to build its own world and learn and grow", "let it access the internet", "don't max out what I can gift him", "a fully functioning economy", "a boat to the mainland".
+
+| New file | What |
+|---|---|
+| `shared/growth.js` | Places he founds (3 building stages, a keeper, prices, visitors), machines (parts + small rules such as "when it rains, ring"; data only, never code), new land (`capes`), skills that rise with practice, what he knows, and the **big idea** he picks each morning with steps he works through |
+| `shared/economy.js` | Two towns, 10 goods, shops, wages, rent, bank and loans, ferry merchants, shortages. A closed system: shells only move, and the only new ones are Jesse's gifts (`eco.minted`). Hourly, no model |
+| `shared/city.js` | Port Meridian: 23 places with keepers. He sails by himself when a plan needs it and picks where he lives (`homeAt`); city rent is taken at 06:00, three missed days and he loses the room |
+| `shared/web.js` | **Read-only** internet: search (Wikipedia, Hacker News) and pages. He can only open a link he has been shown, a site on `SITES`, or one Jesse sent. Never forms, logins or addresses he makes up. robots.txt respected. `safeQuery` keeps Jesse out of search words. Real Perth weather hourly (Open-Meteo) |
+
+- Gifts have no limit: any number of shells, any shop item (`/gift` with `{kind:'shells',n}` or `{item,n}`).
+- World version 6. The world before it is kept for good in the `past` table (`/export-before`) and in `loops/pip-world/state/world-before-v6-2026-12-23.json`. `/export` = whole live world (token needed, not reachable from the app).
+- Buying from his own place pays a supplier, not his own till (otherwise he can print money: there is a test).
+- `simulate-day.mjs` takes `CAP=900` (stop calling the model after that many units) and `OUT=file`. Its units come from the same daily 10,000 but are NOT in the engine's own counter.
+- Roll back: `npx wrangler rollback 077dc201-1628-4c29-a7d9-59c54f50f9de` (backend) and `48a798dc-de51-4456-b8f4-e347c130737d` (app), then restore the version 5 world: the old code does not know version 6.
+
 **Look (2026-12-14, Jesse: 'more like Pino's world, that map looks crap and small')**: home screen is the 3D world full screen at street level behind Pip (drag to look, pinch to zoom), with a floating needs bar, clock chip, round mini-map (tap = list of places to fly to, or the whole island), speech bubble and a 'Right now' drawer. Scene: ring road + lanes, ~190 trees, bushes, rocks, flowers, street lamps and windows that light up at night, fountain square, clouds, sky colour by Perth time, wooden name boards. Buildings drawn PLACE_SCALE=2x. Test a daytime look with `?hour=11`.
 
 **The town (2026-12-14, `shared/town.js`)**: island radius 50 (layout spread x2) with 17 places around his home (bakery, cafe, toy shop, bookshop, hat shop, market stall, post office, seed shed, hot pool, beach, jetty, lighthouse, fairground, bandstand, Windy Hill, observatory, library), each with a keeper and a menu. Money = shells (jobs, busking, selling fish/treasure; Jesse can give 5). Actions `do` (walks there, happens on arrival), `use`, `give`, `go place`. Shops shut at night (Perth time). Hats he buys show on the bird. Keepers have had characters and memories since 2026-12-21 (`FOLK` in `shared/life.js`).

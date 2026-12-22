@@ -12,7 +12,7 @@ export function mindExtras(now=Date.now()){return {feed:[],threads:[],long:[],sh
   pal:{name:'Tuppence',state:'following',line:'is trundling along behind him',at:now},saying:null,today:null,news:[],lastBed:null,lastDream:0,lastMade:0,madeDay:null,madeCount:0,feelKey:''};}
 const uid=(s,p)=>p+(++s.seq);
 // ---------- feed ----------
-// kind: did | noticed | felt | mind | said | heard | made | read | dream. ok:false = the island turned him down.
+// kind: grew | money | machine | did | noticed | felt | mind | said | heard | made | read | dream. ok:false = the island turned him down.
 export function log(s,kind,text,extra={},now=Date.now()){s.feed.unshift({at:now,kind,text:cut(text,420),...extra});
  // everyday moves are trimmed first, so a busy day never pushes out what he thought, said or saw
  if(s.feed.length>CAPS.feed){let k=-1;for(let i=s.feed.length-1;i>120;i--)if(s.feed[i].by==='self'){k=i;break;}s.feed.splice(k<0?s.feed.length-1:k,1);}s.revision++;}
@@ -43,9 +43,9 @@ export const heat=(t,now)=>t.heat*Math.pow(.5,(now-t.touched)/DAY/1.5);
 export function openThread(s,kind,text,now=Date.now()){
  text=cut(text,150);if(!text||!['want','question','worry'].includes(kind))return null;
  const w=[...words(text)].filter(x=>!STOP.has(x)),live=s.threads.filter(t=>t.status==='open');
- const near=live.find(t=>{const tw=words(t.text);return w.length&&w.filter(x=>tw.has(x)).length/w.length>.6;});
- if(near){near.heat=clip(near.heat+.4,0,3);near.touched=now;return near;}
- const t={id:uid(s,'t'),kind,text,heat:1,at:now,touched:now,status:'open'};s.threads.unshift(t);log(s,'mind',(kind==='want'?'Wants to '+text.replace(/^to /i,'').replace(/^[A-Z](?=[a-z]+ )/,c=>c.toLowerCase()):(kind==='question'?'Wondering: ':'Worried: ')+text),{change:'opened'},now);
+ const near=live.find(t=>{const tw=[...words(t.text)].filter(x=>!STOP.has(x)),same=w.filter(x=>tw.includes(x)).length;return w.length&&(same/w.length>.6||same>=3&&same/Math.min(w.length,tw.length)>=.5);});
+ if(near){near.heat=clip(near.heat+.25,0,1.6);near.touched=now;return near;}
+ const t={id:uid(s,'t'),kind,text,heat:1,at:now,touched:now,status:'open'};s.threads.unshift(t);log(s,'mind',(kind==='want'?/^(I|I'd|he|maybe|if|what if)\b/i.test(text)?'Has an idea: '+text:'Wants to '+text.replace(/^to /i,'').replace(/^[A-Z](?=[a-z]+ )/,c=>c.toLowerCase()):(kind==='question'?'Wondering: ':'Worried: ')+text),{change:'opened'},now);
  const open=s.threads.filter(x=>x.status==='open');if(open.length>12)closeThread(s,open.sort((a,b)=>heat(a,now)-heat(b,now))[0].id,'dropped',now);
  if(s.threads.length>80)s.threads.length=80;return t;
 }

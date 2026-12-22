@@ -65,6 +65,12 @@ body.ak:before{background:radial-gradient(60% 38% at 85% 0%,rgba(43,179,154,.30)
 .made{padding:14px;margin-bottom:12px}.made .art{width:100%;aspect-ratio:1;border-radius:16px;display:block;margin-bottom:12px}.made .verse{font-size:16px;line-height:1.55;margin:2px 0 12px}.made .hd{display:flex;align-items:center;gap:10px}.made .hd div{flex:1;min-width:0}.made b{display:block;font-size:16px;font-weight:600}.made small{display:block;color:var(--ak-low);font-size:13px;margin-top:3px;line-height:1.35}
 .tune{display:flex;align-items:flex-end;gap:2px;height:64px;margin-bottom:12px}.tune i{flex:1;background:linear-gradient(180deg,#ffb347,#2bb39a);border-radius:3px;opacity:.75}.tune i.on{opacity:1;background:#fff}.tune i.rest{background:none}
 .ev{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--ak-line);font-size:14.5px;line-height:1.4}.ev:first-child{border-top:0}.ev time{color:var(--ak-low);font-size:12px;padding-top:2px}.ev small{display:block;color:var(--ak-low);font-size:12.5px;margin-top:2px}.ev.thought div,.ev.dream div{font-style:italic;color:var(--ak-mid)}.ev.said div{color:#ffc978}.ev.heard div{color:#8fe3cf}.ev.news div{font-weight:600}.ev.no div{color:var(--ak-low);text-decoration:none}
+.place-label.own{background:rgba(255,179,71,.9);color:#1b1205;font-weight:600}.place-label.machine{background:rgba(180,138,232,.85);color:#fff}.place-label.says{background:#fff;color:#1b1205;font-size:13px;white-space:normal;max-width:200px;text-align:center;border-radius:14px}
+.ev.grew div{color:#5ef0cf;font-weight:600}.ev.money div{color:#ffd27a}.ev.machine div{color:#cdb3f5}
+.mk{display:grid;grid-template-columns:1fr 64px 64px 62px;gap:8px;align-items:center;padding:11px 0;border-top:1px solid var(--ak-line);font-size:14.5px}.mk:first-child{border-top:0;color:var(--ak-low);font-size:12px;padding:4px 0 8px}.mk>*{text-align:right;font-variant-numeric:tabular-nums}.mk>:first-child{text-align:left}.mk .hi{color:#ffc978;font-weight:600}.mk .lo{color:#8fe3cf}.mk svg{width:62px;height:22px;display:block}
+.led{display:grid;grid-template-columns:1fr auto;gap:10px;padding:9px 0;border-top:1px solid var(--ak-line);font-size:14px}.led:first-child{border-top:0}.led b{font-variant-numeric:tabular-nums;font-weight:600}.led b.in{color:#8fe3cf}.led small{display:block;color:var(--ak-low);font-size:12px;margin-top:2px}
+.lv{display:grid;grid-template-columns:1fr 90px 26px;gap:10px;align-items:center;padding:9px 0;font-size:14.5px}.lv b{text-align:right;font-weight:600}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.pick button{min-height:42px;padding:0 15px;border-radius:99px;border:1px solid var(--ak-line);background:var(--ak-card2);color:#fff;font-size:14px;font-weight:500}
 textarea.ak-input,input.ak-input{font-family:inherit}textarea.ak-input{min-height:110px;resize:none}
 .btnrow{display:flex;gap:10px;margin-top:14px}.btnrow .ak-btn{flex:1;padding:0 10px}
 </style></head>
@@ -90,7 +96,7 @@ textarea.ak-input,input.ak-input{font-family:inherit}textarea.ak-input{min-heigh
  <div class="msgs" id="msgs"><div class="ak-skel" style="height:54px;width:70%"></div></div>
 </section>
 <div class="composer" id="composer">
- <div class="gifts"><button data-gift="seeds">Give seeds</button><button data-gift="story">Tell him about your day</button><button data-gift="song">Whistle a song</button><button data-gift="shells">Give 5 shells</button><button data-gift="pebble">Give a pebble</button></div>
+ <div class="gifts"><button data-gift="seeds">Give seeds</button><button data-gift="story">Tell him about your day</button><button data-gift="song">Whistle a song</button><button data-treat="1">Give shells or presents</button><button data-gift="pebble">Give a pebble</button></div>
  <div class="ak-field"><input id="say" maxlength="400" placeholder="Say something to Pip" autocomplete="off" enterkeyhint="send"><button class="ak-round ak-press" id="send" aria-label="Send"><svg class="ak-i" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
 </div>
 
@@ -104,7 +110,7 @@ textarea.ak-input,input.ak-input{font-family:inherit}textarea.ak-input{min-heigh
 
 <section class="ak-page" id="p-diary">
  <div class="ak-head"><div class="ak-hello"><small>Written by him</small><b>Diary</b></div></div>
- <div class="ak-seg" id="diarySeg"><button class="on" data-v="diary">Diary</button><button data-v="made">Made</button><button data-v="journal">Today</button></div>
+ <div class="ak-seg" id="diarySeg"><button class="on" data-v="diary">Diary</button><button data-v="world">Built</button><button data-v="made">Made</button><button data-v="journal">Today</button></div>
  <div id="diaryList" style="margin-top:16px"></div>
 </section>
 
@@ -112,10 +118,13 @@ textarea.ak-input,input.ak-input{font-family:inherit}textarea.ak-input{min-heigh
  <div class="ak-head"><div class="ak-hello"><small>What he cares about</small><b>His mind</b></div></div>
  <div class="ak-hero"><div class="ak-hero-row"><span>Who he is</span><span class="ak-hero-tag" id="ageTag">…</span></div><div class="ak-hero-sub" id="character" style="margin-top:14px;font-size:16px;line-height:1.45"></div><div class="ak-hero-foot"><span><b id="stThoughts">0</b>thoughts so far</span><span><b id="stThings">0</b>things on his island</span></div></div>
  <div class="ak-h3">What he is like</div><div class="ak-card ak-list" id="traits"></div>
+ <div class="ak-h3">His big idea</div><div class="ak-card ak-list" id="bigidea"></div>
+ <div class="ak-h3">What he is good at</div><div class="ak-card ak-pad" id="skills"></div>
  <div class="ak-h3">On his mind</div><div class="ak-card ak-list" id="wonders"></div>
  <div class="ak-h3">What he believes</div><div class="ak-card ak-list" id="beliefs"></div>
  <div class="ak-h3">What life has taught him</div><div class="ak-card ak-list" id="learned"></div>
  <div class="ak-h3">Who he knows</div><div class="ak-card ak-list" id="friends"></div>
+ <div class="ak-h3">What he knows</div><div class="ak-card ak-list" id="know"></div>
  <div class="ak-h3">What he has read</div><div class="ak-card ak-list" id="reading"></div>
  <div class="ak-h3">His memory</div><div class="ak-card ak-list" id="memory"></div>
  <div class="ak-h3">His brain</div>
@@ -127,7 +136,7 @@ textarea.ak-input,input.ak-input{font-family:inherit}textarea.ak-input{min-heigh
   <button class="ak-row ak-press" id="nameRow"><div class="t"><b>Change his name</b><small id="nameNow">Pip</small></div><svg class="ak-chev ak-i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
   <a class="ak-row ak-press" href="/logout"><div class="t"><b>Sign out</b></div><svg class="ak-chev ak-i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></a>
  </div>
- <p class="ak-foot">Pip lives on Perth time. He sleeps from 10pm to 6am and writes his diary at bedtime.</p>
+ <p class="ak-foot">Pip lives on Perth time. He sleeps from 10pm to 6am, unless you talk him into staying up, and writes his diary at bedtime.</p>
 </section>
 
 <nav class="ak-nav" id="nav">
@@ -147,7 +156,7 @@ textarea.ak-input,input.ak-input{font-family:inherit}textarea.ak-input{min-heigh
   <div class="ak-row wrap"><div class="ak-ic mint"><svg class="ak-i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div class="t"><b id="nowDoing">…</b><small id="nowWhen"></small></div></div>
   <div class="ak-row wrap"><div class="ak-ic amb"><svg class="ak-i" viewBox="0 0 24 24"><path d="M4 21V4h11l-1.5 4L15 12H4"/></svg></div><div class="t"><b id="goal">…</b><small>What he is working on</small></div></div>
  </div>
- <div class="stats" style="margin-top:12px"><div class="ak-card"><b id="stShells">0</b><small>shells</small></div><button class="ak-card ak-press" id="bagBtn" style="text-align:left;color:#fff"><b id="stBag">0</b><small>in his bag</small></button><button class="ak-card ak-press" id="townBtn" style="text-align:left;color:#fff"><b id="stPlaces">0</b><small>places visited</small></button></div>
+ <div class="stats" style="margin-top:12px"><button class="ak-card ak-press" id="moneyBtn" style="text-align:left;color:#fff"><b id="stShells">0</b><small>shells · money</small></button><button class="ak-card ak-press" id="bagBtn" style="text-align:left;color:#fff"><b id="stBag">0</b><small>in his bag</small></button><button class="ak-card ak-press" id="townBtn" style="text-align:left;color:#fff"><b id="stPlaces">0</b><small>places visited</small></button></div>
  <div class="ak-h3">How he is</div>
  <div class="ak-card ak-pad" id="needs"></div>
  <div class="ak-h3">Give him something</div>
@@ -155,7 +164,7 @@ textarea.ak-input,input.ak-input{font-family:inherit}textarea.ak-input{min-heigh
   <button class="ak-card ak-tile ak-press" data-gift="seeds"><div class="ak-ic amb"><svg class="ak-i" viewBox="0 0 24 24"><path d="M12 21c-4-2-6-5.5-6-9 3 0 6 2 6 5 0-3 3-5 6-5 0 3.500-2 7-6 9zM12 12V4"/></svg></div><div><b>Seeds</b><small>Fills him up</small></div></button>
   <button class="ak-card ak-tile ak-press" data-gift="pebble"><div class="ak-ic blu"><svg class="ak-i" viewBox="0 0 24 24"><path d="M6 15l3-8h6l3 8-6 5z"/></svg></div><div><b>Shiny pebble</b><small>Something to treasure</small></div></button>
   <button class="ak-card ak-tile ak-press" data-gift="song"><div class="ak-ic vio"><svg class="ak-i" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></div><div><b>Whistle a song</b><small>Calms him</small></div></button>
-  <button class="ak-card ak-tile ak-press" data-gift="shells"><div class="ak-ic pea"><svg class="ak-i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.500 10h4a1.500 1.500 0 0 1 0 3h-3"/></svg></div><div><b>Five shells</b><small>Pocket money for town</small></div></button>
+  <button class="ak-card ak-tile ak-press" data-treat="1"><div class="ak-ic pea"><svg class="ak-i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.500 10h4a1.500 1.500 0 0 1 0 3h-3"/></svg></div><div><b>Shells or presents</b><small>As much as you like</small></div></button>
  </div>
  <div class="ak-h3">Just now <button data-go="diary">His whole day</button></div>
  <div class="ak-card ak-pad" id="lately"><div class="ak-skel" style="margin:14px 0;height:44px"></div></div>
@@ -165,12 +174,12 @@ textarea.ak-input,input.ak-input{font-family:inherit}textarea.ak-input{min-heigh
 
 <script type="module">
 const $=s=>document.querySelector(s),el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
-let TOWN=[],ITEMS={},NEARV=6.5,SCALE=2,S=null,H={},U=null,undoOk=false,world=null,tab='home',diaryView='diary',fast=0,seenChat=Number(localStorage.getItem('pip_seen_chat')||0),failed=0;
+let CITY=null,mapKey='',TOWN=[],ITEMS={},NEARV=6.5,SCALE=2,S=null,H={},U=null,undoOk=false,world=null,tab='home',diaryView='diary',fast=0,seenChat=Number(localStorage.getItem('pip_seen_chat')||0),failed=0;
 const ICON={chev:'<svg class="ak-chev ak-i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>'};
 
 /* ---------- small helpers ---------- */
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3200);}
-function sheet(build){const b=$('#sheetBody');b.replaceChildren();build(b);$('#scrim').classList.add('on');$('#sheet').classList.add('on');}
+function sheet(build){const b=$('#sheetBody');b.replaceChildren();build(b);$('#scrim').classList.add('on');$('#sheet').classList.add('on');$('#sheet').scrollTop=0;}
 function closeSheet(){$('#scrim').classList.remove('on');$('#sheet').classList.remove('on');$('#drawer').classList.remove('on');}
 function openDrawer(){$('#scrim').classList.add('on');$('#drawer').classList.add('on');}
 $('#scrim').onclick=closeSheet;
@@ -197,7 +206,7 @@ function status(){if(!S)return ['Waking up','idle'];if(S.paused)return ['Paused'
 const placeName=id=>(TOWN.find(p=>p.id===id)||{}).name||'somewhere';
 function here(){let best=null,d=1e9;for(const p of TOWN){const q=Math.hypot(p.x-S.position.x,p.z-S.position.z);if(q<d){d=q;best=p;}}return d<NEARV?best:null;}
 const up=x=>String(x||'').replace(/^./,c=>c.toUpperCase());
-function doing(){if(S.paused)return 'Paused, waiting for you';if(S.travel)return S.pending?'Walking to '+placeName(S.pending.place):H.asleep?'Off to bed':'Walking across his island';if(S.doing&&S.doing.until>Date.now()-4000)return up(S.doing.label)+(S.doing.place&&S.doing.place!=='home'&&S.doing.what!=='talk'?' at '+placeName(S.doing.place):'');if(H.asleep)return 'Asleep in his nest';const at=here();return at&&at.id!=='home'?'At '+at.name+', deciding':'Deciding what to do next';}
+function doing(){if(S.paused)return 'Paused, waiting for you';if(S.travel&&S.travel.boat)return 'Sailing '+(S.travel.boat==='city'?'to '+CITY.name:'home')+(S.boat&&S.boat.name?' in '+S.boat.name:'');if(S.travel&&S.region==='city')return S.pending?(S.travel.tram?'On a tram to ':'Walking to ')+placeName(S.pending.place):S.travel.tram?'Riding a tram':'Walking about the city';if(S.travel)return S.pending?'Walking to '+placeName(S.pending.place):H.asleep?'Off to bed':'Walking across his island';if(S.doing&&S.doing.until>Date.now()-4000)return up(S.doing.label)+(S.doing.place&&S.doing.place!=='home'&&S.doing.what!=='talk'?' at '+placeName(S.doing.place):'');if(H.asleep)return S.region==='city'?'Asleep in his room in the city':'Asleep in his nest';const at=here();return at&&at.id!=='home'?'At '+at.name+', deciding':'Deciding what to do next';}
 function ev(f){const e=el('div','ev '+f.kind+(f.ok===false?' no':'')),d=el('div','',f.kind==='made'||f.kind==='thought'||!/^(said|heard)$/.test(f.kind)?f.text:f.text);e.append(el('time','',clock(f.at).replace(' ','')),d);const w=f.why&&f.kind!=='thought'&&f.why!==f.text?f.why:f.ok===false?'It did not work':f.kind==='thought'?'':'';if(w)d.append(el('small','',w));return e;}
 const NEEDS=[['food','Fullness'],['energy','Energy'],['curiosity','Wonder'],['social','Company'],['joy','Joy'],['calm','Calm']];
 
@@ -205,7 +214,7 @@ const NEEDS=[['food','Fullness'],['energy','Energy'],['curiosity','Wonder'],['so
 function render(){
  if(!S)return;const [st,cls]=status();
  for(const id of ['#chip','#talkChip']){$(id).className='ak-chip '+cls;}$('#chipT').textContent=(H.clock?H.clock+' · ':'')+st;$('#talkChipT').textContent=st;
- $('#hName').textContent=S.name;$('#pipLabel').textContent=S.name;$('#nameNow').textContent=S.name;$('#hSub').textContent=(H.clock||'')+' on his island'+(S.rain?' · raining':'');
+ $('#hName').textContent=S.name;$('#pipLabel').textContent=S.name;$('#nameNow').textContent=S.name;$('#hSub').textContent=(H.clock||'')+(S.region==='city'?' in '+(CITY?CITY.name:'the city'):' on his island')+(S.weather?' · '+S.weather.temp+'°':'')+(S.rain?' · raining':'');
  const openAsks=S.asks.filter(a=>a.status==='open'),newTalk=S.chat.filter(c=>c.from==='pip'&&c.at>seenChat).length;
  $('#bAsks').style.display=openAsks.length?'':'none';$('#bAsks').textContent=openAsks.length;$('#bTalk').style.display=newTalk&&tab!=='talk'?'':'none';$('#bTalk').textContent=newTalk;
  if(tab==='home'){
@@ -213,7 +222,7 @@ function render(){
   const nb=$('#needbar');nb.replaceChildren();for(const [k,label] of NEEDS){const v=Math.round((S.needs[k]||0)*100),c=el('div');c.append(el('span','',label));const bar=el('div','ak-bar'+(v<25?' low':'')),f=el('i');f.style.width=Math.max(4,v)+'%';bar.append(f);c.append(bar);nb.append(c);}
   $('#backBtn').style.display=world&&world.focus?'':'none';$('#thoughtWhen').textContent=talking?'Out loud':H.asleep?'Dreaming':S.lastDecision?'Thinking · '+ago(S.lastDecision):'';
   $('#nowDoing').textContent=doing();const at=here();$('#nowWhen').textContent=(S.pal?S.pal.name+' '+S.pal.line:'')+(S.plan&&S.plan.length?' · '+S.plan.length+(S.plan.length===1?' more thing planned':' more things planned'):'');
-  $('#stShells').textContent=num(S.shells);$('#stBag').textContent=S.bag.reduce((n,b)=>n+b.n,0);$('#stPlaces').textContent=Object.keys(S.visits||{}).length+' of '+Math.max(0,TOWN.length-1);
+  $('#stShells').textContent=num(Math.floor(S.shells));$('#stBag').textContent=S.bag.reduce((n,b)=>n+b.n,0);$('#stPlaces').textContent=TOWN.filter(p=>p.id!=='home'&&(S.visits||{})[p.id]).length+' of '+Math.max(0,TOWN.length-1);
   $('#goal').textContent=S.goal||'Still deciding what to make of his island';
   const n=$('#needs');n.replaceChildren();for(const [k,label] of NEEDS){const v=Math.round((S.needs[k]||0)*100),r=el('div','need');r.append(el('span','',label));const bar=el('div','ak-bar'+(v<25?' low':'')),i=el('i');i.style.width=Math.max(3,v)+'%';bar.append(i);r.append(bar,el('b','',v+'%'));n.append(r);}
   fill($('#lately'),S.feed.slice(0,14).map(ev),'Nothing has happened yet.');
@@ -235,19 +244,23 @@ function render(){
  if(tab==='diary'){
   const list=$('#diaryList');
   if(diaryView==='diary'){const all=[...S.diary.map(d=>({...d,k:'d'})),...(S.letters||[]).map(l=>({...l,k:'l'}))].sort((a,b)=>b.at-a.at);fill(list,all.map(d=>{const c=el('div','ak-card ak-pad');c.style.marginBottom='12px';const h=el('div','',(d.k==='l'?'A letter to you · ':'')+dayName(d.day));h.style.cssText='font-size:12.5px;color:'+(d.k==='l'?'var(--ak-accent)':'var(--ak-low)')+';margin-bottom:8px';c.append(h);if(d.headline)c.append(el('div','ak-h2',d.headline));const p=el('p','para ak-selectable',d.text);p.style.whiteSpace='pre-line';c.append(p);return c;}),'He writes in his diary at bedtime (10pm), and a letter to you on Sundays.');}
+  else if(diaryView==='world'){const key='w'+S.mapKey+(S.machines||[]).map(m=>m.id+m.fired+(m.version||1)).join()+(S.land||[]).length+(S.terrain.capes||[]).length+(S.own||[]).map(o=>o.visitors).join();if(list.dataset.key!==key||!list.children.length){worldList(list);list.dataset.key=key;}}
   else if(diaryView==='made'){const key=S.works.map(w=>w.id+w.version).join();if(list.dataset.key!==key||!list.children.length){fill(list,S.works.map(madeCard),'Nothing yet. He makes tunes, drawings, poems and odd structures when the mood takes him.');list.dataset.key=key;}}
   else{const c=el('div','ak-card ak-pad');fill(c,S.feed.map(ev),'His day is just beginning.');list.replaceChildren(c);}
-  if(diaryView!=='made')delete list.dataset.key;
+  if(diaryView!=='made'&&diaryView!=='world')delete list.dataset.key;
  }
  if(tab==='mind'){
   $('#character').textContent=S.sheet.core;$('#ageTag').textContent=Math.max(1,Math.ceil((Date.now()-S.bornAt)/86400000))+(Date.now()-S.bornAt<86400000?' day old':' days old');$('#stThoughts').textContent=num(S.decisions);$('#stThings').textContent=S.objects.length;
   const pc=v=>el('span','v',Math.round(v*100)+'%');
   fill($('#traits'),[...S.sheet.traits,...S.sheet.quirks].map(x=>row(up(x))),'Still working that out.');
+  const am=S.ambition;fill($('#bigidea'),am?[row(am.text,am.why||''),...am.steps.map(x=>row(stepWords(x.move),'',el('span','ak-tag '+(x.done?'mint':'pea'),x.done?'Done':'To do')))]:[],'He works one out at six each morning.');
+  const sk=$('#skills');sk.replaceChildren();if(!(S.skills||[]).length)sk.append(empty('He gets better at things by doing them.'));for(const x of S.skills||[]){const r=el('div','lv'),bar=el('div','ak-bar'),i=el('i');i.style.width=Math.max(4,x.level*10)+'%';bar.append(i);r.append(el('span','',up(x.name)),bar,el('b','',String(x.level)));sk.append(r);}
+  fill($('#know'),(S.know||[]).slice(0,14).map(k=>{const r=row(up(k.topic),k.view||k.facts[0]||'',el('span','ak-tag blu',k.pages+(k.pages===1?' page':' pages')));r.classList.add('ak-press');r.onclick=()=>sheet(b=>{b.append(el('div','ak-h2',up(k.topic)));if(k.view)b.append(el('p','ak-lead','“'+k.view+'”'));const c=el('div','ak-card ak-list');fill(c,k.facts.map(f=>row(f)),'Nothing stuck.');b.append(c);});return r;}),'Everything he learns from the internet ends up here.');
   fill($('#wonders'),(S.mindful||[]).map(w=>row(up(w.text),(w.kind==='want'?'Wants to do it':w.kind==='question'?'Wondering':'Worrying')+' · since '+ago(w.at))),'Nothing on his mind right now.');
   fill($('#beliefs'),[...S.beliefs].sort((a,b)=>b.strength-a.strength).map(n=>row(n.text,'How sure he is',pc(n.strength))),'He has not settled on any beliefs yet.');
   fill($('#learned'),(S.learned||[]).map(l=>row(l.text,'Borne out '+l.n+' times')),'He learns these by doing things a few times.');
   fill($('#friends'),(S.friends||[]).map(f=>row(f.name,f.line?'“'+f.line+'”':'',el('span','ak-tag '+(f.warmth>.6?'mint':f.warmth>.25?'':'rose'),f.warmth>.75?'Close':f.warmth>.5?'Friend':f.warmth>.25?'Knows him':'Falling out'))),'He has not talked to anybody yet.');
-  fill($('#reading'),S.reading.slice(0,10).map(x=>{const q=row(x.title,ago(x.at)+' · looked up "'+x.q+'"');if(/^https:\/\/en\.wikipedia\.org\//.test(x.url||'')){q.classList.add('ak-press');q.onclick=()=>open(x.url,'_blank','noopener');}return q;}),'He looks things up at the library.');
+  fill($('#reading'),S.reading.slice(0,10).map(x=>{const q=row(x.title,ago(x.at)+(x.url?' · '+new URL(x.url).hostname.replace(/^www\./,''):''));if(/^https:\/\//.test(x.url||'')){q.classList.add('ak-press');q.onclick=()=>open(x.url,'_blank','noopener');}return q;}),'He reads real pages on the internet.');
   const M=S.memory||{long:[],short:[],faded:0};const mr=(name,small,list)=>{const q=row(name,small,el('span','v',String(list.length)));q.classList.add('ak-press');q.onclick=()=>sheet(b=>{b.append(el('div','ak-h2',name));const c=el('div','ak-card ak-list');fill(c,list.map(m=>row(m.text,ago(m.at)+(m.recalled>1?' · come back to him '+Math.round(m.recalled)+' times':''))),'Empty for now.');b.append(c);});return q;};
   $('#memory').replaceChildren(mr('Long memories','What has stayed with him',M.long),mr('Recent memories','Kept if they matter, otherwise they fade',M.short),row('Faded','Down to a worn sentence each',el('span','v',String(M.faded))));
   const u=$('#usage');u.replaceChildren();if(U){const m=/deepseek/.test(U.model)?'DeepSeek Flash':/gemma/.test(U.model)?'Gemma (his spare)':U.model;u.append(row(m,'Runs in the cloud. No Mac and none of your ChatGPT plan',el('span','ak-tag '+(H.lastError?'rose':'mint'),H.lastError?'Hiccup':'OK')),row(num(U.calls)+' thoughts and conversations today',num(U.moves24)+' things done in the last 24 hours, most without a thought'),row('Free allowance used today',num(U.neurons)+' of '+num(U.free)+'. He stops at '+num(U.cap)+', so it never costs anything. Resets at 8am',el('span','v',Math.round(U.neurons/U.free*100)+'%')));}
@@ -265,7 +278,7 @@ function play(d,bars){if(playing){playing();return;}AC=AC||new (window.AudioCont
  const stop=()=>{timers.forEach(clearTimeout);clearTimeout(end);bars.forEach(x=>x.classList.remove('on'));out.gain.setTargetAtTime(0,AC.currentTime,.03);playing=null;};const end=setTimeout(stop,(t-AC.currentTime)*1000+100);playing=stop;}
 function madeCard(w){const c=el('div','ak-card made'),d=w.data;if(w.kind==='drawing')c.append(art(d));if(w.kind==='poem'){const v=el('div','verse ak-selectable');for(const l of d.lines)v.append(el('div','',l));c.append(v);}let bars=[];
  if(w.kind==='song'){const tn=el('div','tune'),ms=d.notes.map(n=>midi(n[0])),ok=ms.filter(m=>m!==null),lo=Math.min(...ok),hi=Math.max(...ok);bars=d.notes.map((n,i)=>{const b=el('i',ms[i]===null?'rest':'');b.style.flex=n[1];b.style.height=ms[i]===null?'0':20+80*(ms[i]-lo)/Math.max(1,hi-lo)+'%';return b;});tn.append(...bars);c.append(tn);}
- const h=el('div','hd'),i=el('div');i.append(el('b','',w.title),el('small','',(w.kind==='build'?'Built in his clearing':up(w.kind))+(w.version>1?' · version '+w.version:'')+' · '+ago(w.at)));if(w.opinion)i.append(el('small','','“'+w.opinion+'”'));h.append(i);if(w.kind==='song'){const b=el('button','ak-btn sm ak-press','Play');b.onclick=()=>play(d,bars);h.append(b);}c.append(h);return c;}
+ const h=el('div','hd'),i=el('div');i.append(el('b','',w.title),el('small','',(w.kind==='build'?'Built in his clearing':up(w.kind))+(w.sold?' · sold for '+w.sold.for+' shells':'')+(w.version>1?' · version '+w.version:'')+' · '+ago(w.at)));if(w.opinion)i.append(el('small','','“'+w.opinion+'”'));h.append(i);if(w.kind==='song'){const b=el('button','ak-btn sm ak-press','Play');b.onclick=()=>play(d,bars);h.append(b);}c.append(h);return c;}
 
 /* ---------- sheets ---------- */
 function answerSheet(a){sheet(b=>{b.append(el('div','ak-h2',a.text));if(a.why)b.append(el('p','ak-lead',a.why));const t=el('textarea','ak-input');t.maxLength=600;t.placeholder='Your answer to Pip';b.append(t);const r=el('div','btnrow'),no=el('button','ak-btn ghost','Say no'),yes=el('button','ak-btn','Send answer');r.append(no,yes);b.append(r);
@@ -277,15 +290,41 @@ $('#pauseSw').onclick=async()=>{if(!S)return;try{await api('/pause',{paused:!S.p
 
 /* ---------- his bag and his town ---------- */
 const itemName=id=>(ITEMS[id]||{}).name||id;
-$('#bagBtn').onclick=()=>sheet(b=>{b.append(el('div','ak-h2','In his bag'),el('p','ak-lead',num(S.shells)+' shells in his purse · '+num(S.earned||0)+' earned so far'));const c=el('div','ak-card ak-list');fill(c,S.bag.map(i=>row(itemName(i.id).replace(/^./,x=>x.toUpperCase()),S.wearing===i.id?'He is wearing it':(ITEMS[i.id]||{}).kind==='book'&&S.read[i.id]?'Read '+S.read[i.id]+(S.read[i.id]===1?' chapter':' chapters'):'',i.n>1?el('span','v','x'+i.n):null)),'His bag is empty. He buys and finds things in town.');b.append(c);if((S.given||[]).length){b.append(el('div','ak-h3','He gave you'));const g=el('div','ak-card ak-list');g.append(...S.given.slice(0,12).map(i=>row(i.name.replace(/^./,x=>x.toUpperCase()),ago(i.at))));b.append(g);}});
-function townSheet(){sheet(b=>{b.append(el('div','ak-h2','His island'),el('p','ak-lead',(TOWN.length-1)+' places around his home. Tap one to go and look at it.'));const c=el('div','ak-card ak-list'),at=here();const all=row('The whole island','See everything from above',el('span','ak-tag blu','View'));all.classList.add('ak-press');all.onclick=()=>{if(world)world.overview();closeSheet();render();};c.append(all,...TOWN.filter(p=>p.id!=='home').map(p=>{const r=row(p.name,(p.keeper?p.keeper+' · ':'')+p.blurb,at&&at.id===p.id?el('span','ak-tag mint','He is here'):S.visits&&S.visits[p.id]?el('span','ak-tag',S.visits[p.id]+(S.visits[p.id]===1?' visit':' visits')):el('span','ak-tag pea','Not yet'));r.classList.add('ak-press');r.onclick=()=>{if(world)world.focus_(p.id);closeSheet();render();};return r;}));b.append(c);});}
+$('#bagBtn').onclick=()=>sheet(b=>{b.append(el('div','ak-h2','In his bag'),el('p','ak-lead',num(Math.floor(S.shells))+' shells in his purse · '+num(Math.floor(S.earned||0))+' earned so far'));const c=el('div','ak-card ak-list');fill(c,S.bag.map(i=>row(itemName(i.id).replace(/^./,x=>x.toUpperCase()),S.wearing===i.id?'He is wearing it':(ITEMS[i.id]||{}).kind==='book'&&S.read[i.id]?'Read '+S.read[i.id]+(S.read[i.id]===1?' chapter':' chapters'):'',i.n>1?el('span','v','x'+i.n):null)),'His bag is empty. He buys and finds things in town.');b.append(c);if((S.given||[]).length){b.append(el('div','ak-h3','He gave you'));const g=el('div','ak-card ak-list');g.append(...S.given.slice(0,12).map(i=>row(i.name.replace(/^./,x=>x.toUpperCase()),ago(i.at))));b.append(g);}});
+function townSheet(){sheet(b=>{const at=here(),city=TOWN.filter(p=>p.region==='city'),isl=TOWN.filter(p=>p.region!=='city'&&p.id!=='home'),look=(title,small,fn)=>{const r=row(title,small,el('span','ak-tag blu','View'));r.classList.add('ak-press');r.onclick=()=>{fn();closeSheet();render();};return r;},one=p=>{const r=row(p.name,(p.keeper?p.keeper+' · ':'')+p.blurb,at&&at.id===p.id?el('span','ak-tag mint','He is here'):p.own?el('span','ak-tag amb','His own'):S.visits&&S.visits[p.id]?el('span','ak-tag',S.visits[p.id]+(S.visits[p.id]===1?' visit':' visits')):el('span','ak-tag pea','Not yet'));r.classList.add('ak-press');r.onclick=()=>{if(world)world.focus_(p.id);closeSheet();render();};return r;};
+ const sec=(name,lead,where,list)=>{b.append(el('div','ak-h2',name),el('p','ak-lead',lead));const c=el('div','ak-card ak-list');c.append(look(where==='city'?'The whole city':'The whole island','See everything from above',()=>world&&world.overview(where)),...list.map(one));b.append(c);const g=el('div');g.style.height='22px';b.append(g);};
+ const A=['His island',isl.length+' places around his home. Tap one to go and look at it.','island',[...isl.filter(p=>p.own),...isl.filter(p=>!p.own)]],C=[CITY?CITY.name:'The city',city.length+' places across the water. He sails there when he feels like it.','city',city];for(const x of S.region==='city'?[C,A]:[A,C])sec(...x);});}
+/* ---------- what he has built ---------- */
+const stepWords=m=>{const k=Object.keys(m).find(k=>['found','invent','shape','search','make','change','sail','sell_work','buy_goods','name_boat'].includes(k)),v=m[k];return {found:'Found a new place: '+v,invent:'Invent '+v,shape:'Make '+(m.name||'a '+v)+' ('+v+')',search:'Read about '+v,make:'Make a '+(v==='build'?'thing':v)+': '+(m.title||''),change:'Change '+v,sail:v==='city'?'Sail to the city':'Sail home',sell_work:'Sell "'+v+'"',buy_goods:'Buy '+(m.n||'')+' '+v+' to trade',name_boat:'Name the boat'}[k]||'Something';};
+function worldList(list){const out=[],card=(title,small,lines,id)=>{const c=el('div','ak-card made'),h=el('div','hd'),i=el('div');i.append(el('b','',title));if(small)i.append(el('small','',small));h.append(i);if(id){const v=el('button','ak-btn sm ak-press','See it');v.onclick=()=>{if(world)world.focus_(id);go('home');};h.append(v);}c.append(h);for(const l of lines.filter(Boolean)){const p=el('small','',l);p.style.marginTop='7px';c.append(p);}return c;},head=x=>{const h=el('div','ak-h3',x);out.push(h);};
+ const own=S.own||[],ms=S.machines||[],land=[...(S.terrain.capes||[]).map(c=>({...c,kind:'new land'})),...(S.land||[])];
+ if(own.length){head('Places he founded');for(const o of own){const p=TOWN.find(q=>q.id===o.id)||{};out.push(card(o.name,o.stage<3?'Half built. '+(3-o.stage)+' more goes at it':p.blurb,[o.why,p.keeper&&'Run by '+p.keeper,o.stage>=3&&o.does.map(a=>up(a.label)+(a.cost?' ('+a.cost+' shells)':'')).join(' · '),o.stage>=3&&num(o.visitors||0)+' visitors so far'+(o.last?', and '+o.last.kept+' shells made at last count':'')],o.id));}}
+ if(ms.length){head('Machines he programmed');for(const m of ms)out.push(card(m.name,(m.on?'Running':'Waiting')+' · gone off '+num(m.fired||0)+(m.fired===1?' time':' times')+(m.count?' · count is '+m.count:''),[m.about,...m.rules],m.id));}
+ if(land.length){head('Land he made');const c=el('div','ak-card ak-list');c.append(...land.map(l=>{const r=row(l.name,up(l.kind)+(l.at?' · '+ago(l.at):''),el('span','ak-tag blu','See it'));r.classList.add('ak-press');r.onclick=()=>{if(world)world.focus_(l.id);go('home');};return r;}));out.push(c);}
+ fill(list,out,'Nothing of his own yet. He founds places, programs machines and raises land when an idea takes hold.');}
+/* ---------- money ---------- */
+function spark(past){const v=past.filter(Number.isFinite);const s=document.createElementNS(NS,'svg');s.setAttribute('viewBox','0 0 62 22');if(v.length<2)return s;const lo=Math.min(...v),hi=Math.max(...v),p=document.createElementNS(NS,'polyline');p.setAttribute('points',v.map((y,i)=>(2+i*58/(v.length-1)).toFixed(1)+','+(19-16*(y-lo)/Math.max(.01,hi-lo)).toFixed(1)).join(' '));p.setAttribute('fill','none');p.setAttribute('stroke','#ffb347');p.setAttribute('stroke-width','2');p.setAttribute('stroke-linejoin','round');s.append(p);return s;}
+$('#moneyBtn').onclick=async()=>{let m;try{m=await api('/money');}catch(e){toast(e.message);return;}closeSheet();sheet(b=>{
+ b.append(el('div','ak-h2',num(m.shells)+' shells in his purse'),el('p','ak-lead',(m.bank.saved>=1?num(Math.floor(m.bank.saved))+' saved in the bank. ':'')+(m.bank.loan>=1?'Owes the bank '+num(Math.round(m.bank.loan))+'. ':'')+(m.homeAt==='city'?'Rents a room at the Kittiwake Flats.':'Lives in his nest, rent free.')));
+ if(m.hold.length){b.append(el('div','ak-h3','In the boat'));const c=el('div','ak-card ak-list');c.append(...m.hold.map(h=>row(h.n+' '+(m.goods.find(g=>g.id===h.id)||{}).name,'Paid about '+Math.round(h.paid)+' each')));b.append(c);}
+ b.append(el('div','ak-h3','Prices today'));const c=el('div','ak-card ak-pad'),h=el('div','mk');h.append(el('span','','A crate of'),el('span','','Island'),el('span','','City'),el('span','','Island, 2 wks'));c.append(h);for(const g of m.goods){const r=el('div','mk'),d=g.city/g.island;r.append(el('span','',up(g.name)),el('span',d<.85?'hi':d>1.18?'lo':'',g.island.toFixed(1)),el('span',d>1.18?'hi':d<.85?'lo':'',g.city.toFixed(1)),spark(g.past.map(x=>x[0])));c.append(r);}b.append(c);
+ const pc=x=>(x>=1?'+':'')+Math.round((x-1)*100)+'%';const n=el('p','ak-foot','Prices move with what is really on the shelves. Buy green, sell orange. Cost of living: island '+pc(m.cpi.island)+', city '+pc(m.cpi.city)+'.'+(m.minted?' You have put '+num(m.minted)+' new shells into the world.':''));b.append(n);
+ b.append(el('div','ak-h3','In and out'));const l=el('div','ak-card ak-pad');fill(l,m.ledger.map(x=>{const r=el('div','led'),i=el('div','',x.what);i.append(el('small','',ago(x.at)));r.append(i,el('b',x.n>0?'in':'',(x.n>0?'+':'')+num(x.n)));return r;}),'Nothing yet.');b.append(l);
+ b.append(el('div','ak-h3','How the shops are doing'));const f=el('div','ak-card ak-list');f.append(...m.shops.sort((x,y)=>y.cash-x.cash).map(x=>row(placeName(x.id),'',el('span','v',num(x.cash)))));b.append(f);});};
+/* ---------- treats: any amount, any time ---------- */
+document.querySelectorAll('[data-treat]').forEach(x=>x.onclick=()=>{closeSheet();sheet(b=>{const send=async(body,msg)=>{try{await api('/gift',body);toast(msg);speed();await poll();}catch(e){toast(e.message);}};
+ b.append(el('div','ak-h2','Treat him'),el('p','ak-lead','No limit. Shells or anything the shops sell.'));const p=el('div','pick');for(const n of [5,20,50,100,500,1000]){const k=el('button','ak-press',num(n)+' shells');k.onclick=()=>send({kind:'shells',n},'You gave Pip '+num(n)+' shells.');p.append(k);}b.append(p);
+ const i=el('input','ak-input');i.type='number';i.inputMode='numeric';i.min=1;i.placeholder='Or any number of shells';i.style.marginTop='12px';b.append(i);const r=el('div','btnrow'),y=el('button','ak-btn','Give shells');r.append(y);b.append(r);y.onclick=()=>{const n=Math.floor(Number(i.value));if(!(n>0)){toast('Type how many shells.');return;}i.value='';send({kind:'shells',n},'You gave Pip '+num(n)+' shells.');};
+ b.append(el('div','ak-h3','Presents'));const g=el('div','pick');for(const [id,it] of Object.entries(ITEMS)){const k=el('button','ak-press',up(it.name.replace('book: ','')));k.onclick=()=>send({item:id},'You gave Pip: '+it.name.replace('book: ','')+'.');g.append(k);}b.append(g);});});
 $('#townBtn').onclick=()=>{closeSheet();townSheet();};$('#mapBtn').onclick=townSheet;
 $('#backBtn').onclick=()=>{if(world)world.focus_(null);render();};$('#nowBtn').onclick=openDrawer;$('#doingPill').onclick=openDrawer;
 // the round map: the island, its places, where Pip is and which way you are looking
-function minimap(){const c=$('#minimap');if(!c||!S||!TOWN.length)return;const x=c.getContext('2d'),R=S.terrain.radius,k=96/R,cx=110,cy=110;x.clearRect(0,0,220,220);x.fillStyle='#1c4a53';x.fillRect(0,0,220,220);x.fillStyle='#7fa367';x.beginPath();x.arc(cx,cy,R*k,0,7);x.fill();
- const p=world?world.pos():S.position;if(world){const a=world.yaw;x.fillStyle='rgba(255,255,255,.16)';x.beginPath();x.moveTo(cx+p.x*k,cy+p.z*k);x.arc(cx+p.x*k,cy+p.z*k,60,Math.PI/2-a+Math.PI-.5,Math.PI/2-a+Math.PI+.5);x.fill();}
- for(const q of TOWN){if(q.id==='home')continue;const going=S.pending&&S.pending.place===q.id;x.fillStyle=going?'#ffb347':S.visits&&S.visits[q.id]?'#f3ede4':'rgba(255,255,255,.55)';x.beginPath();x.arc(cx+q.x*k,cy+q.z*k,going?8:5,0,7);x.fill();}
- x.fillStyle='#ff7e6b';x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.arc(cx+p.x*k,cy+p.z*k,9,0,7);x.fill();x.stroke();}
+function minimap(){const c=$('#minimap');if(!c||!S||!TOWN.length)return;const x=c.getContext('2d'),p=world?world.pos():S.position,sea=p.z>62&&p.z<318,city=p.z>=318,caps=S.terrain.capes||[],R=sea?235:city?108:Math.max(S.terrain.radius,...caps.map(q=>Math.hypot(q.x,q.z)+q.r)),k=100/R,ox=sea?0:city&&CITY?CITY.x:0,oz=sea?205:city&&CITY?CITY.z:0,X=v=>110+(v-ox)*k,Z=v=>110+(v-oz)*k;x.fillStyle='#1c4a53';x.fillRect(0,0,220,220);
+ if(!city){x.fillStyle='#7fa367';for(const q of [{x:0,z:0,r:S.terrain.radius},...caps]){x.beginPath();x.arc(X(q.x),Z(q.z),q.r*k,0,7);x.fill();}}
+ if((city||sea)&&CITY){const h=CITY.half*CITY.block;x.fillStyle='#8a9298';x.fillRect(X(CITY.x-h-40),Z(CITY.z-h-8),(h*2+80)*k,(h*2+100)*k);if(city){x.strokeStyle='#4b5259';x.lineWidth=6*k;for(let i=-CITY.half;i<=CITY.half;i++){x.beginPath();x.moveTo(X(CITY.x+i*CITY.block),Z(CITY.z-h));x.lineTo(X(CITY.x+i*CITY.block),Z(CITY.z+h));x.moveTo(X(CITY.x-h),Z(CITY.z+i*CITY.block));x.lineTo(X(CITY.x+h),Z(CITY.z+i*CITY.block));x.stroke();}}}
+ if(world){const a=world.yaw;x.fillStyle='rgba(255,255,255,.16)';x.beginPath();x.moveTo(X(p.x),Z(p.z));x.arc(X(p.x),Z(p.z),60,Math.PI/2-a+Math.PI-.5,Math.PI/2-a+Math.PI+.5);x.fill();}
+ if(!sea)for(const q of TOWN){if(q.id==='home'||(q.region==='city')!==city)continue;const going=S.pending&&S.pending.place===q.id;x.fillStyle=going||q.own?'#ffb347':S.visits&&S.visits[q.id]?'#f3ede4':'rgba(255,255,255,.55)';x.beginPath();x.arc(X(q.x),Z(q.z),going?8:q.own?6:5,0,7);x.fill();}
+ x.fillStyle='#ff7e6b';x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.arc(X(p.x),Z(p.z),9,0,7);x.fill();x.stroke();}
 setInterval(()=>{if(tab==='home'&&!document.hidden)minimap();},400);
 
 /* ---------- talking and gifts ---------- */
@@ -297,12 +336,12 @@ document.querySelectorAll('[data-gift]').forEach(b=>b.onclick=async()=>{const ki
 /* ---------- live updates: every 4 s while the app is open, every 2 s just after you do something ---------- */
 function speed(){fast=Date.now()+90000;}
 let polling=false;
-async function poll(){if(polling||document.hidden)return;polling=true;try{const d=await api('/snapshot');H=d.health;U=d.usage;undoOk=d.undoAvailable;d.world.hour=(()=>{const o=new URLSearchParams(location.search).get('hour');if(o)return Number(o);const c=(H.clock||'12:00').split(':');return Number(c[0])+Number(c[1]||0)/60;})();if(!TOWN.length){try{const t=await api('/places');TOWN=t.places;ITEMS=t.items;NEARV=t.near||6.5;SCALE=t.scale||2;}catch{}}d.world.items=ITEMS;if(!S){S=d.world;startIsland();}else Object.assign(S,d.world);failed=0;render();}catch(e){if(++failed===3){$('#chip').className='ak-chip bad';$('#chipT').textContent='No connection';}}finally{polling=false;}}
+async function poll(){if(polling||document.hidden)return;polling=true;try{const d=await api('/snapshot');H=d.health;U=d.usage;undoOk=d.undoAvailable;d.world.hour=(()=>{const o=new URLSearchParams(location.search).get('hour');if(o)return Number(o);const c=(H.clock||'12:00').split(':');return Number(c[0])+Number(c[1]||0)/60;})();if(!TOWN.length||d.world.mapKey!==mapKey){try{const t=await api('/places');TOWN=t.places;ITEMS=t.items;NEARV=t.near||6.5;SCALE=t.scale||2;CITY=t.city;mapKey=d.world.mapKey;if(world)world.setTown(TOWN);}catch{}}d.world.items=ITEMS;if(!S){S=d.world;startIsland();}else Object.assign(S,d.world);failed=0;render();}catch(e){if(++failed===3){$('#chip').className='ak-chip bad';$('#chipT').textContent='No connection';}}finally{polling=false;}}
 (function loop(){poll();setTimeout(loop,Date.now()<fast?2000:4000);})();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll();});
 
 /* ---------- the island ---------- */
-async function startIsland(){const box=$('#island');try{const {createWorld}=await import('/scene.js');world=createWorld(box,S,TOWN,{scale:SCALE});let last=0,prev=performance.now();const frame=t=>{requestAnimationFrame(frame);if(document.hidden||tab!=='home'||t-last<33)return;const dt=Math.min(.1,(t-prev)/1000);prev=t;last=t;world.render(t/1000,dt);};requestAnimationFrame(frame);}catch(e){$('#nogl').style.display='grid';}}
+async function startIsland(){const box=$('#island');try{const {createWorld}=await import('/scene.js');world=createWorld(box,S,TOWN,{scale:SCALE,city:CITY});let last=0,prev=performance.now();const frame=t=>{requestAnimationFrame(frame);if(document.hidden||tab!=='home'||t-last<33)return;const dt=Math.min(.1,(t-prev)/1000);prev=t;last=t;world.render(t/1000,dt);};requestAnimationFrame(frame);}catch(e){$('#nogl').style.display='grid';}}
 go(location.hash.slice(1)||'home',false);
 </script>
 </body></html>
