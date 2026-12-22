@@ -3,7 +3,7 @@
   "title": "Little Bird World",
   "emoji": "🐦",
   "type": "website",
-  "summary": "A private AI bird with his own island town, running entirely in the cloud on Cloudflare's free AI allowance. He keeps busy between thoughts, remembers, gossips with neighbours, makes songs and drawings, reads Wikipedia, keeps a diary and answers in seconds.",
+  "summary": "A private AI bird with free rein over his own island, running on Cloudflare's free AI allowance. He founds shops, programs little machines, reads the real internet (reading only), trades in a working two-town economy, sails to a big city and decides where he lives. He also remembers, gossips, keeps a diary and answers you.",
   "how_to_use": "Ask Claude to download this project, run npm start with Node 20 or newer, and open http://127.0.0.1:4173. All site files are in dist for static hosting.",
   "requires": "A WebGL-capable browser; Node 20+ for the included local server.",
   "tags": [],
