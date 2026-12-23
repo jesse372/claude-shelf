@@ -2,6 +2,7 @@
 // can go to"). An original island town: sixteen places around his home clearing, each with a keeper and things to
 // do. Money is shells: he earns them with small jobs and by selling what he finds, and spends them in the shops.
 // Everything here is plain data + pure functions, so the engine, the tests and the app all read the same world.
+import {WARES,HOUSES} from './wares.js';
 import {CITY,CITY_PLACES,CITY_ITEMS,CITY_FOLK,inCity,JETTY_END,QUAY} from './city.js';
 import {costOf,wageOf,spend,earn,sellItem} from './economy.js';
 export {CITY,inCity,JETTY_END,QUAY};
@@ -23,9 +24,9 @@ export const ITEMS={
  'hat-straw':{name:'straw hat',kind:'hat',color:'#e3c77a',shape:'straw'},'hat-top':{name:'top hat',kind:'hat',color:'#2d2f3a',shape:'top'},'hat-party':{name:'party hat',kind:'hat',color:'#e86a8a',shape:'cone'},'hat-beanie':{name:'woolly beanie',kind:'hat',color:'#4f8fd0',shape:'beanie'},
  seeds:{name:'packet of flower seeds',kind:'seed'},
  seaglass:{name:'piece of sea glass',kind:'treasure',sell:4},oldcoin:{name:'old coin',kind:'treasure',sell:9},pearl:{name:'pearl',kind:'treasure',sell:15},driftwood:{name:'curly driftwood',kind:'treasure',sell:2},
- ...CITY_ITEMS,
+ ...CITY_ITEMS,...WARES,
 };
-const BOOKS=Object.keys(ITEMS).filter(k=>ITEMS[k].kind==='book'),HATS=Object.keys(ITEMS).filter(k=>ITEMS[k].kind==='hat'&&!CITY_ITEMS[k]);
+const BOOKS=Object.keys(ITEMS).filter(k=>ITEMS[k].kind==='book'),HATS=Object.keys(ITEMS).filter(k=>ITEMS[k].kind==='hat'&&!CITY_ITEMS[k]&&!WARES[k]);
 const TOPICS=['how eels find their way home','why the moon pulls the sea','the history of string','birds who cannot fly and do not mind','how bread rises','islands that float','what lives under jetties','the invention of the wheelbarrow'];
 // what: {label, cost, pay, needs:{...}, item (bought/found), takes (item needed), cool (minutes), hours:[from,to], text}
 const LAYOUT=[
@@ -149,8 +150,8 @@ export function along(t,f){const path=t.path||[t.to],L=pathLength(t.from,path);l
 export const placeById=id=>PLACES.find(p=>p.id===id);
 export const nearest=(pos)=>{let best=null,d=1e9;for(const p of PLACES){const q=Math.hypot(p.x-pos.x,p.z-pos.z);if(q<d){d=q;best=p;}}return {place:best,dist:d};};
 // where he stands to use a place: just in front of its door
-export const doorOf=p=>{const r=Math.hypot(p.x,p.z),k=5.2;if(p.region==='city')return {x:p.x,z:p.z+6};return p.id==='home'?{x:p.x,z:p.z+1}:{x:p.x*(1-k/Math.max(k,r)),z:p.z*(1-k/Math.max(k,r))};};
-export const isAt=(s,p)=>Math.hypot(p.x-s.position.x,p.z-s.position.z)<NEAR;
+export const doorOf=p=>{const r=Math.hypot(p.x,p.z),k=p.house==='mansion'?7.5:5.2;if(p.region==='city')return {x:p.x,z:p.z+6};return p.id==='home'?{x:p.x,z:p.z+1}:{x:p.x*(1-k/Math.max(k,r)),z:p.z*(1-k/Math.max(k,r))};};
+export const isAt=(s,p)=>Math.hypot(p.x-s.position.x,p.z-s.position.z)<NEAR+(p.house==='mansion'?2.5:0);
 const open=(hours,h)=>!hours||(h>=hours[0]&&h<hours[1]);
 export function bagAdd(s,id){const it=s.bag.find(b=>b.id===id);if(it)it.n++;else s.bag.push({id,n:1});}
 export function bagTake(s,id){const it=s.bag.find(b=>b.id===id);if(!it)return false;if(--it.n<=0)s.bag=s.bag.filter(b=>b.id!==id);return true;}
@@ -174,7 +175,7 @@ export function doActivity(s,placeId,what,opts={}){
  if(a.takes){takes=a.takes==='treasure'?(s.bag.find(b=>ITEMS[b.id]?.kind==='treasure')||{}).id:a.takes;if(!takes||!bagHas(s,takes))throw Error(a.takes==='treasure'?'You have no treasure to sell. Dig at the beach':'You have no '+ITEMS[a.takes].name+' to sell');}
  // ---- from here nothing can fail ----
  let line=a.text,earned=0;
- if(cost){spend(s,p,a,cost,a.label.replace(/^./,c=>c.toUpperCase())+', '+p.name,now);if(cost>=a.cost*1.4)line+=' It was '+cost+' shells, which is robbery.';}
+ if(cost){spend(s,p,a,cost,a.label.replace(/^./,c=>c.toUpperCase())+', '+p.name,now);line+=cost>=a.cost*1.4?' It was '+cost+' shells, which is robbery.':' '+cost+(cost===1?' shell.':' shells.');}
  if(wage)earned=earn(s,p,wage,'Wages, '+p.name,now);
  if(takes){bagTake(s,takes);earned=sellItem(s,p,takes,now);line+=' '+earned+' shells for the '+ITEMS[takes].name+'.';}
  if(a.busk){earned=earn(s,p,2+Math.floor(rng()*5)+(bagHas(s,'whistle')?3:0)+Math.floor((opts.skill||0)/2)+(p.region==='city'?3:0),'Busking, '+p.name,now,'house:'+p.region);line+=(bagHas(s,'whistle')?' with my tin whistle':' by whistling through my beak')+' and earned '+earned+' shells.';}
@@ -196,5 +197,6 @@ export function useItem(s,id,opts={}){
  if(it.kind==='book'){add(it);s.read[id]=(s.read[id]||0)+1;return 'Read a chapter of '+it.name.replace('book: ','"')+'".';}
  if(it.kind==='toy'){if(id==='kite')throw Error('A kite needs wind: fly it on Windy Hill (do kitehill fly-kite)');add(it);return 'Played with the '+it.name+'.';}
  if(it.kind==='seed'){if(typeof opts.plant!=='function')throw Error('Cannot plant here');opts.plant();bagTake(s,id);s.needs.joy=clip(s.needs.joy+.15,0,1);return 'Planted flower seeds right here.';}
+ if(it.kind==='deed')throw Error('The '+it.name+' is not a thing you take out of a bag');
  throw Error('A '+it.name+' is for selling at the market or giving to Jesse');
 }

@@ -6,8 +6,9 @@ import {DurableObject} from 'cloudflare:workers';
 import {initialWorld,advance,remember,migrate,perth,asleepNow,holdTravel,PLACES,ITEMS,PLACE_SCALE,NEAR,CITY,regionOf} from '../shared/world.js';
 import {mood,loudest,lessonLines,heat,log,memorise,cut} from '../shared/mind.js';
 import {FOLK,step,nextStepIn,look,thinkSystem,replySystem,keeperPrompt,makePrompt,bedPrompt,dreamPrompt,newsPrompt,setNews,applyThought,applyBed,cleanWork,placeBuild,addWork,heardFrom,safeQuery,isle} from '../shared/life.js';
-import {gift,moneyView} from '../shared/economy.js';
+import {gift,moneyView,priceList,dayFlow} from '../shared/economy.js';
 import {foundPlace,placeMachine,learnFrom,setAmbition,foundPrompt,machinePrompt,studyPrompt,ambitionPrompt,plainRule,skillView,level,kindOf} from '../shared/growth.js';
+import {HOUSES,keepCost} from '../shared/wares.js';
 import {STAGES} from '../shared/town.js';
 import {SITES,search,openPage,perthWeather,okUrl} from '../shared/web.js';
 const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
@@ -100,7 +101,7 @@ export class PipWorld extends DurableObject{
   const str=(v,max)=>typeof v==='string'&&v.trim().length>0&&v.length<=max;
   const hear=(line,chat)=>{if(s.messages.length>=12)s.messages.shift();s.messages.push({id:crypto.randomUUID(),text:line,at:now});remember(s,line,'visitor',now);memorise(s,line,'person',6,now);if(chat){s.chat.push({id:'c'+(++s.seq),...chat,at:now});s.chat=s.chat.slice(-200);}d.lastVisitor=now;d.holdOff=0;s.revision++;};
   if(path==='/places')return {places:PLACES,items:ITEMS,scale:PLACE_SCALE,near:NEAR,city:CITY,stages:STAGES};
-  if(path==='/money')return {...moneyView(s),ledger:s.ledger.slice(0,40),bank:s.bank,hold:s.hold,shells:Math.floor(s.shells),homeAt:s.homeAt};
+  if(path==='/money')return {...moneyView(s),prices:priceList(s),day:dayFlow(s,now),keep:keepCost(s),owns:Object.keys(HOUSES).concat('penthouse','yacht','speedboat').filter(k=>s.bag.some(b=>b.id===k)),ledger:s.ledger.slice(0,60),bank:s.bank,hold:s.hold,shells:Math.floor(s.shells),homeAt:s.homeAt};
   if(path==='/snapshot'||path==='/check'){
    if(!quiet&&path==='/snapshot'&&(!d.lastVisitor||now-d.lastVisitor>15000)){const back=!d.lastVisitor||now-d.lastVisitor>60000;d.lastVisitor=now;this.write(d);if(back&&!s.paused)await this.wake();}
    const sp=this.spend(d,now),alive=!!d.lastTick&&now-d.lastTick<180000,health={thinking:s.messages.length>0,lastTick:d.lastTick||null,lastError:d.lastError||null,asleep:t.asleep,clock:t.clock,runnerOnline:alive||s.paused};

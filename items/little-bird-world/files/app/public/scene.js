@@ -141,8 +141,20 @@ export function createWorld(container, state, town, opts = {}) {
   for (const q of towers.filter(q => q.h > 11 && q.z < CITY.z + 70)) { const m = new T.Mesh(geo.box, haze); m.position.set(q.x, q.h * .75, CITY.z - 60 + (q.z - CITY.z) * .2); m.scale.set(q.w, q.h * 1.5, 2); skyline.add(m); } { const m = new T.Mesh(geo.box, haze); m.position.set(12, 26, CITY.z - 60); m.scale.set(6, 52, 2); skyline.add(m); }
   for (const [x, w, h] of [[0, 120, 14], [-26, 50, 24], [22, 40, 18]]) { const m = new T.Mesh(geo.sphere, haze); m.position.set(x, 0, 30); m.scale.set(w, h, 4); hump.add(m); } { const m = new T.Mesh(geo.box, haze); m.position.set(-36, 10, 34); m.scale.set(3, 20, 2); hump.add(m); }
 
-  // ---------- his boat ----------
-  const boat = new T.Group(); scene.add(boat); add(geo.box, '#b5553c', [0, .25, 0], [1.7, .7, 3.4], boat); const bow = add(geo.cone, '#b5553c', [0, .25, 2.3], [2.3, 1.6, .7], boat); bow.rotation.x = Math.PI / 2; add(geo.box, '#f3ede4', [0, .62, 0], [1.85, .12, 3.6], boat); add(geo.box, '#8a6f55', [0, .55, -.6], [1.4, .14, .5], boat); add(geo.cylinder, '#8a6f55', [0, 2.2, .7], [.12, 3.6, .12], boat);
+  // ---------- what he drives: seen only while he is going somewhere on it ----------
+  const rides = {}, wheel = (g, x, z, r, w = .12) => { const o = add(geo.cylinder, '#22262b', [x, r, z], [r * 2, w, r * 2], g); o.rotation.z = Math.PI / 2; };
+  for (const id of ['skateboard', 'bicycle', 'scooter', 'car']) { const g = new T.Group(); g.visible = false; scene.add(g); rides[id] = g; }
+  add(geo.box, '#e8803a', [0, .16, 0], [.42, .06, 1.2], rides.skateboard); for (const z of [-.4, .4]) for (const x of [-.16, .16]) wheel(rides.skateboard, x, z, .08, .08);
+  { const g = rides.bicycle; wheel(g, 0, -.6, .32, .06); wheel(g, 0, .6, .32, .06); add(geo.box, '#2f9f8a', [0, .5, 0], [.07, .07, 1.15], g); add(geo.box, '#2f9f8a', [0, .7, .55], [.06, .6, .06], g); add(geo.box, '#22262b', [0, 1, .55], [.6, .06, .06], g); add(geo.box, '#5a3a2a', [0, .62, -.3], [.24, .08, .34], g); }
+  { const g = rides.scooter; wheel(g, 0, -.6, .24, .16); wheel(g, 0, .68, .24, .16); add(geo.box, '#7fd0c8', [0, .36, 0], [.44, .16, 1.1], g); add(geo.box, '#7fd0c8', [0, .5, -.5], [.46, .36, .6], g); add(geo.box, '#7fd0c8', [0, .75, .6], [.4, .8, .12], g); add(geo.box, '#22262b', [0, 1.15, .58], [.7, .06, .06], g); add(geo.sphere, '#ffe9a8', [0, 1, .7], [.18, .18, .12], g); }
+  { const g = rides.car; for (const x of [-.62, .62]) for (const z of [-.95, .95]) wheel(g, x, z, .28, .2); add(geo.box, '#d8322a', [0, .46, 0], [1.3, .36, 3], g); add(geo.box, '#d8322a', [0, .68, -1.05], [1.2, .16, .8], g); add(geo.box, '#bfe3ee', [0, .84, .55], [1.1, .4, .06], g); add(geo.box, '#3a2a22', [0, .68, -.35], [1, .12, .6], g); for (const x of [-.45, .45]) add(geo.sphere, '#fff3c0', [x, .52, 1.5], [.22, .2, .1], g); }
+
+  // ---------- his boat: the one Jesse gave him, or something flasher ----------
+  const fleet = new T.Group(); scene.add(fleet);
+  const yacht = new T.Group(), speedy = new T.Group(); fleet.add(yacht, speedy);
+  { const g = speedy; add(geo.box, '#f6f7f8', [0, .3, -.2], [1.7, .6, 3.6], g); const n = add(geo.cone, '#f6f7f8', [0, .3, 2.5], [2.3, 2, .65], g); n.rotation.x = Math.PI / 2; add(geo.box, '#e8803a', [0, .4, -.2], [1.75, .14, 3.64], g); add(geo.box, '#9fd3e6', [0, .85, .9], [1.3, .5, .07], g); add(geo.box, '#22262b', [0, .6, -2.1], [.5, .7, .4], g); }
+  { const g = yacht; add(geo.box, '#ffffff', [0, .5, -.5], [3, 1.3, 8], g); const n = add(geo.cone, '#ffffff', [0, .5, 5], [4, 3, 1.3], g); n.rotation.x = Math.PI / 2; add(geo.box, '#22405e', [0, .2, -.5], [3.05, .3, 8.05], g); add(geo.box, '#c79a62', [0, 1.18, -.4], [2.8, .08, 7.8], g); add(geo.box, '#ffffff', [0, 1.8, -1.6], [2.3, 1.2, 3.8], g); add(geo.box, '#22303c', [0, 1.9, -1.6], [2.36, .45, 3.5], g); add(geo.box, '#ffffff', [0, 2.8, -2], [1.7, .8, 2.2], g); add(geo.box, '#22303c', [0, 2.9, -2], [1.76, .35, 2], g); add(geo.cylinder, '#d9d9d9', [0, 3.9, -2.98], [.1, 1.6, .1], g); add(geo.box, '#ff7e6b', [0, 4.45, -3.35], [.05, .4, .7], g); }
+  const boat = new T.Group(); fleet.add(boat); add(geo.box, '#b5553c', [0, .25, 0], [1.7, .7, 3.4], boat); const bow = add(geo.cone, '#b5553c', [0, .25, 2.3], [2.3, 1.6, .7], boat); bow.rotation.x = Math.PI / 2; add(geo.box, '#f3ede4', [0, .62, 0], [1.85, .12, 3.6], boat); add(geo.box, '#8a6f55', [0, .55, -.6], [1.4, .14, .5], boat); add(geo.cylinder, '#8a6f55', [0, 2.2, .7], [.12, 3.6, .12], boat);
   { const sh = new T.Shape(); sh.moveTo(0, 0); sh.lineTo(-2.2, .1); sh.lineTo(0, 3); const m = new T.Mesh(new T.ShapeGeometry(sh), new T.MeshStandardMaterial({ color: '#fff4dc', side: T.DoubleSide, roughness: 1 })); m.position.set(0, 1, .6); m.rotation.y = -Math.PI / 2 + .25; m.castShadow = true; boat.add(m); }
 
   // ---------- everything Pip has built ----------
@@ -192,7 +204,9 @@ export function createWorld(container, state, town, opts = {}) {
   const hat = new T.Group(); hat.position.set(0, 1.3, .1); body.add(hat);
   function wear(id) {
     if (id === hatOn) return; hatOn = id; hat.clear(); const it = id && state.items && state.items[id]; crest.visible = !it; if (!it) return; const c = it.color;
-    if (it.shape === 'scarf') { crest.visible = true; add(geo.torus, c, [0, -.42, -.08], [.85, .85, 1.5], hat).rotation.x = Math.PI / 2; add(geo.box, c, [.2, -.66, .3], [.16, .45, .07], hat); }
+    if (it.shape === 'sunnies') { crest.visible = true; for (const q of [-1, 1]) add(geo.box, c, [q * .13, -.24, .3], [.2, .14, .05], hat); add(geo.box, c, [0, -.2, .31], [.12, .03, .04], hat); }
+    else if (it.shape === 'crown') { const r = add(geo.cylinder, c, [0, .06, -.04], [.56, .2, .56], hat); r.material.metalness = .5; r.material.roughness = .35; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; add(geo.cone, c, [Math.sin(a) * .22, .22, Math.cos(a) * .22 - .04], [.14, .2, .14], hat); add(geo.sphere, i % 2 ? '#d0402f' : '#2f7fc0', [Math.sin(a) * .22, .34, Math.cos(a) * .22 - .04], [.07, .07, .07], hat); } }
+    else if (it.shape === 'scarf') { crest.visible = true; add(geo.torus, c, [0, -.42, -.08], [.85, .85, 1.5], hat).rotation.x = Math.PI / 2; add(geo.box, c, [.2, -.66, .3], [.16, .45, .07], hat); }
     else if (it.shape === 'straw') { add(geo.cylinder, c, [0, .02, 0], [.95, .04, .95], hat); add(geo.cylinder, c, [0, .13, 0], [.5, .2, .5], hat); }
     else if (it.shape === 'top') { add(geo.cylinder, c, [0, .02, 0], [.7, .04, .7], hat); add(geo.cylinder, c, [0, .25, 0], [.44, .45, .44], hat); }
     else if (it.shape === 'cone') { add(geo.cone, c, [0, .25, 0], [.42, .55, .42], hat); add(geo.sphere, '#ffe07a', [0, .55, 0], [.12, .12, .12], hat); }
@@ -273,6 +287,7 @@ export function createWorld(container, state, town, opts = {}) {
     pos() { let p = state.position; if (state.travel && !state.paused) { const tr = state.travel, f = T.MathUtils.clamp((Date.now() - tr.startedAt) / tr.duration, 0, 1); p = along(tr, f); } return p; },
     setTown(list) { all = list; places.length = 0; places.push(...list.filter(p => p.region !== 'city')); revision = -1; },
     stick(x, y) { stick.x = x; stick.y = y; if (x || y) loose(); },
+    get riding() { return Object.values(rides).some(g => g.visible); },
     get at() { return focusId ? { x: target.x, z: target.z } : null; },
     focus_(id) { snap = !id; focusId = id; const p = find(id); if (p) { if (p.z > 200) { yaw = 0; pitch = id === 'skytower' ? .25 : .5; dist = id === 'skytower' ? 34 : 19; } else { yaw = Math.atan2(-p.x, -p.z); pitch = .62; dist = all.includes(p) ? 30 : 18; } } else { dist = Math.min(dist, 13); pitch = Math.min(pitch, .45); } lastTouch = performance.now(); },
     overview(where) { focusId = where === 'city' ? '*city' : '*'; pitch = where === 'city' ? .62 : 1.05; yaw = where === 'city' ? Math.PI + .5 : yaw; dist = where === 'city' ? 190 : (state.terrain.capes || []).length ? 165 : 118; lastTouch = performance.now(); },
@@ -280,8 +295,10 @@ export function createWorld(container, state, town, opts = {}) {
       sync(); wear(state.wearing || null); const night = sky(state.hour ?? 12, !!state.rain);
       const p = this.pos(), dx = p.x - previous.x, dz = p.z - previous.z, walking = Math.hypot(dx, dz) > .0005;
       const afloat = p.z > 55.5 && p.z < 322.5, rock = reduced ? 0 : Math.sin(t * 1.7) * .09; bird.position.set(p.x, afloat ? .1 + rock : .13, p.z); if (walking) { heading = Math.atan2(dx, dz); bird.rotation.y = heading; } previous = { ...p };
-      if (walking && !afloat || reduced) { body.rotation.set(0, 0, 0); body.position.y = reduced ? 0 : Math.abs(Math.sin(t * 13)) * .09; } else pose(t); crabStep(p, t, dt); if (afloat) crab.position.set(p.x + Math.sin(heading) * -1.1, .1 + rock, p.z + Math.cos(heading) * -1.1);
-      if (afloat) { boat.position.set(p.x, -.75 + rock, p.z); boat.rotation.set(0, heading, rock * .5); } else { const c = p.z > 200; boat.position.set(c ? 12 : 20, -.75 + rock, c ? 321 : 57); boat.rotation.set(0, c ? 1.3 : 1.1, rock * .5); }
+      if (walking && !afloat || reduced) { body.rotation.set(0, 0, 0); body.position.y = reduced ? 0 : Math.abs(Math.sin(t * 13)) * .09; } else pose(t); crabStep(p, t, dt); if (afloat) { const b = yacht.visible ? -.85 : -1.1; crab.position.set(p.x + Math.sin(heading) * b, (yacht.visible ? 2.46 : .1) + rock, p.z + Math.cos(heading) * b); };
+      { const has = id => (state.bag || []).some(b => b.id === id), big = has('yacht'), quick = !big && has('speedboat'); yacht.visible = big; speedy.visible = quick; boat.visible = !big && !quick;
+        if (afloat) { fleet.position.set(p.x, -.75 + rock, p.z); fleet.rotation.set(0, heading, rock * .5); if (big) { const d = 1.6; fleet.position.x += Math.sin(heading) * d; fleet.position.z += Math.cos(heading) * d; bird.position.y = 2.46 + rock; } } else { const c = p.z > 200, off = big ? 3 : 0; fleet.position.set(c ? 12 : 20 + off, -.75 + rock, c ? 321 - off : 57 + off); fleet.rotation.set(0, c ? 1.3 : 1.1, rock * .5); }
+        const on = walking && !afloat && state.travel && state.travel.ride; for (const id in rides) rides[id].visible = id === on; if (on) { const g = rides[on]; g.position.set(p.x, .12, p.z); g.rotation.y = heading; bird.position.y = { skateboard: .3, bicycle: .72, scooter: .66, car: .6 }[on]; body.position.y = 0; } }
       // what the camera looks at: Pip, a place you tapped on the map, or the middle of the island for the overview
       const wide = focusId === '*' || focusId === '*city', fp = focusId === '*' ? { x: 0, z: 0 } : focusId === '*city' ? { x: CITY.x, z: CITY.z } : focusId && focusId !== '~' ? find(focusId) || p : p; want.set(fp.x, 0, fp.z); { let x = stick.x, y = stick.y; for (const k of keys) { x += KEYS[k][0]; y += KEYS[k][1]; } const n = Math.hypot(x, y); if (n > .05) { loose(); const v = (9 + dist * .7) * dt / Math.max(1, n); roam(x * v, y * v); } }
       if (focusId !== '~') { if (snap || target.distanceTo(want) > 130) target.copy(want); else target.lerp(want, Math.min(1, dt * 3.5)); } snap = false;
@@ -295,7 +312,7 @@ export function createWorld(container, state, town, opts = {}) {
       clouds.position.x = (t * .6) % 120 - 60;
       rain.visible = !!state.rain; rain.position.set(target.x, 0, target.z);
       if (state.rain && !reduced) { for (let i = 1; i < rp.length; i += 6) { rp[i] -= dt * 14; if (rp[i] < 0) rp[i] = 22; rp[i + 3] = rp[i] - .4; } rg.attributes.position.needsUpdate = true; }
-      camera.updateMatrixWorld(); tag(label, p.x, 2.2, p.z, 80);
+      camera.updateMatrixWorld(); tag(label, p.x, bird.position.y + 2.07, p.z, 80);
       const shown = []; for (const tg of [...tags].sort((m, n) => Math.hypot(m.p.x - target.x, m.p.z - target.z) - Math.hypot(n.p.x - target.x, n.p.z - target.z))) { const s = tag(tg.el, tg.p.x, tg.top, tg.p.z, wide ? 400 : tg.p.machine ? 34 : 75); if (!s) continue; const w = tg.p.name.length * 3.4 + 12; if (shown.some(o => Math.abs(o.x - s.x) < o.w + w && Math.abs(o.y - s.y) < 22)) tg.el.style.opacity = '0'; else shown.push({ ...s, w }); }
       renderer.render(scene, camera);
     },
