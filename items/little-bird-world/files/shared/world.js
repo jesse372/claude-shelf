@@ -1,6 +1,6 @@
 import {WARES,rideOf,boatSpeed} from './wares.js';
 import {PLACES,ITEMS,ISLAND_RADIUS,NEAR,PLACE_SCALE,placeById,nearest as nearestPlace,doorOf,isAt,menu,doActivity,useItem,bagHas,bagTake,bind,route,along,pathLength,onLand,regionOf,FOLK,CITY,JETTY_END,QUAY,STAGES} from './town.js';
-import {growthExtras,seedSkills,workOn,practise,level,PRACTICE} from './growth.js';
+import {noName,growthExtras,seedSkills,workOn,practise,level,PRACTICE} from './growth.js';
 import {ecoExtras} from './economy.js';
 import {mindExtras,ing,log,memorise,learn,habit,feel,openThread} from './mind.js';
 export {PLACES,ITEMS,PLACE_SCALE,NEAR,FOLK,CITY,JETTY_END,QUAY,regionOf,onLand};
@@ -32,6 +32,7 @@ export function migrate(s){for(const [k,v] of Object.entries(extras()))if(s[k]==
  // Version 6 (2026-12-22): a world he can build himself, machines, skills, the real internet, two towns with an economy, a boat and a city.
  const grown=s.eco===undefined;for(const [k,v] of Object.entries(growthExtras()))if(s[k]===undefined)s[k]=v;if(grown){bind({});for(const [k,v] of Object.entries(ecoExtras(s.updatedAt)))s[k]=v;seedSkills(s);
   memorise(s,s.person+' gave me free rein: I can build and program whatever I want into my world.','person',10,s.updatedAt);memorise(s,s.person+' gave me a boat. It is tied up at the jetty and there is a city across the water.','person',10,s.updatedAt);}
+ for(const o of s.own)for(const a of Object.values(o.does||{}))if(/^Pip [a-z]/.test(a.text||''))a.text=noName(a.text);
  bind(s);if(s.pending&&!placeById(s.pending.place)){s.pending=null;s.travel=null;}s.version=6;return s;}
 // Asleep by the clock, unless he has decided to stay up (s.upUntil).
 export const asleepNow=(s,now=Date.now())=>perth(now).asleep&&!(s.upUntil>now);

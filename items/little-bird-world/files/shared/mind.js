@@ -40,16 +40,18 @@ export function settleMemories(s,now=Date.now()){
 }
 // ---------- things on his mind ----------
 export const heat=(t,now)=>t.heat*Math.pow(.5,(now-t.touched)/DAY/1.5);
+// "Wants a bun", "Wants to brace the bin", "Has an idea: I could..": whichever way he put it, it reads as English
+export const wantLine=t=>{const x=t.replace(/^to (?=(an?|the|some|one|someone|somebody|something|somewhere|word|his|her|my|more|another|every|two|three)\b)/i,'').replace(/^to /i,'').replace(/^[A-Z](?=[a-z]* )/,c=>c.toLowerCase());return /^(I|I'd|I'll|he|maybe|if|what if)\b/i.test(t)?'Has an idea: '+t:/^(an?|the|some|one|someone|somebody|something|somewhere|word|his|her|my|more|another|every|two|three)\b/i.test(x)?'Wants '+x:'Wants to '+x;};
 export function openThread(s,kind,text,now=Date.now()){
  text=cut(text,150);if(!text||!['want','question','worry'].includes(kind))return null;
  const w=[...words(text)].filter(x=>!STOP.has(x)),live=s.threads.filter(t=>t.status==='open');
  const near=live.find(t=>{const tw=[...words(t.text)].filter(x=>!STOP.has(x)),same=w.filter(x=>tw.includes(x)).length;return w.length&&(same/w.length>.6||same>=3&&same/Math.min(w.length,tw.length)>=.5);});
  if(near){near.heat=clip(near.heat+.25,0,1.6);near.touched=now;return near;}
- const t={id:uid(s,'t'),kind,text,heat:1,at:now,touched:now,status:'open'};s.threads.unshift(t);log(s,'mind',(kind==='want'?/^(I|I'd|he|maybe|if|what if)\b/i.test(text)?'Has an idea: '+text:'Wants to '+text.replace(/^to /i,'').replace(/^[A-Z](?=[a-z]+ )/,c=>c.toLowerCase()):(kind==='question'?'Wondering: ':'Worried: ')+text),{change:'opened'},now);
- const open=s.threads.filter(x=>x.status==='open');if(open.length>12)closeThread(s,open.sort((a,b)=>heat(a,now)-heat(b,now))[0].id,'dropped',now);
+ const t={id:uid(s,'t'),kind,text,heat:1,at:now,touched:now,status:'open'};s.threads.unshift(t);log(s,'mind',(kind==='want'?wantLine(text):(kind==='question'?'Wondering: ':'Worried: ')+text),{change:'opened'},now);
+ const open=s.threads.filter(x=>x.status==='open');if(open.length>12)closeThread(s,open.sort((a,b)=>heat(a,now)-heat(b,now))[0].id,'dropped',now,true);
  if(s.threads.length>80)s.threads.length=80;return t;
 }
-export function closeThread(s,id,status='done',now=Date.now()){const t=s.threads.find(x=>x.id===id&&x.status==='open');if(!t)return false;t.status=status;t.endedAt=now;log(s,'mind',(status==='done'?'Done with: ':'Never got round to: ')+t.text,{change:'closed'},now);if(status==='done'){s.needs.joy=clip(s.needs.joy+.12,0,1);s.needs.calm=clip(s.needs.calm+.08,0,1);}return true;}
+export function closeThread(s,id,status='done',now=Date.now(),quiet=false){const t=s.threads.find(x=>x.id===id&&x.status==='open');if(!t)return false;t.status=status;t.endedAt=now;if(!quiet)log(s,'mind',(status==='done'?'Done with: ':'Never got round to: ')+t.text,{change:'closed'},now);if(status==='done'){s.needs.joy=clip(s.needs.joy+.12,0,1);s.needs.calm=clip(s.needs.calm+.08,0,1);}return true;}
 export const loudest=(s,now,n=5)=>s.threads.filter(t=>t.status==='open').sort((a,b)=>heat(b,now)-heat(a,now)).slice(0,n);
 export function coolThreads(s,now=Date.now()){for(const t of s.threads)if(t.status==='open'&&heat(t,now)<.12)closeThread(s,t.id,'dropped',now);}
 // ---------- what experience has taught him (measured, never written by a model) ----------
