@@ -9,8 +9,8 @@
   "tags": [],
   "link": "https://jesse372.github.io/claude-shelf/items/little-bird-world/files/dist/index.html",
   "created": "2026-12-12T02:28:02+00:00",
-  "updated": "2026-12-23T03:29:00+00:00",
-  "version": 14,
+  "updated": "2026-12-23T03:46:50+00:00",
+  "version": 15,
   "useful": 3,
   "files": [
     ".gitignore",
@@ -48,6 +48,7 @@
     "serve.mjs",
     "shared/city.js",
     "shared/economy.js",
+    "shared/gifts.js",
     "shared/growth.js",
     "shared/life.js",
     "shared/mind.js",

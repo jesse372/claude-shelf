@@ -10,7 +10,7 @@ const hex=(c,d='#b89565')=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:d,H=
 const slug=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,24)||'thing';
 export const MAX={own:26,machines:24,land:40,capes:7,goods:40,know:80};
 export const PRICE={found:20,stage:8,machine:10,land:6,cape:40};
-export function growthExtras(){return {own:[],goods:{},machines:[],land:[],skills:{},know:[],web:null,ambition:null,quota:null,weather:null,sense:{},upUntil:0,jesseSeen:0,lastGrew:0};}
+export function growthExtras(){return {own:[],goods:{},machines:[],land:[],skills:{},know:[],web:null,ambition:null,quota:null,made:{},madeItems:{},weather:null,sense:{},upUntil:0,jesseSeen:0,lastGrew:0};}
 const per=now=>new Date(now+8*H).toISOString().slice(0,10);
 export function quota(s,k,now,max){if(s.quota?.day!==per(now))s.quota={day:per(now)};if((s.quota[k]||0)>=max)return false;s.quota[k]=(s.quota[k]||0)+1;return true;}
 export const left=(s,k,now,max)=>s.quota?.day===per(now)?max-(s.quota[k]||0):max;
@@ -39,7 +39,7 @@ export function room(s,gap,now,rng,name){return site(s,gap,rng)||(raiseCape(s,na
 
 // ---------- places he founds ----------
 // his own diary of what he did never calls him by name: "Pip wound the key" becomes "Wound the key"
-export const noName=(t,n=170)=>cut(t,n).replace(/^Pip (?=[a-z])/,'').replace(/^[a-z]/,c=>c.toUpperCase());
+export const noName=(t,n=170)=>cut(t,n).replace(/^(Pip|He) (?=[a-z])/,'').replace(/^[a-z]/,c=>c.toUpperCase());
 export function cleanPlace(s,d,name){
  const lvl=level(s,'building'),parts=cleanParts(d.parts,12+lvl*2,3,8),does={};const list=Array.isArray(d.does)?d.does:Object.values(d.does||{});
  for(const a of list.slice(0,4)){if(!a||!a.label||!a.text)continue;const id=slug(a.id||a.label);if(does[id])continue;const needs={};let sum=0;for(const k of ['joy','calm','curiosity','social','energy','food'])if(a.needs&&Number.isFinite(+a.needs[k])){const v=clip(+a.needs[k],-.2,.4);if(sum+Math.max(0,v)>.7)continue;sum+=Math.max(0,v);needs[k]=Math.round(v*100)/100;}
@@ -112,7 +112,7 @@ export const nextStep=s=>s.ambition?.steps.find(x=>!x.done&&(x.tries||0)<3);
 export function tickStep(s,m){const k=kindOf(m);const st=k&&s.ambition?.steps.find(x=>!x.done&&kindOf(x.move)===k);if(st)st.done=true;}
 
 // ---------- prompts ----------
-const UNITS='Units: Pip is about 1 tall, a door 1.2 tall, a small shop 3 wide and 2.5 tall. y is up, ground is y=0, position is the CENTRE of a part, the front faces +z. rotation in radians. Parts must touch or overlap so it reads as one solid thing.';
+export const UNITS='Units: Pip is about 1 tall, a door 1.2 tall, a small shop 3 wide and 2.5 tall. y is up, ground is y=0, position is the CENTRE of a part, the front faces +z. rotation in radians. Parts must touch or overlap so it reads as one solid thing.';
 export const foundPrompt=(s,r)=>{const n=12+level(s,'building')*2,old=r.old&&s.own.find(o=>o.id===r.old);return {system:`Pip, a small shorebird, is founding a new place on his own island. Design it from his idea. It must be his: odd, specific, something the island has not got. Not a generic shop.
 Reply with JSON only: {"blurb":"one short line","parts":[{"shape":"box|sphere|cone|cylinder|torus","color":"#rrggbb","position":[x,y,z],"scale":[w,h,d],"rotation":[0,0,0],"glow":false}],"does":[{"id":"short-id","label":"what you do there, starts with a verb","text":"past tense sentence of him having done it, one odd concrete detail","needs":{"joy":0.2,"calm":0.1},"cost":0,"gives":{"name":"thing you take home","kind":"food|toy|treasure"}}],"keeper":{"name":"..","animal":"..","who":"two sentences of character with one flaw","body":"#rrggbb","head":"#rrggbb"},"hours":[8,20],"opinion":"what Pip thinks of the plan, short and blunt"}
 parts: 7 to ${n}, x and z within -3 to 3, up to 7 tall, bold clear shape you would know from far away. ${UNITS} glow:true lights a part at night.

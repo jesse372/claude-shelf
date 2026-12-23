@@ -129,7 +129,7 @@ const PEGS=[P('box','#c9a06a',[-1.4,.4,-1],[.12,.8,.12]),P('box','#c9a06a',[1.4,
 export const STAGES=3;
 export function bind(s){
  PLACES.length=BASE.places;for(const k of Object.keys(ITEMS))if(!BASE.items.includes(k))delete ITEMS[k];for(const k of Object.keys(FOLK))if(!BASE.folk.includes(k))delete FOLK[k];
- Object.assign(ITEMS,s.goods||{});
+ Object.assign(ITEMS,s.goods||{},s.madeItems||{});
  for(const o of s.own||[]){const done=o.stage>=STAGES;PLACES.push(done?{...o,keeper:o.keeper?o.keeper.name+' the '+o.keeper.animal:null,parts:[...o.parts,...(o.keeper?keeper(o.keeper.body,o.keeper.head,2.1,1.8):[])]}:{...o,blurb:'Pip is still building this.',keeper:null,hours:undefined,parts:[...PEGS,...o.parts.slice(0,Math.ceil(o.parts.length*o.stage/STAGES))],does:{work:{label:'work on '+o.name,cool:35,needs:{energy:-.1,joy:.2,calm:.05},text:'Worked on '+o.name+'.'}}});
   if(done&&o.keeper)FOLK[o.id]={name:o.keeper.name,who:o.keeper.who};}
 }
@@ -192,6 +192,7 @@ export function doActivity(s,placeId,what,opts={}){
 export function useItem(s,id,opts={}){
  const it=ITEMS[id];if(!it||!bagHas(s,id))throw Error('You are not carrying that. Your bag: '+(s.bag.map(b=>b.id).join(', ')||'empty'));
  const add=o=>{for(const k of ['food','joy','calm','curiosity'])if(o[k])s.needs[k]=clip(s.needs[k]+o[k],0,1);};
+ if(it.made&&it.kind==='toy'){add(it);return it.text;}
  if(it.kind==='food'){bagTake(s,id);add(it);return 'Ate the '+it.name+'.';}
  if(it.kind==='hat'){s.wearing=s.wearing===id?null:id;s.needs.joy=clip(s.needs.joy+.1,0,1);return s.wearing?'Put on the '+it.name+'.':'Took off the '+it.name+'.';}
  if(it.kind==='book'){add(it);s.read[id]=(s.read[id]||0)+1;return 'Read a chapter of '+it.name.replace('book: ','"')+'".';}

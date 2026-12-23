@@ -18,8 +18,14 @@ export const WARE_LIST=Object.entries(WARES).map(([id,w])=>id+' '+w.cost).join('
 export const wareId=v=>{const t=String(v||'').toLowerCase().replace(/^(a|an|the|some) /,'').trim();if(t.length<3)return null;return WARES[t]?t:Object.keys(WARES).find(k=>WARES[k].name===t)||Object.keys(WARES).find(k=>t.length>3&&(WARES[k].name.includes(t)||t.includes(k)))||null;};
 const own=(s,id)=>s.bag.some(b=>b.id===id);
 const best=(s,key)=>Object.keys(WARES).filter(id=>WARES[id][key]&&own(s,id));
-export const rideOf=s=>best(s,'ride').sort((a,b)=>WARES[b].ride-WARES[a].ride)[0]||null;
-export const boatSpeed=s=>Math.min(1,...best(s,'sail').map(id=>WARES[id].sail));
+// presents made to order (gifts.js) count too: a boat or a ride Jesse had made for him is the one he uses
+const madeOf=(s,key)=>Object.keys(s.made||{}).filter(id=>s.made[id][key]&&own(s,id)).sort((a,b)=>s.made[b].at-s.made[a].at);
+export const aThing=(n,the)=>/^[A-Z]/.test(n)||/s$/.test(n)&&!/ss$/.test(n)?(the&&/^[a-z]/.test(n)?'the ':'')+n:(the?'the ':/^[aeiou]/i.test(n)?'an ':'a ')+n;
+export const boatMade=s=>madeOf(s,'sail')[0]||null;
+export const boatName=s=>{const id=boatMade(s);return id?aThing(s.made[id].name,true):s.boat?.name||'';};
+export const rideSpeed=(s,id)=>WARES[id]?.ride||s.made?.[id]?.ride||1;
+export const rideOf=s=>madeOf(s,'ride')[0]||best(s,'ride').sort((a,b)=>WARES[b].ride-WARES[a].ride)[0]||null;
+export const boatSpeed=s=>madeOf(s,'sail').length?s.made[madeOf(s,'sail')[0]].sail:Math.min(1,...best(s,'sail').map(id=>WARES[id].sail));
 export const keepCost=s=>best(s,'keep').reduce((n,id)=>n+WARES[id].keep,0);
 export const keepNames=s=>best(s,'keep').map(id=>WARES[id].name).join(', ');
 const win=(xs,ys,z)=>xs.flatMap(x=>ys.map(y=>P('box','#ffe9a8',[x,y,z],[.42,.55,.06])));

@@ -157,6 +157,16 @@ export function createWorld(container, state, town, opts = {}) {
   const boat = new T.Group(); fleet.add(boat); add(geo.box, '#b5553c', [0, .25, 0], [1.7, .7, 3.4], boat); const bow = add(geo.cone, '#b5553c', [0, .25, 2.3], [2.3, 1.6, .7], boat); bow.rotation.x = Math.PI / 2; add(geo.box, '#f3ede4', [0, .62, 0], [1.85, .12, 3.6], boat); add(geo.box, '#8a6f55', [0, .55, -.6], [1.4, .14, .5], boat); add(geo.cylinder, '#8a6f55', [0, 2.2, .7], [.12, 3.6, .12], boat);
   { const sh = new T.Shape(); sh.moveTo(0, 0); sh.lineTo(-2.2, .1); sh.lineTo(0, 3); const m = new T.Mesh(new T.ShapeGeometry(sh), new T.MeshStandardMaterial({ color: '#fff4dc', side: T.DoubleSide, roughness: 1 })); m.position.set(0, 1, .6); m.rotation.y = -Math.PI / 2 + .25; m.castShadow = true; boat.add(m); }
 
+  // ---------- boats and rides made to order (shared/gifts.js): the newest one is the one he uses ----------
+  const custom = {}; let myBoat = null;
+  function presents() {
+    const made = state.made || {}, has = id => (state.bag || []).some(b => b.id === id);
+    for (const id in custom) if (!made[id]) { custom[id].parent.remove(custom[id]); delete custom[id]; }
+    for (const id in made) { const m = made[id]; if ((m.sail || m.ride) && !custom[id]) { const g = new T.Group(); g.visible = false; parts(m.parts, g); (m.sail ? fleet : scene).add(g); custom[id] = g; } }
+    myBoat = Object.keys(made).filter(id => made[id].sail && has(id)).sort((a, b) => made[b].at - made[a].at)[0] || null;
+    for (const id in custom) if (made[id].sail) custom[id].visible = id === myBoat;
+  }
+
   // ---------- everything Pip has built ----------
   const decor = new T.Group(), extra = new T.Group(), mine = new T.Group(); isle.add(decor, extra, mine); let landKey = '', cleared = new Set(); const moving = [];
   const spot = (x, z, r) => { const k = x + ',' + z + ',' + r; if (!cleared.has(k)) { cleared.add(k); clearSpot(x, z, r); } };
@@ -187,7 +197,7 @@ export function createWorld(container, state, town, opts = {}) {
     land.scale.set(radius, .5, radius); sand.scale.set(radius + .5, .55, radius + .5); rock.scale.set(radius - .3, .5, radius - .3); shallows.scale.set(radius + 9, .1, radius + 9);
     land.material = material(state.terrain.color); sand.material = material(state.terrain.sand); ocean.material = material(state.terrain.water);
     const lk = JSON.stringify([(state.terrain.capes || []).map(c => c.id), (state.land || []).map(l => l.id), (state.machines || []).map(m => m.id + (m.version || 1)), all.filter(p => p.own).map(p => p.id + p.parts.length + p.blurb), state.terrain.color, state.terrain.sand]); if (lk !== landKey) { landKey = lk; landscape(); myWorld(); }
-    decor.clear(); for (const o of state.objects) { const g = new T.Group(); g.position.set(o.x, .12, o.z); g.rotation.y = o.rotation || 0; decor.add(g); parts(o.parts, g); }
+    presents(); decor.clear(); for (const o of state.objects) { const g = new T.Group(); g.position.set(o.x, .12, o.z); g.rotation.y = o.rotation || 0; decor.add(g); parts(o.parts, g); }
   }
 
   // ---------- Pip ----------
@@ -204,6 +214,7 @@ export function createWorld(container, state, town, opts = {}) {
   const hat = new T.Group(); hat.position.set(0, 1.3, .1); body.add(hat);
   function wear(id) {
     if (id === hatOn) return; hatOn = id; hat.clear(); const it = id && state.items && state.items[id]; crest.visible = !it; if (!it) return; const c = it.color;
+    if (it.parts) { crest.visible = true; const g = new T.Group(); hat.add(g); g.scale.setScalar(.95); parts(it.parts, g); return; }
     if (it.shape === 'sunnies') { crest.visible = true; for (const q of [-1, 1]) add(geo.box, c, [q * .13, -.24, .3], [.2, .14, .05], hat); add(geo.box, c, [0, -.2, .31], [.12, .03, .04], hat); }
     else if (it.shape === 'crown') { const r = add(geo.cylinder, c, [0, .06, -.04], [.56, .2, .56], hat); r.material.metalness = .5; r.material.roughness = .35; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; add(geo.cone, c, [Math.sin(a) * .22, .22, Math.cos(a) * .22 - .04], [.14, .2, .14], hat); add(geo.sphere, i % 2 ? '#d0402f' : '#2f7fc0', [Math.sin(a) * .22, .34, Math.cos(a) * .22 - .04], [.07, .07, .07], hat); } }
     else if (it.shape === 'scarf') { crest.visible = true; add(geo.torus, c, [0, -.42, -.08], [.85, .85, 1.5], hat).rotation.x = Math.PI / 2; add(geo.box, c, [.2, -.66, .3], [.16, .45, .07], hat); }
@@ -296,9 +307,9 @@ export function createWorld(container, state, town, opts = {}) {
       const p = this.pos(), dx = p.x - previous.x, dz = p.z - previous.z, walking = Math.hypot(dx, dz) > .0005;
       const afloat = p.z > 55.5 && p.z < 322.5, rock = reduced ? 0 : Math.sin(t * 1.7) * .09; bird.position.set(p.x, afloat ? .1 + rock : .13, p.z); if (walking) { heading = Math.atan2(dx, dz); bird.rotation.y = heading; } previous = { ...p };
       if (walking && !afloat || reduced) { body.rotation.set(0, 0, 0); body.position.y = reduced ? 0 : Math.abs(Math.sin(t * 13)) * .09; } else pose(t); crabStep(p, t, dt); if (afloat) { const b = yacht.visible ? -.85 : -1.1; crab.position.set(p.x + Math.sin(heading) * b, (yacht.visible ? 2.46 : .1) + rock, p.z + Math.cos(heading) * b); };
-      { const has = id => (state.bag || []).some(b => b.id === id), big = has('yacht'), quick = !big && has('speedboat'); yacht.visible = big; speedy.visible = quick; boat.visible = !big && !quick;
+      { const has = id => (state.bag || []).some(b => b.id === id), big = !myBoat && has('yacht'), quick = !myBoat && !big && has('speedboat'), deck = myBoat ? -.65 + (state.made[myBoat].seat || .8) : 0; if (myBoat && afloat) { bird.position.y = deck + rock; crab.position.y = deck + rock; } yacht.visible = big; speedy.visible = quick; boat.visible = !big && !quick && !myBoat;
         if (afloat) { fleet.position.set(p.x, -.75 + rock, p.z); fleet.rotation.set(0, heading, rock * .5); if (big) { const d = 1.6; fleet.position.x += Math.sin(heading) * d; fleet.position.z += Math.cos(heading) * d; bird.position.y = 2.46 + rock; } } else { const c = p.z > 200, off = big ? 3 : 0; fleet.position.set(c ? 12 : 20 + off, -.75 + rock, c ? 321 - off : 57 + off); fleet.rotation.set(0, c ? 1.3 : 1.1, rock * .5); }
-        const on = walking && !afloat && state.travel && state.travel.ride; for (const id in rides) rides[id].visible = id === on; if (on) { const g = rides[on]; g.position.set(p.x, .12, p.z); g.rotation.y = heading; bird.position.y = { skateboard: .3, bicycle: .72, scooter: .66, car: .6 }[on]; body.position.y = 0; } }
+        const on = walking && !afloat && state.travel && state.travel.ride; for (const id in custom) if (state.made[id] && state.made[id].ride) { const g = custom[id]; g.visible = id === on; if (id === on) { g.position.set(p.x, .12, p.z); g.rotation.y = heading; bird.position.y = .12 + (state.made[id].seat || .6); body.position.y = 0; } } for (const id in rides) rides[id].visible = id === on; if (on && rides[on]) { const g = rides[on]; g.position.set(p.x, .12, p.z); g.rotation.y = heading; bird.position.y = { skateboard: .3, bicycle: .72, scooter: .66, car: .6 }[on]; body.position.y = 0; } }
       // what the camera looks at: Pip, a place you tapped on the map, or the middle of the island for the overview
       const wide = focusId === '*' || focusId === '*city', fp = focusId === '*' ? { x: 0, z: 0 } : focusId === '*city' ? { x: CITY.x, z: CITY.z } : focusId && focusId !== '~' ? find(focusId) || p : p; want.set(fp.x, 0, fp.z); { let x = stick.x, y = stick.y; for (const k of keys) { x += KEYS[k][0]; y += KEYS[k][1]; } const n = Math.hypot(x, y); if (n > .05) { loose(); const v = (9 + dist * .7) * dt / Math.max(1, n); roam(x * v, y * v); } }
       if (focusId !== '~') { if (snap || target.distanceTo(want) > 130) target.copy(want); else target.lerp(want, Math.min(1, dt * 3.5)); } snap = false;

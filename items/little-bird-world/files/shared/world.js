@@ -1,4 +1,4 @@
-import {WARES,rideOf,boatSpeed} from './wares.js';
+import {WARES,rideOf,rideSpeed,boatSpeed} from './wares.js';
 import {PLACES,ITEMS,ISLAND_RADIUS,NEAR,PLACE_SCALE,placeById,nearest as nearestPlace,doorOf,isAt,menu,doActivity,useItem,bagHas,bagTake,bind,route,along,pathLength,onLand,regionOf,FOLK,CITY,JETTY_END,QUAY,STAGES} from './town.js';
 import {noName,growthExtras,seedSkills,workOn,practise,level,PRACTICE} from './growth.js';
 import {ecoExtras} from './economy.js';
@@ -62,7 +62,7 @@ export function perform(s,q,now){
   s.lastResults=[...(s.lastResults||[]),{ok:false,type:'do',text}].slice(-6);log(s,'did',text,{ok:false,by:q.by||'plan',place:q.place},now);return null;}
 }
 // He walks at his own pace; in the city he hops on a tram when it is far.
-function walk(s,to,now){const from={...s.position},path=route(s,from,to),d=pathLength(from,path),ride=d>9?rideOf(s):null,k=ride?WARES[ride].ride:1,tram=regionOf(from)==='city'&&d>70&&k<1.6,speed=tram?5:(regionOf(from)==='city'?2.8:d>60?2.6:1.8)*k;s.travel={from,to,path,startedAt:now,duration:Math.max(1500,d/speed*1000),...(tram?{tram:true}:ride?{ride}:{})};}
+function walk(s,to,now){const from={...s.position},path=route(s,from,to),d=pathLength(from,path),ride=d>9?rideOf(s):null,k=ride?rideSpeed(s,ride):1,tram=regionOf(from)==='city'&&d>70&&k<1.6,speed=tram?5:(regionOf(from)==='city'?2.8:d>60?2.6:1.8)*k;s.travel={from,to,path,startedAt:now,duration:Math.max(1500,d/speed*1000),...(tram?{tram:true}:ride?{ride}:{})};}
 // The boat Jesse gave him. A crossing takes a couple of minutes, longer in a blow.
 export function setSail(s,region,now){const from={...s.position},path=region==='city'?[JETTY_END,{x:8,z:180},QUAY,{x:12,z:340}]:[QUAY,{x:34,z:190},JETTY_END,{x:18,z:37}];s.pending=null;s.travel={from,to:path.at(-1),path,startedAt:now,duration:Math.round(130000*boatSpeed(s)*(1+Math.min(60,s.weather?.wind||10)/80)),boat:region};}
 function landed(s,now){s.sailedAt=now;const city=regionOf(s.position)==='city',first=city&&!s.sailed;if(city)s.sailed=(s.sailed||0)+1;practise(s,'sailing',now);log(s,'did',first?'Tied up at the Ferry Quay. First time in '+CITY.name+'. It does not stop anywhere you look.':city?'Tied up at the Ferry Quay in '+CITY.name+'.':'Tied up at his own jetty. Home.',{ok:true,by:'self',place:city?'quay':'jetty'},now);if(first)memorise(s,'The first time I sailed to '+CITY.name+' and saw how big it is.','moment',10,now);s.needs.curiosity=clip(s.needs.curiosity+(first?.5:.12),0,1);s.fresh=true;}

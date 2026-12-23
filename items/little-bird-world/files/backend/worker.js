@@ -8,8 +8,9 @@ import {mood,loudest,lessonLines,heat,log,memorise,cut} from '../shared/mind.js'
 import {FOLK,step,nextStepIn,look,thinkSystem,replySystem,keeperPrompt,makePrompt,bedPrompt,dreamPrompt,newsPrompt,setNews,applyThought,applyBed,become,cleanWork,placeBuild,addWork,heardFrom,safeQuery,isle} from '../shared/life.js';
 import {gift,takeBack,moneyView,priceList,dayFlow} from '../shared/economy.js';
 import {quota,foundPlace,placeMachine,learnFrom,setAmbition,foundPrompt,machinePrompt,studyPrompt,ambitionPrompt,plainRule,skillView,level,kindOf} from '../shared/growth.js';
-import {HOUSES,ABOUT,keepCost} from '../shared/wares.js';
+import {HOUSES,ABOUT,aThing,boatName,keepCost} from '../shared/wares.js';
 import {STAGES} from '../shared/town.js';
+import {giftPrompt,cleanGift,giveMade,settleMade} from '../shared/gifts.js';
 import {SITES,search,openPage,perthWeather,okUrl} from '../shared/web.js';
 const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 const clip=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -59,7 +60,7 @@ export class PipWorld extends DurableObject{
  }
  due(d,now){
   const s=d.world,t=perth(now),sp=this.spend(d,now),watched=!!d.lastVisitor&&now-d.lastVisitor<60000;if(d.holdOff>now)return null;
-  if(s.messages.length)return s.messages.at(-1).gift&&now-s.messages.at(-1).at<5000?null:'note';const zz=asleepNow(s,now),night=!zz?null:t.hour>=22?t.day:t.hour<6?perth(now-6*3600000).day:null;if(night&&s.lastBed&&s.lastBed<night||night&&!s.lastBed&&t.hour>=22)return 'bedtime';
+  if(s.messages.length)return s.messages.at(-1).gift&&now-s.messages.at(-1).at<5000?null:'note';if(s.asks.some(a=>a.status==='making'&&!(a.nextTry>now)))return 'gift';const zz=asleepNow(s,now),night=!zz?null:t.hour>=22?t.day:t.hour<6?perth(now-6*3600000).day:null;if(night&&s.lastBed&&s.lastBed<night||night&&!s.lastBed&&t.hour>=22)return 'bedtime';
   if(zz)return now-(s.lastDream||0)>2.5*3600000&&sp.neurons<allowance(now)+300?'dream':null;
   if(s.today?.day!==t.day&&t.hour<20&&!(d.newsTry>now-1800000))return 'news';
   if(s.ambitionDay!==t.day&&t.hour>=6&&t.hour<20&&!(d.ambTry>now-1800000))return 'ambition';if(s.travel||s.plan.length||s.pending)return null;const gap=now-(s.lastDecision||0);
@@ -70,6 +71,7 @@ export class PipWorld extends DurableObject{
   if(kind==='note'){const msgs=s.messages.map(m=>m.text),ids=s.messages.map(m=>m.id),talk=s.chat.slice(-14).map(c=>(c.from==='pip'?'Pip: ':'Jesse: ')+cut(c.text,220));const view=look(s,now,{said:msgs.join(' '),asleep:asleepNow(s,now)?'Jesse has woken him up. He can stay in bed or get up, his choice':undefined});delete view.jesse;this.write(d);
    const a=await this.ask('reply',replySystem(s),JSON.stringify({...view,said:undefined,conversation:talk,just_now_from_jesse:msgs}),420);if(!a.reply)throw Error('No reply came');
    this.change((s,_,n)=>{const text=cut(a.reply,420);s.messages=s.messages.filter(m=>!ids.includes(m.id));s.chat.push({id:'c'+(++s.seq),from:'pip',text,at:n,reply:true});s.chat=s.chat.slice(-200);s.saying={text,until:n+14000};applyThought(s,{...a,thought:a.thought||text},n);log(s,'said','To '+s.person+': '+text,{},n);s.needs.social=clip(s.needs.social+.2,0,1);if(a.me&&quota(s,'me',n,5))become(s,a.me,perth(n).day,n);if(a.plan?.length)s.doing=null;});return;}
+  if(kind==='gift')return this.makeGift();
   if(kind==='bedtime'){const p=bedPrompt(s,now,new Date(now+8*3600000).getUTCDay()===0),a=await this.ask('bedtime',p.system,p.user,900);this.change((s,_,n)=>{applyBed(s,a,p.day,n);s.lastBed=p.day;});return;}
   if(kind==='news'){const p=newsPrompt(s,now),day=perth(now).day;d.newsTry=now;this.write(d);const a=await this.ask('news',p.system,p.user,420);this.change((s,_,n)=>setNews(s,a,day,n));return;}
   if(kind==='ambition'){d.ambTry=now;this.write(d);const p=ambitionPrompt(s,isle(s)),day=perth(now).day,a=await this.ask('ambition',p.system,p.user,800);this.change((s,_,n)=>{setAmbition(s,a,day,n);if(a.ask&&String(a.ask).length>8&&s.asks.filter(x=>x.status==='open').length<2)s.plan.push({ask:String(a.ask)});});return;}
@@ -77,6 +79,18 @@ export class PipWorld extends DurableObject{
   // one undo point an hour is plenty
   const last=this.undo();if(!last||now-last.at>3600000){const q=this.ctx.storage.sql,c={...s,feed:s.feed.slice(0,60)};q.exec("INSERT INTO past(kind,at,data) VALUES('undo',?,?)",now,JSON.stringify(c));q.exec("DELETE FROM past WHERE kind='undo' AND id NOT IN (SELECT id FROM past WHERE kind='undo' ORDER BY at DESC LIMIT 6)");}const view=look(s,now);this.write(d);
   const a=await this.ask('think',thinkSystem(s),JSON.stringify(view),520);this.change((s,_,n)=>applyThought(s,a,n));
+ }
+ // Jesse said yes to something the shops do not sell: design it, build it, hand it over. A failure waits and tries again;
+ // after five it goes back on his Requests page with the reason, never silently lost.
+ async makeGift(){
+  const s=this.read().world,a=s.asks.find(x=>x.status==='making'&&!(x.nextTry>Date.now()));if(!a)return;
+  try{const p=giftPrompt(s,a),g=cleanGift(await this.ask('gift',p.system,p.user,1800));
+   this.change((s,d,n)=>{const q=s.asks.find(x=>x.id===a.id);if(!q||q.status!=='making')return;const w=q.words?' '+s.person+' says: '+q.words:'';
+    if(!g){q.status='open';q.needsWords=true;q.note='He wants words from you for this one, not a present.';return;}
+    const id=giveMade(s,g,n);q.status='done';q.given=true;q.giftAt=n;q.item=id;q.made=true;q.answer='Gave him '+aThing(g.name)+'.'+(q.words?' '+q.words:'');q.answeredAt=n;s.gifts=[{kind:'item:'+id,name:g.name,n:1,at:n},...(s.gifts||[])].slice(0,60);
+    const line=s.person+' said yes to your request "'+q.text+'" and had it made for you: '+aThing(g.name)+'. '+g.about+' It is yours now.'+w;s.messages.push({id:crypto.randomUUID(),text:line,at:n});remember(s,line,'visitor',n);s.chat.push({id:'c'+(++s.seq),from:'jesse',text:'Gave Pip '+aThing(g.name)+', made just for him.',gift:'item:'+id,at:n});s.chat=s.chat.slice(-200);s.revision++;});
+  }catch(e){this.change((s,_,n)=>{const q=s.asks.find(x=>x.id===a.id);if(!q||q.status!=='making')return;if(/free thinking is used up/.test(e.message)){q.nextTry=n+900000;q.note='His free thinking is used up for today. It gets made after 8 tomorrow morning.';return;}
+   q.tries=(q.tries||0)+1;q.nextTry=n+15000*Math.pow(2,q.tries);if(q.tries>=5){q.status='open';q.note='It would not come together. Tap Accept to try again, or pick something from the shops.';q.tries=0;}});}
  }
  async alarm(){
   let wait=30000;
@@ -89,14 +103,14 @@ export class PipWorld extends DurableObject{
    if(r)try{await this.carryOut(r);}catch(e){this.change((s,_,n)=>{log(s,r.need==='talk'?'noticed':'did',r.need==='talk'?FOLK[r.id].name+' was too busy to answer.':['make','found','invent'].includes(r.need)?'Tried to '+(r.need==='found'?'lay out':'make')+' "'+r.title+'" and it did not work out.':cut(e.message,140)+'.',{ok:false,detail:cut(e.message,160)},n);const k={found:'found',invent:'invent',make:'make',search:'search'}[r.need],st=k&&s.ambition?.steps.filter(x=>x.done&&kindOf(x.move)===k).at(-1);if(st){st.done=false;st.tries=(st.tries||0)+1;}});}
    d=this.read();now=Date.now();const kind=d.world.paused?null:this.due(d,now);
    if(kind){try{await this.think(kind);d=this.read();if(d.fails||d.holdOff){d.fails=0;d.holdOff=0;this.write(d);}}catch(e){d=this.read();d.fails=(d.fails||0)+1;d.lastError=String(e.message).slice(0,160);d.holdOff=Date.now()+Math.min(1800000,15000*Math.pow(2,d.fails));this.write(d);}}
-   wait=clip(nextStepIn(this.read().world,Date.now()),1000,60000);
+   wait=clip(nextStepIn(this.read().world,Date.now()),1000,60000);if(this.read().world.asks.some(x=>x.status==='making'&&!(x.nextTry>Date.now()+2000)))wait=1000;
   }catch(e){console.error(JSON.stringify({event:'pip_tick_failed',message:String(e&&e.stack||e).slice(0,500)}));}
   finally{const at=await this.ctx.storage.getAlarm();if(at===null||at>Date.now()+wait){if(!this.read().world.paused)await this.ctx.storage.setAlarm(Date.now()+wait);}}
  }
  async wake(ms=300){await this.ctx.storage.setAlarm(Date.now()+ms);}
  view(s,now){ // what the app needs; his working memory stays out of the 4-second poll
   const {long,short,faded,lessons,habit,souls,cool,recentActs,read,folk,eco,sense,know,goods,skills,ledger,memories,notes,lastResults,web,own,machines,...rest}=s;
-  return {...rest,feed:s.feed.slice(0,90),works:s.works.slice(0,40),region:regionOf(s.position),mapKey:s.own.map(o=>o.id+o.stage+(o.version||1)).join()+Object.keys(s.goods).length,machines:machines.map(m=>({...m,last:undefined,rules:m.rules.map(plainRule)})),own:own.map(o=>({id:o.id,name:o.name,stage:o.stage,visitors:o.visitors,last:o.last,openedAt:o.openedAt,foundedAt:o.foundedAt,why:o.why,does:Object.values(o.does).map(a=>({label:a.label,cost:a.cost}))})),know:know.slice(0,40),skills:skillView(s),mood:mood(s),mindful:loudest(s,now,8).map(t=>({id:t.id,kind:t.kind,text:t.text,at:t.at,heat:Math.round(heat(t,now)*100)/100})),learned:lessonLines(s).slice(0,12),
+  return {...rest,feed:s.feed.slice(0,90),works:s.works.slice(0,40),region:regionOf(s.position),mapKey:s.own.map(o=>o.id+o.stage+(o.version||1)).join()+Object.keys(s.goods).length+Object.keys(s.made).join(),madeItems:undefined,boatNow:boatName(s),machines:machines.map(m=>({...m,last:undefined,rules:m.rules.map(plainRule)})),own:own.map(o=>({id:o.id,name:o.name,stage:o.stage,visitors:o.visitors,last:o.last,openedAt:o.openedAt,foundedAt:o.foundedAt,why:o.why,does:Object.values(o.does).map(a=>({label:a.label,cost:a.cost}))})),know:know.slice(0,40),skills:skillView(s),mood:mood(s),mindful:loudest(s,now,8).map(t=>({id:t.id,kind:t.kind,text:t.text,at:t.at,heat:Math.round(heat(t,now)*100)/100})),learned:lessonLines(s).slice(0,12),
    read,memory:{long:s.long.slice(0,48),short:s.short.slice(0,48),faded:s.faded.length},friends:Object.entries(folk).map(([id,f])=>({id,name:FOLK[id]?.name,warmth:f.warmth,met:f.met,last:f.last,line:f.lines.at(-1)?.[1]})).sort((a,b)=>b.warmth-a.warmth),threads:undefined};}
  async request(path,method,body,quiet){
   const d=this.read(),s=d.world,now=Date.now(),t=perth(now);
@@ -118,13 +132,15 @@ export class PipWorld extends DurableObject{
    s.gifts=[{kind:key,n,at:now},...(s.gifts||[])].slice(0,60);s.needs[g.need]=clip(s.needs[g.need]+g.by,0,1);if(key==='shells')gift(s,n,now);if(it){const b=s.bag.find(x=>x.id===body.item);if(b)b.n+=n;else s.bag.push({id:body.item,n});}
    const m=s.messages.at(-1),c=s.chat.at(-1),same=m?.gift===key&&c?.gift===key&&now-c.at<120000,total=same?m.n+n:n,what=key==='shells'?total.toLocaleString('en-AU')+(total===1?' shell':' shells'):it?(total>1?total+' x ':'a ')+it.name:g.line+(total>1?', '+total+' times':'');const line=s.person+' gave you '+what+'.'+(it&&ABOUT[body.item]?' '+ABOUT[body.item]:''),shown='Gave Pip '+what.replace(' he found','').replace(', whistled just for you','').replace(' to spend','')+'.';
    if(same){Object.assign(m,{text:line,n:total,at:now});Object.assign(c,{text:shown,at:now});d.lastVisitor=now;s.revision++;}else{hear(line,{from:'jesse',text:shown,gift:key});Object.assign(s.messages.at(-1),{gift:key,n});}return done(true);}
-  if(path==='/answer'){const a=s.asks.find(x=>x.id===body.id&&(x.status==='open'||body.give===true&&!x.given));if(!a)throw Error('That request is no longer open');if(!['done','declined'].includes(body.status))throw Error('Answer done or declined');if(body.text!==undefined&&body.text!==''&&!str(body.text,600))throw Error('Keep the answer under 600 characters');
+  if(path==='/answer'){const a=s.asks.find(x=>x.id===body.id&&(x.status==='open'||(body.give===true||body.make===true)&&!x.given&&x.status!=='making'));if(!a)throw Error('That request is no longer open');if(!['done','declined'].includes(body.status))throw Error('Answer done or declined');if(body.text!==undefined&&body.text!==''&&!str(body.text,600))throw Error('Keep the answer under 600 characters');
+   if(body.make===true&&body.status==='done'){if(a.given)throw Error('He already has that one');a.status='making';a.words=(body.text||'').trim();a.item=null;a.shells=0;a.tries=0;a.nextTry=0;a.note='';d.holdOff=0;s.needs.joy=clip(s.needs.joy+.1,0,1);s.revision++;return done(true);}
+   if(body.give===true&&typeof body.item==='string'&&body.item!==a.item&&Object.hasOwn(ITEMS,body.item)){a.item=body.item;a.shells=0;}
    if(body.give===true&&!a.item&&!a.shells&&body.status==='done'&&typeof body.item==='string'&&Object.hasOwn(ITEMS,body.item))a.item=body.item;const give=body.give===true&&body.status==='done'&&(a.item||a.shells),thing=give?[a.item&&'a '+ITEMS[a.item].name,a.shells&&a.shells.toLocaleString('en-AU')+' shells'].filter(Boolean).join(' and '):'';if(body.give&&!give)throw Error('There is nothing to hand over for that one');
    if(give){if(a.item){const b=s.bag.find(x=>x.id===a.item);if(b)b.n++;else s.bag.push({id:a.item,n:1});}if(a.shells)gift(s,a.shells,now);s.gifts=[{kind:a.item?'item:'+a.item:'shells',n:a.item?1:a.shells,at:now},...(s.gifts||[])].slice(0,60);a.given=true;a.giftAt=now;}
    a.status=body.status;a.answer=[give?'Gave him '+thing+'.':'',(body.text||'').trim()].filter(Boolean).join(' ');a.answeredAt=now;s.needs.joy=clip(s.needs.joy+(body.status==='done'?.3:-.05),0,1);
    hear(give?`${s.person} said yes to your request "${a.text}" and gave you ${thing}.${ABOUT[a.item]?' '+ABOUT[a.item]:''} It is yours now.${body.text?.trim()?' '+s.person+' says: '+body.text.trim():''}`:body.status==='done'?`${s.person} answered your request "${a.text}": ${a.answer||'(done, no words)'}`:`${s.person} said no to your request "${a.text}"${a.answer?': '+a.answer:'.'}`);return done(true);}
-  if(path==='/takeback'){const g=(s.gifts||[]).find(x=>x.at===body.at&&x.kind===body.kind&&!x.back);if(!g)throw Error('That one is not there to take back');const {id,n}=takeBack(s,g,now),what=id?(n>1?n+' x ':'the ')+ITEMS[id].name:n.toLocaleString('en-AU')+(n===1?' shell':' shells'),a=s.asks.find(x=>x.giftAt===g.at);if(a){a.given=false;a.answer=a.answer.replace(/[^.!?]$/,'$&.')+' Then took it back.';}
-   hear(s.person+' took back '+what+'. You do not have '+(n===1?'it':'them')+' any more.',{from:'jesse',text:'Took back '+what+'.',gift:'back'});return done(true);}
+  if(path==='/takeback'){const g=(s.gifts||[]).find(x=>x.at===body.at&&x.kind===body.kind&&!x.back);if(!g)throw Error('That one is not there to take back');const {id,n}=takeBack(s,g,now),what=id?(n>1?n+' x ':'the ')+(s.made[id]||ITEMS[id]).name:n.toLocaleString('en-AU')+(n===1?' shell':' shells'),a=s.asks.find(x=>x.giftAt===g.at);if(a){a.given=false;a.answer=a.answer.replace(/[^.!?]$/,'$&.')+' Then took it back.';}
+   settleMade(s);hear(s.person+' took back '+what+'. You do not have '+(n===1?'it':'them')+' any more.',{from:'jesse',text:'Took back '+what+'.',gift:'back'});return done(true);}
   if(path==='/promise'){const p=s.promises.find(x=>x.id===body.id);if(!p)throw Error('No such promise');if(!['kept','broken'].includes(body.status))throw Error('Say kept or broken');p.status=body.status;p.endedAt=now;p.judgedBy='jesse';hear(`${s.person} says your promise "${p.text}" was ${body.status}.`);return done(true);}
   if(path==='/pause'){if(typeof body.paused!=='boolean')throw Error('Invalid pause');advance(s,now);if(s.travel)holdTravel(s,now);s.paused=body.paused;s.updatedAt=now;s.revision++;this.write(d);if(!s.paused)await this.wake();return {ok:true,paused:s.paused};}
   if(path==='/rename'){if(!str(body.name,20))throw Error('Invalid name');s.name=body.name.trim();s.revision++;return done();}
