@@ -21,7 +21,7 @@ const FA = createFriendAuth({
 const isOwner = (s) => !!s && s.role === "owner" && !s.redact;
 const PAGE = RAW.replace("/*APPKIT*/", () => AKCSS);
 // What the app may ask the engine to do. Everything else (leases, commits, usage reports) is the Mac runner's business.
-const ROUTES = { "/snapshot": "GET", "/places": "GET", "/money": "GET", "/message": "POST", "/gift": "POST", "/answer": "POST", "/promise": "POST", "/pause": "POST", "/rename": "POST", "/undo": "POST" };
+const ROUTES = { "/snapshot": "GET", "/places": "GET", "/money": "GET", "/message": "POST", "/gift": "POST", "/answer": "POST", "/takeback": "POST", "/promise": "POST", "/pause": "POST", "/rename": "POST", "/undo": "POST" };
 
 export default {
   async fetch(request, env, ctx) {
