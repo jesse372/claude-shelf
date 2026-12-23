@@ -19,6 +19,8 @@ const GIFTS={seeds:{line:'a handful of seeds',need:'food',by:.45},pebble:{line:'
 const MODEL='@cf/deepseek-ai/deepseek-v4.1-flash-1214',SPARE='@cf/google/gemma-4-26b-a4b-it',HARD=8500,SOFT=7000;
 const utcDay=now=>new Date(now).toISOString().slice(0,10);
 export function allowance(now){const h=(now%86400000)/3600000,awake=Math.min(h,14)+Math.max(0,h-22);return 500+(SOFT-500)*awake/16;}
+// a morning of chatting must not leave him without a thought till evening: what is left of the day's allowance is spread over the hours he is awake (about 130 units a thought, all in)
+export function pace(now,spent){const h=(now%86400000)/3600000,rest=h<14?14-h:h>=22?24-h:0,n=(SOFT-spent)/130;return rest>0&&n>=1?Math.max(240000,rest*3600000/n):Infinity;}
 export function parse(text){text=String(text||'');const a=text.indexOf('{');if(a<0)throw Error('No answer in what came back');for(let b=text.lastIndexOf('}');b>a;b=text.lastIndexOf('}',b-1)){try{return JSON.parse(text.slice(a,b+1));}catch{}}throw Error('The answer was not finished');}
 export class PipWorld extends DurableObject{
  constructor(ctx,env){super(ctx,env);ctx.blockConcurrencyWhile(async()=>{ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS world (id INTEGER PRIMARY KEY, data TEXT NOT NULL)');ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS past (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL)');this.keepOld();if(!this.read())this.write({world:initialWorld(),lastError:null,lastVisitor:null});if(await ctx.storage.getAlarm()===null)await ctx.storage.setAlarm(Date.now()+1000);});}
@@ -61,7 +63,7 @@ export class PipWorld extends DurableObject{
   if(zz)return now-(s.lastDream||0)>2.5*3600000&&sp.neurons<allowance(now)+300?'dream':null;
   if(s.today?.day!==t.day&&t.hour<20&&!(d.newsTry>now-1800000))return 'news';
   if(s.ambitionDay!==t.day&&t.hour>=6&&t.hour<20&&!(d.ambTry>now-1800000))return 'ambition';if(s.travel||s.plan.length||s.pending)return null;const gap=now-(s.lastDecision||0);
-  return sp.neurons<Math.min(SOFT,(t.asleep?SOFT:allowance(now))+(watched?900:0))&&gap>(watched||s.fresh?40000:240000)?'think':null;
+  return sp.neurons<Math.min(SOFT,(t.asleep?SOFT:allowance(now))+(watched?900:0))&&gap>(watched||s.fresh?40000:240000)||!t.asleep&&gap>pace(now,sp.neurons)?'think':null;
  }
  async think(kind){
   const d=this.read(),s=d.world,now=Date.now();
@@ -117,7 +119,7 @@ export class PipWorld extends DurableObject{
    const m=s.messages.at(-1),c=s.chat.at(-1),same=m?.gift===key&&c?.gift===key&&now-c.at<120000,total=same?m.n+n:n,what=key==='shells'?total.toLocaleString('en-AU')+(total===1?' shell':' shells'):it?(total>1?total+' x ':'a ')+it.name:g.line+(total>1?', '+total+' times':'');const line=s.person+' gave you '+what+'.',shown='Gave Pip '+what.replace(' he found','').replace(', whistled just for you','').replace(' to spend','')+'.';
    if(same){Object.assign(m,{text:line,n:total,at:now});Object.assign(c,{text:shown,at:now});d.lastVisitor=now;s.revision++;}else{hear(line,{from:'jesse',text:shown,gift:key});Object.assign(s.messages.at(-1),{gift:key,n});}return done(true);}
   if(path==='/answer'){const a=s.asks.find(x=>x.id===body.id&&x.status==='open');if(!a)throw Error('That request is no longer open');if(!['done','declined'].includes(body.status))throw Error('Answer done or declined');if(body.text!==undefined&&body.text!==''&&!str(body.text,600))throw Error('Keep the answer under 600 characters');
-   const give=body.give===true&&body.status==='done'&&(a.item||a.shells),thing=give?[a.item&&'a '+ITEMS[a.item].name,a.shells&&a.shells.toLocaleString('en-AU')+' shells'].filter(Boolean).join(' and '):'';if(body.give&&!give)throw Error('There is nothing to hand over for that one');
+   if(body.give===true&&!a.item&&!a.shells&&body.status==='done'&&typeof body.item==='string'&&Object.hasOwn(ITEMS,body.item))a.item=body.item;const give=body.give===true&&body.status==='done'&&(a.item||a.shells),thing=give?[a.item&&'a '+ITEMS[a.item].name,a.shells&&a.shells.toLocaleString('en-AU')+' shells'].filter(Boolean).join(' and '):'';if(body.give&&!give)throw Error('There is nothing to hand over for that one');
    if(give){if(a.item){const b=s.bag.find(x=>x.id===a.item);if(b)b.n++;else s.bag.push({id:a.item,n:1});}if(a.shells)gift(s,a.shells,now);s.gifts=[{kind:a.item?'item:'+a.item:'shells',n:a.item?1:a.shells,at:now},...(s.gifts||[])].slice(0,30);a.given=true;}
    a.status=body.status;a.answer=[give?'Gave him '+thing+'.':'',(body.text||'').trim()].filter(Boolean).join(' ');a.answeredAt=now;s.needs.joy=clip(s.needs.joy+(body.status==='done'?.3:-.05),0,1);
    hear(give?`${s.person} said yes to your request "${a.text}" and gave you ${thing}. It is yours now.${body.text?.trim()?' '+s.person+' says: '+body.text.trim():''}`:body.status==='done'?`${s.person} answered your request "${a.text}": ${a.answer||'(done, no words)'}`:`${s.person} said no to your request "${a.text}"${a.answer?': '+a.answer:'.'}`);return done(true);}
