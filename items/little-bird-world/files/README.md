@@ -6,6 +6,7 @@ Pip used to freeze between thoughts: his mind was a Mac daemon on ChatGPT (75 s 
 | Piece | Where |
 |---|---|
 | App | https://pip.jessechance.com : Worker `pip-app` (`app/src/index.js` + `page.html`, `public/scene.js`). Owner login only. Tabs: Pip, Talk, Requests, Diary (Diary + letters / Made / Today), Mind. Deploy: `cd app && npx wrangler deploy` |
+| Requests | Pip files one with `ask` in a chat reply or a thought (goes up at once, max 3 open, lapses after 3 days). It can name a shop `item` or `shells`; Jesse gets a one-tap Give button (`/answer` with `give:true`). Open ones also show at the end of Talk |
 | World + mind | Worker `pip-world-engine` (`backend/worker.js`, one Durable Object). An **alarm** moves him along every few seconds. Deploy: `cd backend && npx wrangler deploy` |
 | Rules | `shared/world.js` (needs, actions), `shared/town.js` (places), `shared/mind.js` (feed, memory, wants, beliefs, lessons: no model), `shared/life.js` (what he does next, keepers' characters, ALL prompts) |
 | Health | `runtime/health.py` (LaunchAgent `com.jesse.pip-world`, every 30 min; `run.sh --usage` = allowance used) |
