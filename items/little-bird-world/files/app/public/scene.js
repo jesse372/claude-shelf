@@ -242,14 +242,24 @@ export function createWorld(container, state, town, opts = {}) {
   function resize() { W = container.clientWidth || 320; H = container.clientHeight || 480; renderer.setSize(W, H); camera.aspect = W / H; camera.fov = W < H ? 58 : 46; camera.updateProjectionMatrix(); }
   addEventListener('resize', resize); if (window.ResizeObserver) new ResizeObserver(resize).observe(container); resize();
   const touches = new Map(); let pinch = 0, eye = dist;
-  canvas.addEventListener('pointerdown', e => { touches.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId); pinch = 0; lastTouch = performance.now(); });
+  // roaming: the camera leaves Pip and goes wherever Jesse pushes it. '~' is the free camera.
+  const stick = { x: 0, y: 0 }, keys = new Set(); let snap = false;
+  const loose = () => { if (focusId !== '~') { if (focusId === '*' || focusId === '*city') dist = Math.min(dist, 60); focusId = '~'; } lastTouch = performance.now(); };
+  const roam = (right, ahead) => { const s = Math.sin(yaw), c = Math.cos(yaw), dx = c * right - s * ahead, dz = -s * right - c * ahead; const x = T.MathUtils.clamp(target.x + dx, -135, 135), z = T.MathUtils.clamp(target.z + dz, -100, 560), wall = (a, b) => b > 200 && dist < 40 && blocked(a, 1.6, b);
+    if (wall(target.x, target.z) || !wall(x, z)) target.set(x, 0, z); else if (!wall(x, target.z)) target.x = x; else if (!wall(target.x, z)) target.z = z; };
+  const typing = () => /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName || ''), KEYS = { arrowup: [0, 1], w: [0, 1], arrowdown: [0, -1], s: [0, -1], arrowleft: [-1, 0], a: [-1, 0], arrowright: [1, 0], d: [1, 0] };
+  addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (KEYS[k] && !typing() && !e.metaKey && !e.ctrlKey && container.offsetParent !== null) { keys.add(k); e.preventDefault(); } }); addEventListener('keyup', e => keys.delete(e.key.toLowerCase())); addEventListener('blur', () => { keys.clear(); stick.x = stick.y = 0; });
+  let mid = null;
+  canvas.addEventListener('pointerdown', e => { mid = null; touches.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId); pinch = 0; lastTouch = performance.now(); });
   canvas.addEventListener('pointermove', e => {
     if (!touches.has(e.pointerId)) return; const [px, py] = touches.get(e.pointerId); lastTouch = performance.now();
     if (touches.size === 1) { yaw -= (e.clientX - px) * .006; pitch = T.MathUtils.clamp(pitch + (e.clientY - py) * .004, .06, 1.3); }
     touches.set(e.pointerId, [e.clientX, e.clientY]);
-    if (touches.size === 2) { const [a, b] = [...touches.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) dist = T.MathUtils.clamp(dist * pinch / d, 5, 220); pinch = d; }
+    if (touches.size === 2) { const [a, b] = [...touches.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) dist = T.MathUtils.clamp(dist * pinch / d, 5, 220); pinch = d;
+      // two fingers together drag the ground along with them
+      const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (mid && Math.hypot(m[0] - mid[0], m[1] - mid[1]) > .5) { loose(); const k = dist / canvas.clientHeight * .9; roam(-(m[0] - mid[0]) * k, (m[1] - mid[1]) * k * 1.3); } mid = m; }
   });
-  const up = e => { touches.delete(e.pointerId); pinch = 0; }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  const up = e => { touches.delete(e.pointerId); pinch = 0; mid = null; }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('wheel', e => { e.preventDefault(); dist = T.MathUtils.clamp(dist + e.deltaY * .02, 5, 220); lastTouch = performance.now(); }, { passive: false });
 
   const label = container.querySelector('.pip-label') || { style: {} }; let previous = { ...state.position }, heading = 0; const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -262,7 +272,9 @@ export function createWorld(container, state, town, opts = {}) {
     get yaw() { return yaw; }, get focus() { return focusId; },
     pos() { let p = state.position; if (state.travel && !state.paused) { const tr = state.travel, f = T.MathUtils.clamp((Date.now() - tr.startedAt) / tr.duration, 0, 1); p = along(tr, f); } return p; },
     setTown(list) { all = list; places.length = 0; places.push(...list.filter(p => p.region !== 'city')); revision = -1; },
-    focus_(id) { focusId = id; const p = find(id); if (p) { if (p.z > 200) { yaw = 0; pitch = id === 'skytower' ? .25 : .5; dist = id === 'skytower' ? 34 : 19; } else { yaw = Math.atan2(-p.x, -p.z); pitch = .62; dist = all.includes(p) ? 30 : 18; } } else { dist = Math.min(dist, 16); } lastTouch = performance.now(); },
+    stick(x, y) { stick.x = x; stick.y = y; if (x || y) loose(); },
+    get at() { return focusId ? { x: target.x, z: target.z } : null; },
+    focus_(id) { snap = !id; focusId = id; const p = find(id); if (p) { if (p.z > 200) { yaw = 0; pitch = id === 'skytower' ? .25 : .5; dist = id === 'skytower' ? 34 : 19; } else { yaw = Math.atan2(-p.x, -p.z); pitch = .62; dist = all.includes(p) ? 30 : 18; } } else { dist = Math.min(dist, 13); pitch = Math.min(pitch, .45); } lastTouch = performance.now(); },
     overview(where) { focusId = where === 'city' ? '*city' : '*'; pitch = where === 'city' ? .62 : 1.05; yaw = where === 'city' ? Math.PI + .5 : yaw; dist = where === 'city' ? 190 : (state.terrain.capes || []).length ? 165 : 118; lastTouch = performance.now(); },
     render(t, dt) {
       sync(); wear(state.wearing || null); const night = sky(state.hour ?? 12, !!state.rain);
@@ -271,7 +283,8 @@ export function createWorld(container, state, town, opts = {}) {
       if (walking && !afloat || reduced) { body.rotation.set(0, 0, 0); body.position.y = reduced ? 0 : Math.abs(Math.sin(t * 13)) * .09; } else pose(t); crabStep(p, t, dt); if (afloat) crab.position.set(p.x + Math.sin(heading) * -1.1, .1 + rock, p.z + Math.cos(heading) * -1.1);
       if (afloat) { boat.position.set(p.x, -.75 + rock, p.z); boat.rotation.set(0, heading, rock * .5); } else { const c = p.z > 200; boat.position.set(c ? 12 : 20, -.75 + rock, c ? 321 : 57); boat.rotation.set(0, c ? 1.3 : 1.1, rock * .5); }
       // what the camera looks at: Pip, a place you tapped on the map, or the middle of the island for the overview
-      const wide = focusId === '*' || focusId === '*city', fp = focusId === '*' ? { x: 0, z: 0 } : focusId === '*city' ? { x: CITY.x, z: CITY.z } : focusId ? find(focusId) || p : p; want.set(fp.x, 0, fp.z); if (target.distanceTo(want) > 130) target.copy(want); else target.lerp(want, Math.min(1, dt * 3.5));
+      const wide = focusId === '*' || focusId === '*city', fp = focusId === '*' ? { x: 0, z: 0 } : focusId === '*city' ? { x: CITY.x, z: CITY.z } : focusId && focusId !== '~' ? find(focusId) || p : p; want.set(fp.x, 0, fp.z); { let x = stick.x, y = stick.y; for (const k of keys) { x += KEYS[k][0]; y += KEYS[k][1]; } const n = Math.hypot(x, y); if (n > .05) { loose(); const v = (9 + dist * .7) * dt / Math.max(1, n); roam(x * v, y * v); } }
+      if (focusId !== '~') { if (snap || target.distanceTo(want) > 130) target.copy(want); else target.lerp(want, Math.min(1, dt * 3.5)); } snap = false;
       isle.visible = target.z < 215; city.visible = target.z > 175; skyline.visible = !city.visible; hump.visible = !isle.visible; traffic(t, night); machinesMove(t); ocean.position.z = target.z; clouds.position.z = target.z;
       // left alone while he walks, the camera swings round behind him
       if (!focusId && walking && performance.now() - lastTouch > 5000) { let d = heading + Math.PI - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw += d * Math.min(1, dt * .8); }

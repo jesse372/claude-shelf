@@ -39,6 +39,7 @@ body.ak:before{background:radial-gradient(60% 38% at 85% 0%,rgba(43,179,154,.30)
 .pill{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 15px;border-radius:99px;border:1px solid rgba(255,255,255,.14);background:rgba(8,28,32,.84);color:#fff;font-size:13.5px;font-weight:500;text-align:left}
 .pill.doing{max-width:100%}.pill.doing span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mini{width:112px;height:112px;border-radius:50%;padding:0;border:2px solid rgba(255,255,255,.2);background:rgba(8,28,32,.84);overflow:hidden;flex:none}.mini canvas{width:100%;height:100%;display:block}
+.stick{align-self:flex-start;position:relative;width:104px;height:104px;border-radius:50%;background:rgba(8,28,32,.6);border:1px solid rgba(255,255,255,.18);touch-action:none;flex:none;-webkit-user-select:none;user-select:none}.stick svg{position:absolute;inset:0;fill:rgba(255,255,255,.45)}.stick i{position:absolute;left:30px;top:30px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.88);box-shadow:0 3px 10px rgba(0,0,0,.35);pointer-events:none}
 .bubble{max-width:88%;background:rgba(8,28,32,.86);border:1px solid rgba(255,255,255,.12);border-radius:20px 20px 6px 20px;padding:11px 14px;font-size:15px;line-height:1.35}
 .bubble small{display:block;color:var(--ak-low);font-size:11.5px;margin-top:4px}
 .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.stats .ak-card{padding:14px 12px}.stats b{display:block;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}.stats small{color:var(--ak-low);font-size:12px}
@@ -83,9 +84,10 @@ textarea.ak-input,input.ak-input{font-family:inherit}textarea.ak-input{min-heigh
   <div class="needbar" id="needbar"></div>
   <div class="hudrow"><div class="ak-chip idle" id="chip"><i class="ak-dot"></i><span id="chipT">Waking up</span></div><span style="flex:1"></span><button class="ak-btn sm ak-press" data-go="talk">Talk to Pip</button></div>
   <div class="hudrow" style="align-items:flex-start"><button class="pill ak-press" id="nowBtn"><i class="ak-dot"></i>Right now</button><span style="flex:1"></span><button class="mini ak-press" id="mapBtn" aria-label="Map of his island"><canvas id="minimap" width="220" height="220"></canvas></button></div>
-  <div class="hudrow"><button class="pill ak-press" id="backBtn" style="display:none">Back to Pip</button><span style="flex:1"></span><button class="pill ak-press" id="sndBtn">Turn sound on</button></div>
+  <div class="hudrow"><button class="ak-btn sm ak-press" id="backBtn" style="display:none">Find Pip</button><span style="flex:1"></span><button class="pill ak-press" id="sndBtn">Turn sound on</button></div>
  </div>
  <div class="hud bottom">
+  <div class="stick" id="stick" role="application" aria-label="Move around"><svg viewBox="0 0 100 100"><path d="M50 9l8 9H42zM50 91l8-9H42zM9 50l9-8v16zM91 50l-9-8v16z"/></svg><i></i></div>
   <div class="bubble" id="bubble"><span id="thought" class="ak-skel" style="display:block;min-height:20px"></span><small id="thoughtWhen"></small></div>
   <button class="pill doing ak-press" id="doingPill"><i class="ak-dot"></i><span id="doingT">…</span></button>
  </div>
@@ -220,7 +222,7 @@ function render(){
  if(tab==='home'){
   const th=$('#thought'),talking=S.saying&&S.saying.until>Date.now();th.className='';th.textContent=talking?S.saying.text:S.thought;$('#bubble').classList.toggle('said',!!talking);$('#doingT').textContent=doing();$('#doingPill').firstElementChild.style.background=H.thinking?'var(--ak-amber)':'';
   const nb=$('#needbar');nb.replaceChildren();for(const [k,label] of NEEDS){const v=Math.round((S.needs[k]||0)*100),c=el('div');c.append(el('span','',label));const bar=el('div','ak-bar'+(v<25?' low':'')),f=el('i');f.style.width=Math.max(4,v)+'%';bar.append(f);c.append(bar);nb.append(c);}
-  $('#backBtn').style.display=world&&world.focus?'':'none';$('#thoughtWhen').textContent=talking?'Out loud':H.asleep?'Dreaming':S.lastDecision?'Thinking · '+ago(S.lastDecision):'';
+  findBtn();$('#thoughtWhen').textContent=talking?'Out loud':H.asleep?'Dreaming':S.lastDecision?'Thinking · '+ago(S.lastDecision):'';
   $('#nowDoing').textContent=doing();const at=here();$('#nowWhen').textContent=(S.pal?S.pal.name+' '+S.pal.line:'')+(S.plan&&S.plan.length?' · '+S.plan.length+(S.plan.length===1?' more thing planned':' more things planned'):'');
   $('#stShells').textContent=num(Math.floor(S.shells));$('#stBag').textContent=S.bag.reduce((n,b)=>n+b.n,0);$('#stPlaces').textContent=TOWN.filter(p=>p.id!=='home'&&(S.visits||{})[p.id]).length+' of '+Math.max(0,TOWN.length-1);
   $('#goal').textContent=S.goal||'Still deciding what to make of his island';
@@ -326,14 +328,18 @@ document.querySelectorAll('[data-treat]').forEach(x=>x.onclick=()=>{closeSheet()
  const i=el('input','ak-input');i.type='number';i.inputMode='numeric';i.min=1;i.placeholder='Or any number of shells';i.style.marginTop='12px';b.append(i);const r=el('div','btnrow'),y=el('button','ak-btn','Give shells');r.append(y);b.append(r);y.onclick=()=>{const n=Math.floor(Number(i.value));if(!(n>0)){toast('Type how many shells.');return;}i.value='';send({kind:'shells',n},'You gave Pip '+num(n)+' shells.');};
  b.append(el('div','ak-h3','Presents'));const g=el('div','pick');for(const [id,it] of Object.entries(ITEMS)){const k=el('button','ak-press',up(it.name.replace('book: ','')));k.onclick=()=>send({item:id},'You gave Pip: '+it.name.replace('book: ','')+'.');g.append(k);}b.append(g);});});
 $('#townBtn').onclick=()=>{closeSheet();townSheet();};$('#mapBtn').onclick=townSheet;
-$('#backBtn').onclick=()=>{if(world)world.focus_(null);render();};$('#nowBtn').onclick=openDrawer;$('#doingPill').onclick=openDrawer;
+function findBtn(){$('#backBtn').style.display=world&&world.focus?'':'none';}
+$('#backBtn').onclick=()=>{if(world)world.focus_(null);findBtn();};
+{const k=$('#stick'),nub=k.querySelector('i');let id=null;const set=(x,y)=>{nub.style.transform=x||y?`translate(${x*31}px,${-y*31}px)`:'';if(world)world.stick(x,y);findBtn();},at=e=>{const r=k.getBoundingClientRect(),h=r.width/2;let x=(e.clientX-r.left-h)/(h*.62),y=-(e.clientY-r.top-h)/(h*.62);const n=Math.hypot(x,y);if(n>1){x/=n;y/=n;}set(n<.12?0:x,n<.12?0:y);};
+ k.addEventListener('pointerdown',e=>{e.preventDefault();id=e.pointerId;k.setPointerCapture(id);at(e);});k.addEventListener('pointermove',e=>{if(e.pointerId===id)at(e);});for(const n of ['pointerup','pointercancel','lostpointercapture'])k.addEventListener(n,()=>{id=null;set(0,0);});}
+$('#nowBtn').onclick=openDrawer;$('#doingPill').onclick=openDrawer;
 // the round map: the island, its places, where Pip is and which way you are looking
-function minimap(){const c=$('#minimap');if(!c||!S||!TOWN.length)return;const x=c.getContext('2d'),p=world?world.pos():S.position,sea=p.z>62&&p.z<318,city=p.z>=318,caps=S.terrain.capes||[],R=sea?235:city?108:Math.max(S.terrain.radius,...caps.map(q=>Math.hypot(q.x,q.z)+q.r)),k=100/R,ox=sea?0:city&&CITY?CITY.x:0,oz=sea?205:city&&CITY?CITY.z:0,X=v=>110+(v-ox)*k,Z=v=>110+(v-oz)*k;x.fillStyle='#1c4a53';x.fillRect(0,0,220,220);
+function minimap(){const c=$('#minimap');if(!c||!S||!TOWN.length)return;const x=c.getContext('2d'),pip=world?world.pos():S.position,p=world&&world.at||pip,sea=p.z>62&&p.z<318,city=p.z>=318,caps=S.terrain.capes||[],R=sea?235:city?108:Math.max(S.terrain.radius,...caps.map(q=>Math.hypot(q.x,q.z)+q.r)),k=100/R,ox=sea?0:city&&CITY?CITY.x:0,oz=sea?205:city&&CITY?CITY.z:0,X=v=>110+(v-ox)*k,Z=v=>110+(v-oz)*k;x.fillStyle='#1c4a53';x.fillRect(0,0,220,220);
  if(!city){x.fillStyle='#7fa367';for(const q of [{x:0,z:0,r:S.terrain.radius},...caps]){x.beginPath();x.arc(X(q.x),Z(q.z),q.r*k,0,7);x.fill();}}
  if((city||sea)&&CITY){const h=CITY.half*CITY.block;x.fillStyle='#8a9298';x.fillRect(X(CITY.x-h-40),Z(CITY.z-h-8),(h*2+80)*k,(h*2+100)*k);if(city){x.strokeStyle='#4b5259';x.lineWidth=6*k;for(let i=-CITY.half;i<=CITY.half;i++){x.beginPath();x.moveTo(X(CITY.x+i*CITY.block),Z(CITY.z-h));x.lineTo(X(CITY.x+i*CITY.block),Z(CITY.z+h));x.moveTo(X(CITY.x-h),Z(CITY.z+i*CITY.block));x.lineTo(X(CITY.x+h),Z(CITY.z+i*CITY.block));x.stroke();}}}
  if(world){const a=world.yaw;x.fillStyle='rgba(255,255,255,.16)';x.beginPath();x.moveTo(X(p.x),Z(p.z));x.arc(X(p.x),Z(p.z),60,Math.PI/2-a+Math.PI-.5,Math.PI/2-a+Math.PI+.5);x.fill();}
  if(!sea)for(const q of TOWN){if(q.id==='home'||(q.region==='city')!==city)continue;const going=S.pending&&S.pending.place===q.id;x.fillStyle=going||q.own?'#ffb347':S.visits&&S.visits[q.id]?'#f3ede4':'rgba(255,255,255,.55)';x.beginPath();x.arc(X(q.x),Z(q.z),going?8:q.own?6:5,0,7);x.fill();}
- x.fillStyle='#ff7e6b';x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.arc(X(p.x),Z(p.z),9,0,7);x.fill();x.stroke();}
+ x.fillStyle='#ff7e6b';x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();x.arc(X(pip.x),Z(pip.z),9,0,7);x.fill();x.stroke();}
 setInterval(()=>{if(tab==='home'&&!document.hidden)minimap();},400);
 
 /* ---------- talking and gifts ---------- */
