@@ -27,6 +27,7 @@ telly — mess with the tap list TVs
   telly night                      closing time: crew go home, lights out ~10 s, then straight back on (~1 min)
   telly guest | lost | ladder      a visitor from another style | someone loses something | up the ladder
   telly smoko                      send the characters on an extra smoko (~3.5 min; not on Classic)
+  telly pee [gulp|write|long]      the Christmas snowman has a piss, the others score him (Christmas style only)
   telly keg ["beer"]               play the new-beer keg delivery (blank = a beer that's on; list unchanged)
   telly rip ["beer"]               play the beer send-off
   telly ping ["title" "msg"]       a REAL alert to phones that turned on alerts in the Tap List app (blank = random)
@@ -67,6 +68,9 @@ case "$cmd" in
     echo "pinged: $T - $M  ->  $r" ;;
   keg|rip)
     if [ -n "${1:-}" ]; then fire "{\"fx\":\"$cmd\",\"text\":$(json "$1")}"; else fire "{\"fx\":\"$cmd\"}"; fi ;;
+  pee)
+    case "${1:-}" in ""|gulp|write|long) ;; *) echo "telly pee [gulp|write|long]" >&2; exit 1 ;; esac
+    if [ -n "${1:-}" ]; then fire "{\"fx\":\"pee\",\"text\":\"$1\"}"; else fire '{"fx":"pee"}'; fi ;;
   smoko|day|night|guest|lost|ladder)
     fire "{\"fx\":\"$cmd\"}" ;;
   jumble|j)

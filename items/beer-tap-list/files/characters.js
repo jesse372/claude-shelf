@@ -165,7 +165,7 @@
   };
   /* ---- the DARK style: five characters in fixed spots, lots of different actions each.
      sheet(prefix, frame order) -> ["swig1", "swig2", ...]; every act is a 4-frame painted sheet. */
-  function S(p, order){ var out = [], i; for(i = 0; i < order.length; i++) out.push(order[i] === 0 ? "base" : p + order[i]); return out; }
+  function S(p, order){ var out = [], i; for(i = 0; i < order.length; i++) out.push(order[i] === 0 ? "base" : typeof order[i] === "string" ? order[i] : p + order[i]); return out; }
   /* a painted frame followed by its in-between: strum1, strumb1, strum2, strumb2 ... */
   function IB(p, order){ var out = [], i; for(i = 0; i < order.length; i++){ out.push(p + order[i]); out.push(p + "b" + order[i]); } return out; }
   var IDLE = { w: 1.5, dur: [2, 4], fps: 1, seq: ["base"], bob: 0.006, sway: 1 };
@@ -254,14 +254,14 @@
     horn:    { w: 3, dur: [3.8, 3.8], fps: 1.4, once: true, seq: S("horn", [1, 2, 3, 4, 0]), fx: "foam", say: ["SLÁINTE!", "To the clan!"] } };
   /* ---- factory worlds (beer-buddies-art/world.py -> buddies/worlds.js): fishing, Hell, Christmas, ... ----
      Each world brings its own five fixed-spot characters; nothing here changes per world. */
-  function A4(p, w, fps, say, extra){ var a = { w: w, fps: fps, once: true, seq: S(p, [1, 2, 3, 4, 0]) }; a.dur = [5 / fps, 5 / fps]; if(say && say.length) a.say = say; for(var k in extra || {}) a[k] = extra[k]; return a; }
+  function A4(p, w, fps, say, extra, order){ order = order || [1, 2, 3, 4, 0]; var a = { w: w, fps: fps, once: true, seq: S(p, order) }; a.dur = [order.length / fps, order.length / fps]; if(say && say.length) a.say = say; for(var k in extra || {}) a[k] = extra[k]; return a; }
   var WORLDS = window.BEER_WORLDS || {}, WORLD_OF = {};
   (function(){
     for(var wid in WORLDS) if(WORLDS.hasOwnProperty(wid)){
       var wd = WORLDS[wid];
       (wd.cast || []).forEach(function(c){
         var a = { zone: wd.z + c.where, fixed: true, slot: c.slot, scale: c.scale || 0.92, idle: IDLE };
-        (c.moves || []).forEach(function(m){ a[m.id] = A4(m.id, m.w || 2, m.fps || 1.5, m.say, m.fx ? { fx: m.fx } : null); });
+        (c.moves || []).forEach(function(m){ a[m.id] = A4(m.id, m.w != null ? m.w : 2, m.fps || 1.5, m.say, m.fx ? { fx: m.fx, gap: m.gap, variants: m.variants, write: m.write } : null, m.seq); });
         ACTS[c.id] = a; WORLD_OF[c.id] = wid;
       });
     }
@@ -308,6 +308,7 @@
   /* an act can only be picked when its painted frames exist */
   function usable(b, k){
     var a = b.rep[k]; if(!a || !a.w) return false;
+    if(a.gap && b.t - (b.gapAt != null ? b.gapAt : -a.gap / 2) < a.gap) return false;      /* a special: at most once every gap seconds */
     if(b.name === "chef"){
       if(b.rep.anchored){ if(!a.grill || a.special) return false; }
       else if(b.atGrill ? !a.grill : !a.away) return false;
@@ -468,6 +469,7 @@
     r = Math.random() * total;
     for(i = 0; i < names.length; i++){ r -= rep[names[i]]._w; if(r <= 0) break; }
     var pickd = names[Math.min(i, names.length - 1)];
+    for(k in rep) if(rep.hasOwnProperty(k) && rep[k].gap && usable(this, k)) pickd = k;      /* a special that has come round again goes next */
     hist.push(pickd); while(hist.length > keep) hist.shift(); seen[pickd] = this.t;
     this.begin(pickd);
   };
@@ -501,6 +503,10 @@
   };
   Buddy.prototype.begin = function(name, opts){
     var a = this.rep[name]; if(!a) return;
+    if(a.variants && !(opts && opts.exact)){               /* a special with several versions: any one that's painted in, not the last one again */
+      var me = this, vs = a.variants.filter(function(v){ var q = me.rep[v] && me.rep[v].seq, ok = !!q; for(var i = 0; q && i < q.length; i++) if(!ready(me.name, q[i])){ want(me.name, q[i], true); ok = false; } return ok && (v !== me.lastVar || v === a.variants[0]); });
+      if(vs.length){ this.lastVar = pick(vs); this.begin(this.lastVar, { exact: true }); this.gapAt = this.t; return; }
+    }
     if(this.g) return;                     /* never cut a gag short */
     /* hungover / hot / sad are painted standing and without the prop: get up first, leave the boat or jetty where it is, sit back
        down after (Jesse's board 12-21: the jetty vanished under the wader). The Hell roaster's hot pose is painted in his seat. */
@@ -523,7 +529,7 @@
     }
     this.returning = false;
     if(name === "back"){ this.begin("walk", { to: this.w.grillX }); this.returning = true; return; }
-    this.act = name; this.a = a; this.actT = 0; this.lastAct = name; this.idx = 0; this.fT = 0;
+    this.act = name; this.a = a; this.actT = 0; if(a.gap) this.gapAt = this.t; this.lastAct = name; this.idx = 0; this.fT = 0;
     this.fxT = 0.3; this.said = false;
     this.dur = a.dur ? rnd(a.dur[0], a.dur[1]) : 99;
     this.stepLen = 0; if(!a.travel) this.spd = 0;
@@ -553,7 +559,7 @@
       this.dir = this.to >= this.x ? 1 : -1;
     }
     if(a.turn && Math.random() < (a.turn === true ? 1 : a.turn) && !(this.name === "chef" && this.atGrill) && !this.rep.fixed) this.dir = -this.dir;
-    this.sayLater = a.say && Math.random() < 0.55 ? rnd(0.4, 1.6) : -1;
+    this.sayLater = a.say && (a.fx === "pee" || Math.random() < 0.55) ? rnd(0.4, 1.6) : -1;
   };
 
   /* coming on and going off: walk in from an edge, walk out past the nearest edge */
@@ -698,8 +704,8 @@
     var sq = (this.rep.fixed ? 1 + 0.012 * Math.sin(this.t * 2.3 + ph) : 1 + 0.016 * Math.sin(beat * 2)) * this.settle();
     this.y = bob + hop;
     /* effects and lines */
-    if(a.fx){ this.fxT -= dt; if(this.fxT <= 0){ this.fxT = a.fx === "smoke" ? 0.2 : a.fx === "dust" ? 0.14 : a.fx === "zzz" ? 1.1 : a.fx === "foam" ? 0.08 : 0.55; this.w.fx(a.fx, this); } }
-    if(this.sayLater >= 0 && this.actT >= this.sayLater && !this.said){ this.said = true; this.w.say(this, pick(a.say)); }
+    if(a.fx){ this.fxT -= dt; if(this.fxT <= 0){ this.fxT = a.fx === "smoke" ? 0.2 : a.fx === "dust" ? 0.14 : a.fx === "zzz" ? 1.1 : a.fx === "foam" ? 0.08 : a.fx === "pee" ? 0.1 : 0.55; this.w.fx(a.fx, this); } }
+    if(this.sayLater >= 0 && this.actT >= this.sayLater && !this.said){ this.said = true; this.w.say(this, pick(a.say), a.fx === "pee"); }
     var flip = this.dir < 0 ? -1 : 1;
     this.el.style.transform = this.el.style.webkitTransform = "translate3d(" + this.x.toFixed(1) + "px," + (this.w.floor - this.y).toFixed(1) + "px,0)";
     this.inner.style.transform = this.inner.style.webkitTransform =
@@ -794,6 +800,13 @@
     b.prop.style.transform = b.prop.style.webkitTransform = "translate3d(" + (b.rep.slot * this.W).toFixed(1) + "px," + this.floor.toFixed(1) + "px,0)";
   };
   World.prototype.grillShown = function(on){ if(this.grill) this.grill.style.display = on ? "" : "none"; };
+  /* a while after the board starts: make the stream's drawing surface and fetch the snowman's and the judges' pictures, so nothing new happens at showtime */
+  World.prototype.readyPee = function(){
+    var w = this, i, b, k, q, n;
+    for(i = 0; i < w.buddies.length; i++){ b = w.buddies[i];
+      if(b.rep.pee) peeCanvas(w, b.h);
+      for(k in b.rep) if(/^(pee|judge)/.test(k)){ q = b.rep[k].seq || []; for(n = 0; n < q.length; n++) want(b.name, q[n]); } }
+  };
   World.prototype.castFixed = function(){
     for(var k in ACTS) if(ACTS.hasOwnProperty(k) && ACTS[k].zone === this.zone && CAST[k]){
       var b = new Buddy(this, k, ACTS[k].slot * this.W); b.dir = 1; b.t = rnd(0, 20); this.buddies.push(b);
@@ -949,7 +962,9 @@
     var wl = b && WORLD_OF[b.name] && WORLDS[WORLD_OF[b.name]].beerlines, set = wl && wl.length && Math.random() < 0.6 ? wl : (b && /^c(warrior|ghost|wizard|boar|maiden)$/.test(b.name) ? CELTLINES : BEERLINES);
     return pick(set).replace("{b}", pick(BEERS));
   }
+  var SHOW = 0;
   World.prototype.say = function(b, text, keep){
+    if(!keep && Date.now() < SHOW) return;
     if(smokoT > 0 && !smokoTalk) return;                /* smoko: only the moaning in the huddle */
     if(!keep && text && text.charAt(0) !== "*") text = moodLine(text);
     /* now and then they talk about what's actually on tap */
@@ -958,6 +973,140 @@
     this.stage.appendChild(d);
     this.parts.push({ el: d, t: 0, life: 2.6, follow: b, kind: "say" });
   };
+  var PEE = { x: 0.312, y: 0.162 };      /* carrot tip, in character heights from his middle / the floor */
+  /* The snowman's stream (Jesse 12-25: "a clean stream and drops"): drawn on one small canvas. Every bit of liquid follows
+     its own arc from the carrot tip, at the pressure it left with, so the arc grows, wavers and dribbles out like the real
+     thing; past halfway down it breaks into drops, with a little splash and a pool of melted yellow snow. */
+  function hash(n){ var v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); }
+  /* one drawing surface, made when the board starts and kept (a Fire TV went black for a moment when it was created mid-show);
+     willReadFrequently keeps it off the graphics chip */
+  function peeCanvas(w, H){
+    if(w.peeC && w.peeC.H === H && w.peeC.el.parentNode === w.stage) return w.peeC;
+    if(w.peeC && w.peeC.el.parentNode) w.peeC.el.parentNode.removeChild(w.peeC.el);
+    var c = document.createElement("canvas"); c.width = Math.round(H * 3.3); c.height = Math.round(H * 1.12); c.className = "bb2-fx";
+    c.style.zIndex = 4; w.stage.appendChild(c);
+    var g = null; try { g = c.getContext("2d", { willReadFrequently: true }); } catch(e){} if(!g) g = c.getContext("2d");
+    g.clearRect(0, 0, c.width, c.height);
+    return (w.peeC = { el: c, g: g, H: H });
+  }
+  function peeStart(w, b){
+    var a = b.a, i, H = b.h, C = peeCanvas(w, H), segs = [], cur = null, p;
+    for(i = 0; i < a.seq.length; i++){                     /* he's going whenever a "going" pose is up; the shake stops it */
+      if(/^(pee[23]|peelid\d|peesip\d|peehnd[12])$/.test(a.seq[i])){ if(!cur) segs.push(cur = [i / a.fps + 0.2 - b.actT, 0]); cur[1] = (i + 1) / a.fps - b.actT; }
+      else cur = null;
+    }
+    segs = segs.filter(function(q){ return q[1] - q[0] > 1.2; });          /* the pause after shaking is not another go */
+    p = { el: C.el, g: C.g, keep: true, kind: "stream", b: b, act: a, x: b.x, t: 0, H: H, segs: segs, on: segs[0][0], off: segs[segs.length - 1][1], big: a.big || 1 };
+    if(a.write) { p.text = pick(a.write); p.wOn = p.on + 0.7; p.wOff = p.off - 1.5; }
+    p.life = p.off + (p.text ? 18 : 9); return p;
+  }
+  function seg(p, t){ for(var i = 0; i < p.segs.length; i++) if(t > p.segs[i][0] && t < p.segs[i][1]) return p.segs[i]; return null; }
+  var PG = 3.2, TX = 0.62, TW = 1.95;                      /* gravity; where the writing starts and how long it is, in character heights from the tip */
+  function peeLand(f){ return (0.8 * f + Math.sqrt(0.64 * f * f + 2 * PG * PEE.y)) / PG; }
+  function peeReach(f){ return 0.66 * f * peeLand(f); }
+  /* how far through the writing the stream is at landing time t, 0..1 */
+  function wrote(p, t){ return Math.max(0, Math.min(1, (t - p.wOn) / (p.wOff - p.wOn))); }
+  /* how hard it's flowing: quick start, a slight waver, then fading with two last spurts */
+  function peeFlow(p, t){
+    var q = seg(p, t); if(!q) return 0;
+    var s = t - q[0], e = q[1] - t, f = Math.min(1, s / 0.45), k; f = f * (2 - f);
+    if(p.text && t > p.wOn - 0.5 && t < p.wOff){           /* aiming: just enough push to land on the next letter, with a wiggle for the pen */
+      var want = TX + TW * wrote(p, t) + 0.035 * Math.sin(t * 13), lo = 0.2, hi = 4;
+      for(k = 0; k < 14; k++){ var m = (lo + hi) / 2; if(peeReach(m) < want) lo = m; else hi = m; }
+      return lo;
+    }
+    if(e < 1.3) f *= e > 0.75 ? 0.35 + 0.65 * (e - 0.75) / 0.55 : e > 0.55 ? 0 : e > 0.32 ? 0.5 : e > 0.2 ? 0 : 0.3;
+    return f * (1 + 0.035 * Math.sin(t * 5.1) + 0.02 * Math.sin(t * 11.3));
+  }
+  function peeDraw(p){
+    var H = p.H, g = p.g, t = p.t, fl = H * 1.0, x0 = H * 0.06, y0 = fl - H * PEE.y, G = PG, i, a, f, q, r, k, tau;
+    g.clearRect(0, 0, p.el.width, p.el.height);
+    function at(f, a){ return [x0 + H * 0.66 * f * a, y0 + H * (-0.8 * f * a + G * a * a / 2)]; }
+    function drop(x, y, r, vx, vy){        /* a drop stretched along the way it's falling, with a glint */
+      var m = Math.min(1.7, 1 + Math.sqrt(vx * vx + vy * vy) * 0.35);
+      g.save(); g.translate(x, y); g.rotate(Math.atan2(vy, vx)); g.scale(m, 1 / Math.sqrt(m));
+      g.beginPath(); g.arc(0, 0, r, 0, 6.3); g.fillStyle = "rgba(236,172,16,.95)"; g.fill();
+      g.beginPath(); g.arc(r * 0.05, -r * 0.12, r * 0.72, 0, 6.3); g.fillStyle = "rgba(255,218,70,.95)"; g.fill();
+      g.beginPath(); g.arc(r * 0.2, -r * 0.35, r * 0.26, 0, 6.3); g.fillStyle = "rgba(255,252,225,.95)"; g.fill(); g.restore();
+    }
+    var L1 = peeLand(1), end = at(1, L1), fade = Math.min(1, (p.life - t) / 3), wetT = 0, wet, steamX, steamA;
+    for(i = 0; i < p.segs.length; i++) wetT += Math.max(0, Math.min(t - L1, p.segs[i][1]) - p.segs[i][0]);
+    wet = Math.min(1, wetT / 5) * (p.text ? 0.12 : 1) ; steamX = end[0]; steamA = Math.min(1, wetT / 2) * fade;
+    if(wet > 0 && !p.text){                /* the pool: keeps spreading the longer he goes */
+      var rw = H * (0.05 + 0.17 * Math.sqrt(Math.min(wetT / 5, 1) + Math.max(0, wetT - 5) / 5 * 0.9)), rh = rw * 0.17, px = end[0] - H * 0.01, py = fl + H * 0.012;
+      if(rh > H * 0.055) rh = H * 0.055;
+      g.save(); g.globalAlpha = Math.min(1, wetT * 2.4) * fade; g.translate(px + Math.max(0, rw - H * 0.3) * 0.7, py); g.scale(1, rh / rw);
+      q = g.createRadialGradient(0, 0, 0, 0, 0, rw);
+      q.addColorStop(0, "rgba(246,190,28,.92)"); q.addColorStop(0.6, "rgba(252,208,58,.85)"); q.addColorStop(0.85, "rgba(255,230,130,.6)"); q.addColorStop(1, "rgba(255,244,200,0)");
+      g.fillStyle = q; g.beginPath(); g.arc(0, 0, rw, 0, 6.3); g.fill();
+      if(g.ellipse){ g.beginPath(); g.ellipse(-rw * 0.25, -rw * 0.3, rw * 0.38, rw * 0.13, 0, 0, 6.3); g.fillStyle = "rgba(255,253,230,.55)"; g.fill(); }
+      if(peeFlow(p, t - L1) > 0.1) for(k = 0; k < 2; k++){ var rp = (t * 1.6 + k / 2) % 1; g.beginPath(); g.arc(0, 0, rw * (0.15 + 0.6 * rp), 0, 6.3); g.lineWidth = H * 0.012; g.strokeStyle = "rgba(255,250,215," + (0.5 * (1 - rp)).toFixed(2) + ")"; g.stroke(); }
+      g.restore();
+    }
+    if(p.text && t > p.wOn){               /* the writing: a strip of snow, melted yellow letter by letter where it lands */
+      var u = wrote(p, t - 0.1), wx = x0 + H * TX, ww = H * TW, fs;
+      g.save(); g.globalAlpha = fade * Math.min(1, (t - p.wOn) * 3);
+      g.translate(wx + ww / 2, fl - H * 0.005); g.scale(1, 0.105); q = g.createRadialGradient(0, 0, ww * 0.3, 0, 0, ww * 0.58);
+      q.addColorStop(0, "rgba(250,252,255,.96)"); q.addColorStop(0.75, "rgba(232,240,252,.92)"); q.addColorStop(1, "rgba(232,240,252,0)");
+      g.fillStyle = q; g.beginPath(); g.arc(0, 0, ww * 0.58, 0, 6.3); g.fill(); g.restore();
+      g.save(); g.globalAlpha = fade; g.beginPath(); g.rect(wx - H * 0.05, 0, ww * u + H * 0.07, p.el.height); g.clip();
+      fs = H * 0.27; g.font = fs + "px 'Permanent Marker',cursive"; k = Math.min(1.25, ww / Math.max(1, g.measureText(p.text).width));
+      g.translate(wx, fl + H * 0.045); g.transform(k, 0, -0.18, 0.62, 0, 0); g.textBaseline = "alphabetic";
+      g.lineJoin = "round"; g.lineWidth = fs * 0.2; g.strokeStyle = "rgba(255,214,40,.95)"; g.strokeText(p.text, 0, 0);
+      g.fillStyle = "rgb(168,96,0)"; g.fillText(p.text, 0, 0); g.restore();
+      steamX = wx + ww * u * 0.6;
+    }
+    if(steamA > 0.05) for(k = 0; k < 5; k++){      /* it's warm, and it's cold out */
+      var sp = (t * 0.32 + k * 0.2) % 1, sr = H * (0.035 + 0.075 * sp), sxx = steamX + H * ((hash(k) - 0.5) * 0.3 + 0.05 * Math.sin(t * 1.4 + k * 2)), syy = fl - H * (0.02 + 0.42 * sp);
+      q = g.createRadialGradient(sxx, syy, 0, sxx, syy, sr); q.addColorStop(0, "rgba(255,255,255," + (0.26 * steamA * Math.sin(Math.PI * sp)).toFixed(3) + ")"); q.addColorStop(1, "rgba(255,255,255,0)");
+      g.fillStyle = q; g.beginPath(); g.arc(sxx, syy, sr, 0, 6.3); g.fill(); }
+    if(t < p.on || t > p.off + 2) return;
+    /* the unbroken part: a tapering ribbon, smooth edges, a light line along the top */
+    var pts = [], N = 26, brk = 0.62, fn = peeFlow(p, t), Lm = Math.max(L1, peeLand(fn));
+    for(i = 0; i <= N; i++){ a = i / N * Lm * brk; f = peeFlow(p, t - a); if(f < 0.12){ pts.push(null); continue; }
+      q = at(f, a); r = H * 0.0185 * (0.75 + 0.25 * Math.min(1.3, f)) * (1 - 0.38 * i / N) * (1 + 0.1 * Math.sin(i * 0.9 - t * 22)); pts.push([q[0], q[1], r]); }
+    function ribbon(w, dy, col){
+      g.strokeStyle = col; g.lineCap = "round";
+      for(var i = 1; i < pts.length; i++){ var A = pts[i - 1], B = pts[i]; if(!A || !B) continue;
+        g.lineWidth = Math.max(0.6, (A[2] + B[2]) * w); g.beginPath(); g.moveTo(A[0], A[1] + A[2] * dy); g.lineTo(B[0], B[1] + B[2] * dy); g.stroke(); }
+    }
+    ribbon(1, 0, "rgb(232,166,14)"); ribbon(0.68, -0.14, "rgb(255,214,62)"); ribbon(0.2, -0.45, "rgb(255,249,214)");
+    /* then it beads into drops; each one keeps its own size and falls the whole way */
+    var rate = 30, k0 = Math.ceil((t - Lm * 1.1) * rate), k1 = Math.floor((t - Lm * brk * 0.9) * rate);
+    for(k = k0; k <= k1; k++){ tau = k / rate; f = peeFlow(p, tau); if(f < 0.12) continue; a = t - tau; if(a > peeLand(f)) continue;
+      q = at(f, a); r = H * (0.0105 + 0.007 * hash(k)); drop(q[0] + (hash(k + 9) - 0.5) * H * 0.012, q[1], r, 0.66 * f, -0.8 * f + G * a); }
+    /* splash */
+    for(k = Math.ceil((t - 0.4) * 22); k <= t * 22; k++){ tau = k / 22; f = peeFlow(p, tau - Lm); if(f < 0.12) continue; a = t - tau;
+      var lx = at(f, peeLand(f))[0], sx = (hash(k * 3) - 0.42) * 0.5, sy = 0.3 + 0.35 * hash(k * 5), yy = -sy * a + G * a * a / 2; if(yy > 0) continue;
+      drop(lx + H * sx * a, fl + H * yy, H * (0.0055 + 0.0045 * hash(k * 7)), sx, -sy + G * a); }
+    /* the last few drips off the end as he shakes it */
+    for(i = 0; i < p.segs.length; i++) for(k = 0; k < 4; k++){ a = t - (p.segs[i][1] + 0.12 + k * 0.23); if(a < 0) continue; var dx = (k % 2 ? 0.16 : 0.3) * a, dy = -0.25 * a + G * a * a / 2; if(dy > PEE.y) continue;
+      drop(x0 + H * dx, y0 + H * dy, H * 0.013, k % 2 ? 0.16 : 0.3, -0.25 + G * a); }
+  }
+  /* the others notice: shock, disgust, laughing, and a score out of ten when he's done (painted "judge" sheets) */
+  var HECKLE = { xsanta: ["Naughty list. Straight on it.", "Put it away, you filthy animal!", "I've got to walk through that!"],
+    xreindeer: ["Mate. I EAT snow.", "Watch the bloody hooves!", "And they say I've got a red nose."],
+    xelf: ["I'm not fucking cleaning that.", "That's going in the staff report.", "Not on the presents!"],
+    xjumper: ["Better out than in!", "Get in there, son!", "Mum, don't look."] };
+  var STILL = ["Is he STILL going?!", "How many did he have?!", "Someone time this.", "Fucking hell, mate."];
+  var SCORES = { xsanta: ["2. Coal for you."], xreindeer: ["Solid 8. Good arc."], xelf: ["9! Lost a point for splashing."], xjumper: ["10! Beautiful technique."] };
+  function audience(b, p){
+    var c = crew().filter(function(m){ return m !== b && !m.away && !m.g && !m.guest && m.rep.judge; }), i, k, talk = [];
+    p.watch = [];
+    for(i = c.length - 1; i >= 0; i--){ var okj = true; for(k = 1; k <= 4; k++) if(!ready(c[i].name, "judge" + k)){ want(c[i].name, "judge" + k, true); okj = false; } if(!okj) c.splice(i, 1); }
+    c.sort(function(){ return Math.random() - 0.5; });
+    for(i = 0; i < c.length; i++){
+      var m = c[i], a = m.rep.judge, start = p.on + 0.5 + 0.3 * i, score = p.off + 0.7 + 0.45 * i, n = Math.max(8, Math.round((score - start) * 2)), sq = [], f = 1;
+      for(k = 0; k < n; k++){ f = k < 3 ? 1 : k < 6 ? 2 : Math.floor((k - 6) / 4) % 3 === 1 ? 2 : 3; sq.push("judge" + f); }
+      for(k = 0; k < 8; k++) sq.push("judge4"); sq.push("base");
+      a.seq = sq; a.fps = 2; a.once = true; a.dur = [sq.length / 2, sq.length / 2];
+      p.watch.push({ m: m, a: a, t: start, end: start + sq.length / 2 });
+      talk.push({ m: m, t: start + 0.8 + i * 2.1, s: HECKLE[m.name] });
+    }
+    p.talk = talk.filter(function(x){ return x.t < p.off - 0.4; }).slice(0, p.off - p.on > 9 ? 4 : 2);
+    if(p.off - p.on > 13) for(i = 0; i < 2 && c.length; i++) p.talk.push({ m: pick(c), t: p.on + 9.6 + i * 3.2, s: STILL });
+    if(c.length){ i = pick(c); p.talk.push({ m: i, t: p.off + 2.6, s: SCORES[i.name] }); }
+  }
   World.prototype.fx = function(kind, b){
     var d = document.createElement("div"), H = b.h, p = { el: d, t: 0, kind: kind };
     if(kind === "notes"){ d.className = "bb2-fx note"; d.textContent = pick(["♪", "♫", "♬"]);
@@ -988,6 +1137,12 @@
         this.parts.push({ el: st, t: 0, life: 3.2, orbit: b, ph: s4 * 2.09, kind: "orbit" }); }
       return;
     }
+    else if(kind === "pee"){
+      if(b.peeing && b.peeing.act === b.a && b.actT >= b.peeLast){ b.peeLast = b.actT; return; }      /* one per performance */
+      b.peeLast = b.actT;
+      for(var pi = this.parts.length - 1; pi >= 0; pi--) if(this.parts[pi].kind === "stream") this.parts.splice(pi, 1);
+      b.peeing = peeStart(this, b); this.parts.push(b.peeing); audience(b, b.peeing); return;
+    }
     else if(kind === "foam"){ if(b.frame !== "cheers") return; d.className = "bb2-fx foam";
       p.x = b.x + b.dir * b.wd * 0.25; p.y = this.floor - b.y - H * 0.95; p.vx = rnd(-60, 60); p.vy = -rnd(60, 140); p.g = 320; p.life = 1.1; }
     else return;
@@ -997,7 +1152,7 @@
     for(var i = this.parts.length - 1; i >= 0; i--){
       var p = this.parts[i]; p.t += dt;
       var a = 1 - p.t / p.life;
-      if(a <= 0){ if(p.el.parentNode) p.el.parentNode.removeChild(p.el); this.parts.splice(i, 1); continue; }
+      if(a <= 0){ if(p.keep) p.g.clearRect(0, 0, p.el.width, p.el.height); else if(p.el.parentNode) p.el.parentNode.removeChild(p.el); this.parts.splice(i, 1); continue; }
       if(p.kind === "say"){
         var b = p.follow, pop = Math.min(1, p.t / 0.18);
         /* Dark floor: beside the head, not above it, so a bubble never covers the bottom beer card */
@@ -1005,6 +1160,19 @@
         if(this.zone === "dfloor" || this.zone === "cfloor"){ var side = b.x > this.W * 0.6 ? -1 : 1; bx = b.x + side * b.wd * 0.32; by = this.floor - b.y - b.h * 0.72; ax = side > 0 ? "0%" : "-100%"; }
         p.el.style.transform = p.el.style.webkitTransform = "translate3d(" + bx.toFixed(1) + "px," + by.toFixed(1) + "px,0) translate(" + ax + ",-100%) scale(" + (0.6 + 0.4 * pop).toFixed(2) + ")";
         p.el.style.opacity = Math.min(1, a * 5).toFixed(2);
+        continue;
+      }
+      if(p.kind === "stream"){
+        var pb = p.b;
+        if(pb.a !== p.act && p.t < p.off){ p.segs = [[p.on, p.t]]; p.off = p.t; p.life = Math.min(p.life, p.t + 6); p.talk = []; p.watch = []; }          /* called away mid-flow */
+        SHOW = p.t < p.off + 5 && p.t < p.life ? Date.now() + 1500 : 0;       /* nobody wanders off or changes the subject mid-show */
+        if(SHOW){ roamT = Math.max(roamT, 15); groupT = Math.max(groupT, 15); }
+        for(var wi = 0; wi < (p.watch || []).length; wi++){ var wt = p.watch[wi], wm = wt.m;
+          if(p.t < wt.t || p.t > wt.end - 0.3 || wm.a === wt.a || wm.g || wm.away) continue;
+          wm.pend = null; wm.begin("judge"); wm.actT = p.t - wt.t; wm.idx = Math.min(wt.a.seq.length - 1, Math.floor(wm.actT * wt.a.fps)); wm.show(wt.a.seq[wm.idx]); }
+        for(var ti = (p.talk || []).length - 1; ti >= 0; ti--) if(p.t >= p.talk[ti].t){ var tk = p.talk.splice(ti, 1)[0]; if(tk.s && !tk.m.away) tk.m.w.say(tk.m, pick(tk.s), true); }
+        if(p.t > p.life - 0.1) p.g.clearRect(0, 0, p.el.width, p.el.height); else peeDraw(p);
+        p.el.style.transform = p.el.style.webkitTransform = "translate3d(" + (p.x + p.H * (PEE.x - 0.06)).toFixed(1) + "px," + (this.floor - p.H).toFixed(1) + "px,0)";
         continue;
       }
       if(p.kind === "orbit"){
@@ -1547,7 +1715,7 @@
     start: function(stage, colors, opts){
       if(!stage || find(stage)) return;
       preload((opts && opts.zone) || "floor");
-      var W = new World(stage, opts); worlds.push(W); W.cast();
+      var W = new World(stage, opts); worlds.push(W); W.cast(); setTimeout(function(){ if(worlds.indexOf(W) !== -1) W.readyPee(); }, 20000);
       if(!raf){ last = 0; raf = reqFrame(frame); window.addEventListener("resize", onResize); }
     },
     stop: function(){
@@ -1577,6 +1745,12 @@
       if(newBeers.length && newT <= 0) newT = 4;
     },
     group: function(name){ group(name); },
+    act: function(name, act, version){
+      var b = anyone(name); if(!b || !ACTS[name] || !ACTS[name][act] || b.away || b.g) return false;
+      var v = version && ACTS[name][act + version] ? act + version : act, q = ACTS[name][v].seq, ok = true; for(var i = 0; i < q.length; i++) if(!ready(name, q[i])){ ok = false; want(name, q[i], true); }
+      if(ok){ b.begin(v, version ? { exact: true } : null); b.gapAt = b.t;
+        (ACTS[name][act].variants || []).forEach(function(o){ var s = ACTS[name][o] && ACTS[name][o].seq; if(s) s.forEach(function(f){ want(name, f); }); }); }   /* fetch the other versions ready for the next press */
+      return ok; },
     smoko: function(){ smokoKey = "test" + Date.now(); startSmoko(); },
     /* the working day + the rest of LIFE: hours from the board's dim settings; test hooks */
     hours: function(open, close){ if(LIFE.allday) return; if(open != null && !isNaN(open)) LIFE.open = +open; if(close != null && !isNaN(close)) LIFE.close = +close; },

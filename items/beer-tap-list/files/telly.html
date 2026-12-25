@@ -467,6 +467,7 @@ body.ak a{color:inherit;text-decoration:none}
       <button class="big" data-gag="2">Still drinking?<small>the Netflix question</small></button>
       <button class="big" data-gag="3">Crayon scribble<small>a kid got the telly</small></button>
       <button class="big" data-gag="4">The picture<small>full screen</small></button>
+      <button class="big" data-gag="pee">Snowman pee<small>Christmas board only</small></button>
     </div>
   </section>
 
@@ -622,7 +623,8 @@ body.ak a{color:inherit;text-decoration:none}
   Array.prototype.forEach.call(document.querySelectorAll("[data-gag]"), function(b){
     b.addEventListener("click", function(){
       setLocked(true);
-      post("/laugh", { n: Number(b.getAttribute("data-gag")) })
+      var g = b.getAttribute("data-gag");
+      post("/laugh", isNaN(g) ? { fx: g } : { n: Number(g) })
         .then(function(){ busy(GAG_SECS, b.firstChild.nodeValue); }).catch(fail);
     });
   });
@@ -687,7 +689,7 @@ body.ak a{color:inherit;text-decoration:none}
   function refresh(){
     Promise.all([get("/auto"), get("/laugh")]).then(function(r){
       auto = r[0]; paintAuto();
-      var sig = r[1] || {}, what = sig.fx === "jumble" ? "a jumble" : sig.img ? "a photo" : sig.text ? "“" + sig.text + "”" : "a gag";
+      var sig = r[1] || {}, what = sig.fx === "jumble" ? "a jumble" : sig.fx === "pee" ? "the snowman" : sig.img ? "a photo" : sig.text ? "“" + sig.text + "”" : "a gag";
       $("status").innerHTML = sig.t ? ("Last on screen: <b>" + what + "</b>, " + ago(sig.t) + ".") : "Nothing sent yet.";
     }).catch(function(){ $("status").textContent = "Can't reach the TV signal right now."; });
   }

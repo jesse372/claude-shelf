@@ -18,6 +18,8 @@ telly laugh                      # next gag in the "Want a laugh?" rotation
 telly notify ["from" "msg"]      # fake phone notification banner on the TVs (blank = random funny one; also in the rotation)
 telly keg|rip ["beer"]           # play the keg delivery / send-off; the beer list is untouched
 telly day|night|guest|lost|ladder # closing time with lights down / start of the day / visitor / lost item / ladder, on command
+telly pee                        # the snowman has a piss (Christmas style only); each go = the next of 4 versions
+telly pee write                  # pick one: write (MERRY PISSMAS), plain, gulp, long
 telly smoko                      # extra smoko now, ~3.5 min (not on Classic)
 telly ping ["title" "msg"]       # REAL push alert to phones that turned on alerts in the Tap List app (blank = random funny one)
 telly status                     # what was last sent

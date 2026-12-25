@@ -7,7 +7,7 @@
   "perPage": "auto",
   "rotateSeconds": 10,
   "hideKicked": false,
-  "updated": "2026-12-19T09:33:06.599Z",
+  "updated": "2026-12-25T08:57:08.993Z",
   "taps": [
     {
       "num": 1,
@@ -329,5 +329,5 @@
     "on": false
   },
   "artwork": true,
-  "tvStyle": "fish"
+  "tvStyle": "dolby"
 }

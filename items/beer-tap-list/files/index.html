@@ -634,6 +634,10 @@
   body.style-new .screen{position:relative;padding:0;overflow:hidden;background:#140b05}
   body.style-new #nbscene{display:block;position:absolute;left:0;top:0;right:0;bottom:0;z-index:0;pointer-events:none}
   body.style-new header,body.style-new #happybar,body.style-new main,body.style-new #buddies{position:relative;z-index:2}
+  /* the beer pages and the painted scene keep their own ready-drawn layers: without this a Fire TV redraws the whole
+     picture at the end of every page fade and can show black until it catches up (Jesse 12-25) */
+  body.style-new .page{will-change:opacity}
+  body.style-new .nb-bgimg{will-change:transform}
   .nb-bg{position:absolute;left:0;top:0;width:100%;height:100%;background-size:cover;background-position:center}
   .nb-vignette{position:absolute;left:0;top:0;width:100%;height:100%;
     background:radial-gradient(120% 90% at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 100%)}
@@ -727,7 +731,8 @@
   body.style-new #nbsub{display:block;position:absolute;left:0;right:0;top:calc(16.6 * var(--u));
     font-family:'Barlow Condensed',Arial,sans-serif;font-weight:600;font-size:calc(2.6 * var(--u));letter-spacing:.32em;
     text-indent:.32em;color:#fff3d6;text-transform:uppercase;text-shadow:0 2px 6px rgba(0,0,0,.8)}
-  body.style-new header .right{position:absolute;right:calc(2.2 * var(--uw));top:calc(2 * var(--u))}
+  /* sealed off: the minute changing must not make a TV lay out or redraw anything else */
+  body.style-new header .right{position:absolute;right:calc(2.2 * var(--uw));top:calc(2 * var(--u));width:calc(22 * var(--u));height:calc(4 * var(--u));text-align:right;contain:layout size;will-change:transform}
   body.style-new .clock{font-family:'Barlow Condensed',Arial,sans-serif;font-weight:600;font-size:calc(2.6 * var(--u));
     color:#fff3d6;letter-spacing:.1em;text-shadow:0 2px 6px rgba(0,0,0,.8);margin:0}
 
@@ -1077,9 +1082,9 @@
 
 <script src="taplib.js"></script>
 <script src="icons.js?v=1785156305"></script>
-<script src="buddies/worlds.js?v=20261221-144623"></script>
-<script src="buddies/chars/cast.js?v=20261221-144623"></script>
-<script src="characters.js?v=20261221-144623"></script>
+<script src="buddies/worlds.js?v=20261225-165518"></script>
+<script src="buddies/chars/cast.js?v=20261225-165518"></script>
+<script src="characters.js?v=20261225-165518"></script>
 <script>
 (function(){
   "use strict";
@@ -1107,9 +1112,10 @@
     var d = new Date(), h = d.getHours(), m = d.getMinutes();
     var ap = h >= 12 ? "PM" : "AM";
     h = h % 12; if(h === 0) h = 12;
-    el("clock").textContent = h + ":" + (m < 10 ? "0" + m : m) + " " + ap;
+    var ct = h + ":" + (m < 10 ? "0" + m : m) + " " + ap; if(el("clock").textContent !== ct) el("clock").textContent = ct;
   }
-  setInterval(tickClock, 15000);
+  function onMinute(){ tickClock(); setTimeout(onMinute, 60000 - (Date.now() - 7000) % 60000); }      /* and 7 seconds past, clear of the Fire TV's own on-the-minute work */
+  setTimeout(onMinute, 60000 - (Date.now() - 7000) % 60000);
 
   /* ---------- one card ---------- */
 
@@ -1816,7 +1822,9 @@
     setTimeout(fitNames, 900); setTimeout(fitNames, 3000);
   }
 
+  var fitKey = "";
   function startRotate(seconds){
+    fitKey = "";
     if(rotateTimer) clearInterval(rotateTimer);
     if(pages.length < 2) return;
     rotateTimer = setInterval(function(){
@@ -1825,7 +1833,10 @@
       if(ps[pageIndex]) ps[pageIndex].classList.remove("on");
       if(ds[pageIndex]) ds[pageIndex].classList.remove("on");
       pageIndex = (pageIndex + 1) % ps.length;
-      fitNames();
+      /* names are measured again only if something could have changed them: measuring every card on every swap froze the TV
+         for a third of a second, seen as a black flash (Jesse 12-25, from the TV's own freeze report) */
+      var fk = lastStamp.length + "|" + window.innerWidth + "x" + window.innerHeight + "|" + (document.fonts ? document.fonts.size + document.fonts.status : "") + "|" + ps.length;
+      if(fk !== fitKey){ fitKey = fk; fitNames(); }
       if(ps[pageIndex]) ps[pageIndex].classList.add("on");
       if(ds[pageIndex]) ds[pageIndex].classList.add("on");
     }, seconds * 1000);
@@ -1951,12 +1962,15 @@
      (Jesse 12-13: so the new look can be checked on a TV and stay a surprise) */
   var FORCE_STYLE = (function(){ var m = /[?&]style=(dark|bar|classic|[a-z]{3,12})\b/i.exec(location.search || ""); return m ? m[1].toLowerCase() : ""; })();
   /* Christmas Day (Jesse 12-13): the Christmas style switches itself on for 25 December (TV's own clock),
-     whatever style is chosen, and only once its art is actually there; "xmasAuto": false turns it off */
+     whatever style is chosen, and only once its art is actually there; "xmasAuto": false turns it off.
+     A style picked in the app ON Christmas Day beats it (Jesse 12-25: "I can't even change it"): the app stamps the
+     pick with the day, "tvStylePicked": "2026-12-25". */
   function isXmasDay(){ var n = new Date(); return n.getMonth() === 11 && n.getDate() === 25; }
   function xmasReady(){ return !!(window.BEER_CAST && window.BEER_CAST.xsanta); }
   var xmasOn = false;
+  function xmasWanted(d){ return !FORCE_STYLE && isXmasDay() && xmasReady() && (!d || (d.xmasAuto !== false && d.tvStylePicked !== new Date().getFullYear() + "-12-25")); }
   function christmas(d){
-    xmasOn = !!(d && !FORCE_STYLE && d.xmasAuto !== false && isXmasDay() && xmasReady());
+    xmasOn = !!d && xmasWanted(d);
     if(xmasOn) d.tvStyle = "xmas";
     return d;
   }
@@ -2079,7 +2093,7 @@
   load();
   setInterval(load, 60000);
   /* at midnight going into (and out of) Christmas Day, redraw even though the beer list hasn't changed */
-  setInterval(function(){ if((!FORCE_STYLE && isXmasDay() && xmasReady() && (!data || data.xmasAuto !== false)) !== xmasOn){ lastStamp = ""; load(); } }, 60000);
+  setInterval(function(){ if(xmasWanted(data) !== xmasOn){ lastStamp = ""; load(); } }, 60000);
 
   /* Prices change on the clock, but render() only runs when the data changes — so
      watch for the window opening or closing and redraw on the transition. */
@@ -2119,7 +2133,7 @@
      server says what the current build is. If they differ, this page is stale
      and reloads. Unlike comparing ETags, this cannot be fooled by a cached
      page, because BUILD travels with the page itself. */
-  var BUILD = "20261221-144623";
+  var BUILD = "20261225-165518";
 
   (function(){
     function check(){
@@ -2659,6 +2673,21 @@
           else if(j.fx === "lost") BD.lose();
           else (function up(n){ if(!BD.ladderAny() && n) setTimeout(function(){ up(n - 1); }, 3000); })(20);   /* when someone's free */
           done(1000);
+        } else if(j && j.fx === "pee"){
+          /* the Christmas snowman has a piss, as soon as he's free and his pictures are in. Every press is the next
+             version, so four presses show all four (Jesse 12-25); a press while he's still going waits its turn. */
+          var BP = window.BeerBuddies;
+          if(!BP || !BP.running() || !document.body.className.match(/xmas/)) report = "nosnowman";
+          else {
+            var pv = j.text, pn = 0;
+            if(!pv){ try { pn = +localStorage.getItem("bb.peeturn") || 0; localStorage.setItem("bb.peeturn", (pn + 1) % 4); } catch(e){} pv = ["write", "plain", "gulp", "long"][pn % 4]; }
+            (function go(n, tries){
+              var busy = (BP.peek() || []).some(function(q){ return /^pee/.test(q[1]); });
+              if(!busy && BP.act("xsnowman", "pee", tries > 25 ? "" : pv)) return;       /* pictures never came: any version that's in */
+              if(n) setTimeout(function(){ go(n - 1, busy ? tries : tries + 1); }, 1500);
+            })(80, 0);
+          }
+          done(1000);
         } else if(j && j.fx === "notify"){
           gagNotify(j);
         } else if(j && j.img){
@@ -2671,11 +2700,18 @@
       } catch(e){ running = false; report = "err:" + String(e && e.message || e).slice(0, 120); }
     }
 
+    /* any freeze over a quarter of a second since the last poll, and what the board was doing: a way to see a black flash
+       from here (Jesse 12-25). up = seconds since this page loaded, so a reload shows too. */
+    var gaps = [], lastF = 0, t0 = Date.now();
+    (function tickF(n){ if(lastF && n - lastF > 250 && !document.hidden && gaps.length < 6){ var who = ""; try { who = (window.BeerBuddies.peek() || []).filter(function(q){ return /^pee/.test(q[1]); }).length ? "p" : ""; } catch(e){}
+      gaps.push(Math.round(n - lastF) + who + "@" + new Date().toTimeString().slice(3, 8)); } lastF = n; window.requestAnimationFrame(tickF); })(0);
+    function stalls(){ var o = "&up=" + Math.round((Date.now() - t0) / 1000) + (gaps.length ? "&gap=" + encodeURIComponent(gaps.join(",")) : ""); gaps = []; return o; }
+
     function poll(){
       var x = new XMLHttpRequest();
       x.open("GET", SIGNAL_URL + "?t=" + Date.now() +
              "&build=" + encodeURIComponent(BUILD) + "&gags=" + GAGS.length +
-             (report ? "&r=" + encodeURIComponent(report) : ""), true);
+             (report ? "&r=" + encodeURIComponent(report) : "") + stalls(), true);
       x.timeout = 8000;
       x.onload = function(){
         if(x.status < 200 || x.status >= 300) return;
