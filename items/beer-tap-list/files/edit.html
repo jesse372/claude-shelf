@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="mobile-web-app-capable" content="yes">
 <script src="buddies/worlds.js"></script>
+<script src="holidays.js"></script>
 <script>(function(){var d=document.documentElement;function f(){var t=matchMedia("(pointer: coarse)").matches||"ontouchstart" in window,sw=Math.min(screen.width,screen.height);d.style.zoom="";var r=innerWidth/sw,z=(t&&sw<700&&r>1.2)?r:1;d.style.zoom=z>1?z.toFixed(3):"";d.style.setProperty("--ak-vh",(innerHeight/z/100)+"px")}f();addEventListener("resize",f)})();</script>
 <meta name="apple-mobile-web-app-title" content="Tap List">
 <link rel="manifest" href="edit.webmanifest">
@@ -2294,13 +2295,11 @@ body.ak a{color:inherit;text-decoration:none}
   $("showClock").addEventListener("change", function(){ data.showClock = this.checked; touched(); });
   $("artwork").addEventListener("change", function(){ data.artwork = this.checked; touched(); });
   /* TV style: Classic (the original board) or New (modern + beer buddies) */
-  /* On 25 December the TVs put the Christmas look on by themselves. Show that here, and stamp any other pick with
-     the day so it wins on the TVs (Jesse 12-25). Picking Christmas again hands it back to automatic. */
-  function xmasDay(){ var n = new Date(); return n.getMonth() === 11 && n.getDate() === 25 && window.BEER_WORLDS && window.BEER_WORLDS.xmas ? n.getFullYear() + "-12-25" : ""; }
-  function xmasAutoOn(){ var x = xmasDay(); return !!(x && data && data.xmasAuto !== false && data.tvStylePicked !== x); }
+  /* On a holiday (holidays.js) the TVs put that day's look on by themselves. Show that here, and stamp any other pick
+     with the day so it wins on the TVs (Jesse 12-25). Picking the holiday look again hands it back to automatic. */
   function paintTvStyle(){
     var v = data && (data.tvStyle === "new" || data.tvStyle === "dark" || data.tvStyle === "dolby" || (window.BEER_WORLDS && window.BEER_WORLDS[data.tvStyle])) ? data.tvStyle : "classic";
-    if(xmasAutoOn()) v = "xmas";
+    v = (data && Holidays.auto(data)) || v;
     var bs = document.querySelectorAll("#tvStyle .seg");
     for(var k = 0; k < bs.length; k++){
       var on = bs[k].getAttribute("data-v") === v;
@@ -2320,9 +2319,9 @@ body.ak a{color:inherit;text-decoration:none}
     var b = e.target.closest(".seg"); if(!b) return;
     /* Classic is the default, so it is stored as no setting at all: picking New then
        Classic again leaves nothing to publish. */
-    var v = b.getAttribute("data-v"), xd = xmasDay();
-    if(xd && v === "xmas" && data.xmasAuto !== false){ delete data.tvStylePicked; paintTvStyle(); touched(); return; }
-    if(xd) data.tvStylePicked = xd; else delete data.tvStylePicked;
+    var v = b.getAttribute("data-v"), hol = Holidays.today();
+    if(hol && v === hol.id && data.xmasAuto !== false){ delete data.tvStylePicked; paintTvStyle(); touched(); return; }
+    if(hol) data.tvStylePicked = hol.day; else delete data.tvStylePicked;
     if(v === "new" || v === "dark" || v === "dolby" || (window.BEER_WORLDS && window.BEER_WORLDS[v])) data.tvStyle = v; else delete data.tvStyle;
     paintTvStyle(); touched();
   });

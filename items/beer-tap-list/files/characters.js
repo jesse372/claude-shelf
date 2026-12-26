@@ -261,7 +261,7 @@
       var wd = WORLDS[wid];
       (wd.cast || []).forEach(function(c){
         var a = { zone: wd.z + c.where, fixed: true, slot: c.slot, scale: c.scale || 0.92, idle: IDLE };
-        (c.moves || []).forEach(function(m){ a[m.id] = A4(m.id, m.w != null ? m.w : 2, m.fps || 1.5, m.say, m.fx ? { fx: m.fx, gap: m.gap, variants: m.variants, write: m.write } : null, m.seq); });
+        (c.moves || []).forEach(function(m){ a[m.id] = A4(m.id, m.w != null ? m.w : 2, m.fps || 1.5, m.say, m.fx ? { fx: m.fx, gap: m.gap, variants: m.variants, write: m.write } : m.cut ? { cut: true } : null, m.seq); });
         ACTS[c.id] = a; WORLD_OF[c.id] = wid;
       });
     }
@@ -559,7 +559,7 @@
       this.dir = this.to >= this.x ? 1 : -1;
     }
     if(a.turn && Math.random() < (a.turn === true ? 1 : a.turn) && !(this.name === "chef" && this.atGrill) && !this.rep.fixed) this.dir = -this.dir;
-    this.sayLater = a.say && (a.fx === "pee" || Math.random() < 0.55) ? rnd(0.4, 1.6) : -1;
+    this.sayLater = a.say && (a.fx === "pee" || a.fx === "donut" || Math.random() < 0.55) ? rnd(0.4, 1.6) : -1;
   };
 
   /* coming on and going off: walk in from an edge, walk out past the nearest edge */
@@ -805,6 +805,7 @@
     var w = this, i, b, k, q, n;
     for(i = 0; i < w.buddies.length; i++){ b = w.buddies[i];
       if(b.rep.pee) peeCanvas(w, b.h);
+      if(b.rep.donut) donutReady(w, b);
       for(k in b.rep) if(/^(pee|judge)/.test(k)){ q = b.rep[k].seq || []; for(n = 0; n < q.length; n++) want(b.name, q[n]); } }
   };
   World.prototype.castFixed = function(){
@@ -1107,6 +1108,100 @@
     if(p.off - p.on > 13) for(i = 0; i < 2 && c.length; i++) p.talk.push({ m: pick(c), t: p.on + 9.6 + i * 3.2, s: STILL });
     if(c.length){ i = pick(c); p.talk.push({ m: i, t: p.off + 2.6, s: SCORES[i.name] }); }
   }
+  /* ---- the panel van's donuts (Australia Day). ~30 painted headings (buddies/spin.js, made by vandonut_build.py), driven by the
+     clock and not by a frame count: the position moves on every screen refresh, and between two paintings the van is stretched and
+     tilted to the exact angle it should be at, so it turns instead of ticking round. Angles: 0 = facing right, 90 = at you, 270 = away. */
+  var DON = { rev: 1.6, up: 1.8, laps: 5, lap: 2, down: 2.2, E: 0.34, R: 0.72, flat: 0.22, drift: 26, shift: 0.5, puffs: 36 };
+  DON.cruise = DON.laps * DON.lap - (DON.up + DON.down) / 2;
+  DON.end = DON.rev + DON.up + DON.cruise + DON.down;
+  function smooth(u){ return u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u); }
+  function smoothInt(u){ return u <= 0 ? 0 : u >= 1 ? 0.5 + (u - 1) : u * u * u - u * u * u * u / 2; }      /* distance covered while speeding up */
+  function donutReady(w, b){
+    var S = (window.BEER_SPIN || {})[b.name], D = w.don, i;
+    if(!S) return null;
+    if(!D){
+      D = w.don = { S: S, pics: [], got: 0, puffs: [] };
+      var c = D.el = document.createElement("canvas"); c.width = S.w; c.height = S.h; c.className = "bb2-fx";
+      c.style.cssText = "z-index:3;opacity:0;will-change:transform,opacity;-webkit-transform-origin:0 0;transform-origin:0 0";
+      try { D.g = c.getContext("2d", { willReadFrequently: true }); } catch(e){} if(!D.g) D.g = c.getContext("2d");
+      var sh = D.sh = document.createElement("div"); sh.className = "bb2-fx";
+      sh.style.cssText = "z-index:1;opacity:0;width:200px;height:60px;margin:-30px 0 0 -100px;border-radius:50%;will-change:transform,opacity;background:radial-gradient(closest-side,rgba(40,10,0,.6),rgba(40,10,0,.42) 60%,rgba(40,10,0,0))";
+      w.stage.appendChild(sh); w.stage.appendChild(c);
+      for(i = 0; i < DON.puffs; i++){
+        var pf = document.createElement("img"); pf.alt = ""; pf.className = "bb2-fx"; pf.src = BASE.replace(/chars\/$/, "") + "puff" + (i % 3) + ".webp?v=" + S.v;
+        pf.style.cssText = "width:200px;height:200px;margin:-100px 0 0 -100px;opacity:0;will-change:transform,opacity"; w.stage.appendChild(pf);
+        D.puffs.push({ el: pf, t: 9, life: 1 });
+      }
+      S.a.forEach(function(_, n){
+        var im = new Image(); im.onload = function(){
+          var ok = function(p){ D.pics[n] = p; D.got++; };
+          if(window.createImageBitmap) createImageBitmap(im).then(ok, function(){ ok(im); }); else ok(im);
+        }; im.src = BASE + b.name + "-spin" + n + ".webp?v=" + S.v;
+      });
+    }
+    return D.got === S.a.length ? D : null;
+  }
+  /* a = the exact heading. The table (one row a degree) says which painting to show and the stretch and tilt that put it on the
+     smooth outline; between degrees it slides, so the hand-over from one painting to the next has no jump. */
+  function donutDraw(D, a){
+    var M = D.S.m, i = Math.floor(a) % 360, u = a - Math.floor(a), p = M[i], q = M[(i + 1) % 360], o = [0], n;
+    if(q[0] !== p[0]) q = p;
+    for(n = 1; n < 6; n++) o.push(p[n] + (q[n] - p[n]) * u);
+    if(p[0] !== D.on){ D.on = p[0]; D.g.clearRect(0, 0, D.S.w, D.S.h); D.g.drawImage(D.pics[p[0]], 0, 0); }
+    return o;
+  }
+  function donutStart(w, b){
+    var D = donutReady(w, b); if(!D) return null;
+    return { kind: "donut", el: D.el, D: D, keep: true, b: b, act: b.a, x0: b.x, t: 0, life: DON.end + 2.6, puffT: 0, pn: 0, fade: 1 };
+  }
+  function donutTick(w, p, dt){
+    var D = p.D, S = D.S, b = p.b, H = b.h, q = H / 320 * 1.48 / 1.2, r = Math.PI / 180, t = p.t, i, f;
+    if(b.a !== p.act && !p.cut && t < DON.end) p.cut = t;                    /* called away mid-skid: fade back to the parked van */
+    var run = !p.cut && t < DON.end;
+    if(run) { SHOW = Date.now() + 1500; roamT = Math.max(roamT, 15); groupT = Math.max(groupT, 15); }
+    var t1 = t - DON.rev, om = 360 / DON.lap, turn = 0, on = 0;
+    if(t1 > 0){
+      turn = om * (DON.up * smoothInt(Math.min(1, t1 / DON.up)) + clamp(t1 - DON.up, 0, DON.cruise));
+      var t2 = t1 - DON.up - DON.cruise;
+      if(t2 > 0) turn += om * DON.down * (0.5 - smoothInt(1 - Math.min(1, t2 / DON.down)));
+      on = t2 > 0 ? 1 - smooth(t2 / DON.down) : smooth(t1 / DON.up);
+    }
+    var wide = smooth(t1 / (DON.up * 1.5)) * (1 - smooth((t1 - DON.up - DON.cruise + 1) / (DON.down + 1)));     /* the circle opens out and closes again */
+    var R = DON.R * H * wide, x = p.x0 + DON.shift * H * wide + R * Math.sin(turn * r), y = w.floor - R * DON.flat * (1 - Math.cos(turn * r));
+    var far = (1 - Math.cos(turn * r)) / 2, sc = q * (1 - 0.17 * far * wide), head = ((-(turn + DON.drift * on)) % 360 + 360) % 360;
+    var rev = run && t < DON.rev + 0.5 ? smooth(t / 0.5) * (1 - smooth((t - DON.rev) / 0.5)) : 0;
+    var jx = rev * Math.sin(t * 61) * H * 0.004, jy = rev * Math.abs(Math.sin(t * 47)) * H * 0.006;
+    /* swap with the parked painting: in quickly at the start, out again once it has stopped */
+    var vis = p.cut ? Math.max(0, 1 - (t - p.cut) / 0.3) : t < 0.25 ? t / 0.25 : 1 - clamp((t - DON.end) / 0.3, 0, 1);
+    if(p.cut){ if(p.last){ x = p.last[0]; y = p.last[1]; head = p.last[2]; sc = p.last[3]; } } else p.last = [x, y, head, sc];
+    f = donutDraw(D, head);
+    var ox = x + jx + sc * (f[4] - S.cx), oy = y - jy + sc * (f[5] - S.cy - S.foot);
+    D.el.style.transform = D.el.style.webkitTransform = "matrix(" + (sc * f[1]).toFixed(4) + "," + (sc * f[2]).toFixed(4) + ",0," + (sc * f[3]).toFixed(4) + "," + ox.toFixed(2) + "," + oy.toFixed(2) + ")";
+    D.el.style.opacity = vis.toFixed(3);
+    b.inner.style.opacity = vis >= 1 ? 0 : 1;                 /* the parked van stays solid underneath while the other fades, so he never goes see-through */
+    var wd = S.len * Math.abs(Math.cos(head * r)) + S.side * Math.abs(Math.sin(head * r)), gy = y - sc * S.foot;
+    D.sh.style.transform = D.sh.style.webkitTransform = "translate3d(" + x.toFixed(1) + "px," + (gy + sc * 14).toFixed(1) + "px,0) scale(" + (wd * sc / 200 * 1.02).toFixed(3) + "," + ((S.side * Math.abs(Math.cos(head * r)) + S.len * Math.abs(Math.sin(head * r))) * 0.4 * sc / 60).toFixed(3) + ")";
+    D.sh.style.opacity = (vis * Math.max(on, rev * 0.6)).toFixed(3);
+    if(run) b.x = x; else b.x = p.x0;                      /* so a speech bubble rides along with him */
+    /* tyre smoke off the back wheels: pours out behind the van when the tail is further away, in front when it's nearer */
+    var hot = run ? Math.max(rev, on) : 0; p.puffT -= dt;
+    if(hot > 0.15 && p.puffT <= 0){
+      p.puffT = 0.052; var P = D.puffs[p.pn % D.puffs.length], sd = p.pn++ % 2 ? 1 : -1, c = Math.cos(head * r), s = Math.sin(head * r);
+      P.t = 0; P.life = rnd(1.3, 1.9); P.x = x + sc * (-c * S.len * 0.3 - s * sd * S.side * 0.36); P.y = gy + sc * DON.E * (-s * S.len * 0.3 + c * sd * S.side * 0.36) - H * 0.02;
+      P.vx = -c * H * rnd(0.3, 0.6); P.vy = -s * H * 0.12 - H * rnd(0.03, 0.12); P.s = H * rnd(0.24, 0.34) / 200; P.g = H * rnd(0.62, 0.95) / 200; P.rot = rnd(-40, 40); P.vr = rnd(-30, 30); P.a = 0.5 + 0.4 * hot;
+      P.el.style.zIndex = s > 0.05 ? 2 : 4;
+    }
+    for(i = 0; i < D.puffs.length; i++){
+      var P2 = D.puffs[i]; if(P2.t >= P2.life) continue;
+      P2.t += dt; var u = Math.min(1, P2.t / P2.life), dr = Math.exp(-1.8 * dt); P2.vx *= dr; P2.vy = P2.vy * dr - H * 0.05 * dt;
+      P2.x += P2.vx * dt; P2.y += P2.vy * dt;
+      var z = P2.s + (P2.g - P2.s) * (1 - (1 - u) * (1 - u));
+      P2.el.style.transform = P2.el.style.webkitTransform = "translate3d(" + P2.x.toFixed(1) + "px," + (P2.y - z * 60).toFixed(1) + "px,0) rotate(" + (P2.rot + P2.vr * P2.t).toFixed(1) + "deg) scale(" + z.toFixed(3) + ")";
+      P2.el.style.opacity = (u >= 1 ? 0 : P2.a * Math.min(1, u / 0.08) * (1 - smooth((u - 0.35) / 0.65))).toFixed(3);
+    }
+  }
+  function donutEnd(p){ var D = p.D, i; D.el.style.opacity = 0; D.sh.style.opacity = 0; p.b.inner.style.opacity = 1; p.b.x = p.x0; p.b.donut = null;
+    for(i = 0; i < D.puffs.length; i++){ D.puffs[i].t = 9; D.puffs[i].life = 1; D.puffs[i].el.style.opacity = 0; } }
   World.prototype.fx = function(kind, b){
     var d = document.createElement("div"), H = b.h, p = { el: d, t: 0, kind: kind };
     if(kind === "notes"){ d.className = "bb2-fx note"; d.textContent = pick(["♪", "♫", "♬"]);
@@ -1143,6 +1238,10 @@
       for(var pi = this.parts.length - 1; pi >= 0; pi--) if(this.parts[pi].kind === "stream") this.parts.splice(pi, 1);
       b.peeing = peeStart(this, b); this.parts.push(b.peeing); audience(b, b.peeing); return;
     }
+    else if(kind === "donut"){
+      if(b.donut || b.actT > 1){ return; }                                  /* one per performance */
+      b.donut = donutStart(this, b); if(b.donut) this.parts.push(b.donut); else b.actT = b.dur; return;      /* pictures still coming: next time */
+    }
     else if(kind === "foam"){ if(b.frame !== "cheers") return; d.className = "bb2-fx foam";
       p.x = b.x + b.dir * b.wd * 0.25; p.y = this.floor - b.y - H * 0.95; p.vx = rnd(-60, 60); p.vy = -rnd(60, 140); p.g = 320; p.life = 1.1; }
     else return;
@@ -1152,12 +1251,13 @@
     for(var i = this.parts.length - 1; i >= 0; i--){
       var p = this.parts[i]; p.t += dt;
       var a = 1 - p.t / p.life;
+      if(p.kind === "donut"){ if(a <= 0){ donutEnd(p); this.parts.splice(i, 1); } else donutTick(this, p, dt); continue; }
       if(a <= 0){ if(p.keep) p.g.clearRect(0, 0, p.el.width, p.el.height); else if(p.el.parentNode) p.el.parentNode.removeChild(p.el); this.parts.splice(i, 1); continue; }
       if(p.kind === "say"){
         var b = p.follow, pop = Math.min(1, p.t / 0.18);
         /* Dark floor: beside the head, not above it, so a bubble never covers the bottom beer card */
         var bx = b.x, by = this.floor - b.y - b.h * 1.0, ax = "-50%";
-        if(this.zone === "dfloor" || this.zone === "cfloor"){ var side = b.x > this.W * 0.6 ? -1 : 1; bx = b.x + side * b.wd * 0.32; by = this.floor - b.y - b.h * 0.72; ax = side > 0 ? "0%" : "-100%"; }
+        if(this.zone === "dfloor" || this.zone === "cfloor" || this.zone === "ofloor"){ var side = b.x > this.W * 0.6 ? -1 : 1; bx = b.x + side * b.wd * 0.32; by = this.floor - b.y - b.h * 0.72; ax = side > 0 ? "0%" : "-100%"; }
         p.el.style.transform = p.el.style.webkitTransform = "translate3d(" + bx.toFixed(1) + "px," + by.toFixed(1) + "px,0) translate(" + ax + ",-100%) scale(" + (0.6 + 0.4 * pop).toFixed(2) + ")";
         p.el.style.opacity = Math.min(1, a * 5).toFixed(2);
         continue;
@@ -1305,7 +1405,8 @@
     "Who the fuck drinks this much on a weekday?", "Same shit, different day.", "One more shift and I'm fucking done.",
     "My feet are fucking killing me.", "If one more prick asks for a taster...", "Fuck this place.", "Five more minutes. Fuck it."];
   var WORLD_SMOKE = { c: ["By the gods, this fucking job.", "Fuck this castle."], h: ["Even Satan gets a fucking smoko.", "Hot as fuck in here."],
-                      x: ["Fuck the elves, I'm going home.", "Ho ho fucking ho."], f: ["Fuck fishing, mate.", "Not one fucking bite all day."] };
+                      x: ["Fuck the elves, I'm going home.", "Ho ho fucking ho."], f: ["Fuck fishing, mate.", "Not one fucking bite all day."],
+                      o: ["Fuck me dead, it's hot.", "Not here to fuck spiders."] };
   var SMOKO_SECS = 210, smokoT = 0, smokoSay = 0, smokoKey = "";
   function smokoDue(){
     var d = new Date(), m = d.getHours() * 60 + d.getMinutes();
@@ -1379,7 +1480,7 @@
   /* ?allday=1: a preview that never closes (Jesse looking at the styles at night) */
   if(/[?&]allday=1\b/.test(location.search)){ LIFE.allday = true; LIFE.open = 0; LIFE.close = 0; }
   var KIT = {};                                           /* kit-keg-dark.webp etc: which exist */
-  function kitStyle(w){ var z = /^([a-z])(floor|ledge)$/.exec(w.zone); var m = { d: "dark", c: "dolby", f: "fish", h: "hell", x: "xmas" };
+  function kitStyle(w){ var z = /^([a-z])(floor|ledge)$/.exec(w.zone); var m = { d: "dark", c: "dolby", f: "fish", h: "hell", x: "xmas", o: "straya" };
     return z && m[z[1]] ? m[z[1]] : "dark"; }
   function kit(name, style){
     var k = name + "-" + style;
