@@ -1,8 +1,32 @@
 {
   "title": "Jesse's Claude Shelf",
   "site": "https://jesse372.github.io/claude-shelf/",
-  "updated": "2026-12-25T19:15:30+00:00",
+  "updated": "2026-12-26T05:27:14+00:00",
   "items": [
+    {
+      "slug": "browser-probe",
+      "title": "Browser Tester",
+      "emoji": "🔍",
+      "type": "skill",
+      "summary": "Claude drives a real headless Chrome so it can screenshot every screen of your web app, catch JavaScript errors, and spot bugs that only show up on screen. No Playwright or Puppeteer needed.",
+      "how_to_use": "Ask Claude: \"test the UI\", \"screenshot every screen at phone size\" or \"it looks wrong but the data is fine, find out why\".",
+      "requires": "Google Chrome and Node 22 or newer.",
+      "tags": [],
+      "link": "",
+      "created": "2026-09-11T04:00:00+08:00",
+      "updated": "2026-12-26T05:27:14+00:00",
+      "version": 4,
+      "useful": 2,
+      "files": [
+        "SKILL.md",
+        "scripts/cdp.mjs",
+        "scripts/launch.sh",
+        "scripts/probe.mjs"
+      ],
+      "skill_name": "browser-probe",
+      "zip": "items/browser-probe/browser-probe.zip",
+      "install_prompt": "Please install the Claude Code skill \"Browser Tester\" from my friend's Claude Shelf.\n1. Download https://jesse372.github.io/claude-shelf/items/browser-probe/browser-probe.zip\n2. Unzip it into ~/.claude/skills/ so it ends up at ~/.claude/skills/browser-probe/SKILL.md\n3. Read the files first and tell me if anything looks risky, needs an API key, or costs money. Ask me before installing anything system-wide.\n4. Set up anything SKILL.md says it needs, then tell me in plain words how to use it."
+    },
     {
       "slug": "telly",
       "title": "Tap List TV Pranks",
@@ -239,30 +263,6 @@
       "skill_name": "voice",
       "zip": "items/voice/voice.zip",
       "install_prompt": "Please install the Claude Code skill \"Text to Speech\" from my friend's Claude Shelf.\n1. Download https://jesse372.github.io/claude-shelf/items/voice/voice.zip\n2. Unzip it into ~/.claude/skills/ so it ends up at ~/.claude/skills/voice/SKILL.md\n3. Read the files first and tell me if anything looks risky, needs an API key, or costs money. Ask me before installing anything system-wide.\n4. Set up anything SKILL.md says it needs, then tell me in plain words how to use it."
-    },
-    {
-      "slug": "browser-probe",
-      "title": "Browser Tester",
-      "emoji": "🔍",
-      "type": "skill",
-      "summary": "Claude drives a real headless Chrome so it can screenshot every screen of your web app, catch JavaScript errors, and spot bugs that only show up on screen. No Playwright or Puppeteer needed.",
-      "how_to_use": "Ask Claude: \"test the UI\", \"screenshot every screen at phone size\" or \"it looks wrong but the data is fine, find out why\".",
-      "requires": "Google Chrome and Node 22 or newer.",
-      "tags": [],
-      "link": "",
-      "created": "2026-09-11T04:00:00+08:00",
-      "updated": "2026-12-17T19:15:09+00:00",
-      "version": 3,
-      "useful": 2,
-      "files": [
-        "SKILL.md",
-        "scripts/cdp.mjs",
-        "scripts/launch.sh",
-        "scripts/probe.mjs"
-      ],
-      "skill_name": "browser-probe",
-      "zip": "items/browser-probe/browser-probe.zip",
-      "install_prompt": "Please install the Claude Code skill \"Browser Tester\" from my friend's Claude Shelf.\n1. Download https://jesse372.github.io/claude-shelf/items/browser-probe/browser-probe.zip\n2. Unzip it into ~/.claude/skills/ so it ends up at ~/.claude/skills/browser-probe/SKILL.md\n3. Read the files first and tell me if anything looks risky, needs an API key, or costs money. Ask me before installing anything system-wide.\n4. Set up anything SKILL.md says it needs, then tell me in plain words how to use it."
     },
     {
       "slug": "sculpt",
