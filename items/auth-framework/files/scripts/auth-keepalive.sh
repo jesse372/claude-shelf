@@ -340,6 +340,19 @@ t_meta_ads(){
   fi
 }
 
+t_tesla(){
+  # Tesla Fleet API (skills/tesla). Refresh tokens die after 3 months unused, so renew weekly. Not billed.
+  local T="$HOME/.claude/skills/tesla/scripts/tesla.py" st
+  [ -x "$T" ] || return 0
+  if [ "$DRY" = 1 ]; then st="$(python3 "$T" token-status 2>/dev/null)"; else st="$(python3 "$T" keepalive 2>/dev/null)"; fi
+  case "$st" in
+    OK) row tesla OK "-" "sign-in present, renewed weekly" ;;
+    MISSING) row tesla N/A "-" "never signed in" ;;
+    *) row tesla FAIL "-" "Tesla did not renew the sign-in"
+       [ "$DRY" = 1 ] || af_alert tesla "Tesla sign-in needs renewing" "tesla.py keepalive failed. If it repeats, sign in again: tesla.py auth-url (skills/tesla)." ;;
+  esac
+}
+
 t_template(){
   [ "${ENABLE_TEMPLATE:-0}" = 1 ] || return 0   # disabled by default; set ENABLE_TEMPLATE=1 to try
   local exp_iso="2030-01-01T00:00:00Z"          # <- read this from your token file in real use
@@ -364,6 +377,7 @@ t_gsc
 t_square
 t_youtube
 t_meta_ads
+t_tesla
 t_template
 log "===== done ====="
 exit 0

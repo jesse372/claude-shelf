@@ -69,6 +69,9 @@ if [ -n "${GSC_WEEKLY_EXTRA:-}" ]; then
 fi
 DELTA=""; [ "$PREV_IDX" != "?" ] && DELTA=" ($(( IDX - PREV_IDX )) vs $PREV_DATE)"
 MSG="Indexed $IDX/$N$DELTA. Not crawled yet: $DISC. Crawled-not-indexed: $CRAWLED_NOT. Unknown: $UNKNOWN.$EXTRA Report: $R"
+# 2026-12-28: a noindex header sat on live pages for weeks as one line in the report. Say it in the message.
+NOIDX=$(grep -i 'noindex' "$TMP/rows" | awk -F'\t' '{print $3}' | sed "s#$SITE##" | tr '\n' ' ')
+[ -n "$NOIDX" ] && MSG="WARNING, Google sees NOINDEX on: $NOIDX| $MSG"
 log "$MSG"; notify "${SITE#https://} Google index" "$MSG"
 # Heartbeat format is "epoch maxgap label". Without a maxgap the heartbeat watchdog assumes 30h and
 # reports a WEEKLY job as "gone DARK" every Friday. 734400s = 8.5 days.
