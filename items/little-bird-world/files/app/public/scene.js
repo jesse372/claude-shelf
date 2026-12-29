@@ -237,6 +237,32 @@ export function createWorld(container, state, town, opts = {}) {
     const moving = d > .3 && !stay; crab.position.set(crabAt.x, .13 + (moving && !reduced ? Math.abs(Math.sin(t * 16)) * .03 : 0) - (st === 'digging' && !moving ? .2 : 0), crabAt.z);
     face.visible = !(st === 'sulking' || (state.doing || {}).what === 'sleep'); shell.rotation.z = moving && !reduced ? Math.sin(t * 16) * .06 : 0; if (st === 'busy' && !moving && !reduced) crab.rotation.y += dt * .7;
   }
+  // ---------- other birds who live on the island (shared/mates.js): they fly between the places they like ----------
+  const mates = {};
+  function mateBird(m) {
+    const c = m.col || {}, g = new T.Group(), b = new T.Group(); g.add(b); g.scale.setScalar(1.25 * (m.size || 1)); scene.add(g);
+    add(new T.SphereGeometry(.4, 20, 14), c.body || '#e9e4d8', [0, .66, 0], [.95, 1.15, 1.05], b); add(new T.SphereGeometry(.28, 20, 14), c.head || '#3b3b44', [0, 1.06, .14], [1, .95, 1], b);
+    const wings = []; for (const q of [-1, 1]) { const w = add(new T.SphereGeometry(.24, 12, 8), c.wing || '#6f7f95', [q * .33, .7, -.04], [.38, 1.25, 1], b); w.rotation.z = q * -.22; wings.push([w, q]);
+      add(new T.SphereGeometry(.04, 12, 8), '#16181a', [q * .15, 1.1, .36], [1, 1, 1], b); add(new T.SphereGeometry(.011, 8, 6), '#ffffff', [q * .15 - .008, 1.112, .395], [1, 1, 1], b);
+      add(new T.CylinderGeometry(.022, .022, .3, 5), c.legs || '#d98a5a', [q * .13, .19, .02], [1, 1, 1], g); add(new T.BoxGeometry(.13, .05, .22), c.legs || '#d98a5a', [q * .13, .06, .11], [1, 1, 1], g); }
+    const len = m.long_beak ? .5 : .24, bk = add(new T.ConeGeometry(m.long_beak ? .055 : .09, len, 5), c.beak || '#e0703a', [0, 1.0, .4 + len / 2], [1, 1, 1], b); bk.rotation.x = Math.PI / 2;
+    if (c.crest) for (let i = 0; i < 2; i++) { const f = add(new T.ConeGeometry(.05, .22, 5), c.crest, [(i - .5) * .08, 1.36, .02], [1, 1, 1], b); f.rotation.x = -.5 - i * .2; }
+    const tl = add(new T.ConeGeometry(.14, .42, 4), c.wing || '#6f7f95', [0, .62, -.42], [1, 1, 1], b); tl.rotation.x = -1;
+    return { g, b, wings, at: { x: m.x, z: m.z }, key: JSON.stringify([m.col, m.size, m.long_beak]) };
+  }
+  function matesStep(p, t, dt, pipAfloat) {
+    const list = state.mates || []; for (const id in mates) if (!list.some(m => m.id === id)) { scene.remove(mates[id].g); delete mates[id]; }
+    list.forEach((m, i) => {
+      let o = mates[m.id]; if (o && o.key !== JSON.stringify([m.col, m.size, m.long_beak])) { scene.remove(o.g); o = null; } if (!o) o = mates[m.id] = mateBird(m);
+      const now = Date.now(), f = m.flyAt && m.flyFor ? (now - m.flyAt) / m.flyFor : 1, asleep = m.state === 'asleep'; let x, z, y = .13, flying = false;
+      if (f < 1 && m.from) { const e = f * f * (3 - 2 * f), d = Math.hypot(m.x - m.from.x, m.z - m.from.z); x = m.from.x + (m.x - m.from.x) * e; z = m.from.z + (m.z - m.from.z) * e; y = .13 + Math.sin(Math.PI * f) * Math.min(9, 1.5 + d * .16); flying = true; o.g.rotation.y = Math.atan2(m.x - m.from.x, m.z - m.from.z); o.at.x = x; o.at.z = z; }
+      else if (m.state === 'with' && !pipAfloat && p.z < 100) { const h = bird.rotation.y - 1.1 - i * .7, gx = p.x + Math.sin(h) * 1.7, gz = p.z + Math.cos(h) * 1.7, dx = gx - o.at.x, dz = gz - o.at.z, d = Math.hypot(dx, dz);
+        if (d > 30) { o.at.x = gx; o.at.z = gz; } else if (d > .3) { const v = Math.min(d, dt * (d > 5 ? 5 : 2.2)); o.at.x += dx / d * v; o.at.z += dz / d * v; o.g.rotation.y = Math.atan2(dx, dz); if (!reduced) y += Math.abs(Math.sin(t * 12 + i)) * (d > 5 ? .5 : .1); flying = d > 5; } x = o.at.x; z = o.at.z; }
+      else { x = o.at.x = m.x; z = o.at.z = m.z; }
+      o.g.position.set(x, y, z); const flap = flying && !reduced ? Math.sin(t * 22) * .9 : 0; for (const [w, q] of o.wings) { w.rotation.z = q * (-.22 - (flying ? 1.1 + flap : 0)); w.scale.set(flying ? .22 : .38, 1.25, flying ? 1.25 : 1); }
+      o.b.rotation.x = flying ? .5 : asleep ? .25 : reduced ? 0 : Math.sin(t * 1.3 + i * 2) * .06; o.b.rotation.y = flying || asleep || reduced ? 0 : Math.sin(t * .7 + i) * .5; o.b.position.y = asleep ? -.16 : 0;
+    });
+  }
   // how his body moves for what he is doing
   const POSE = { sleep: 'lie', nap: 'lie', bask: 'lie', clouds: 'lie', rest: 'sit', tea: 'sit', cocoa: 'sit', soak: 'float', swim: 'float', dance: 'spin', roll: 'roll', dig: 'dig', weed: 'dig', make: 'work', knead: 'work', wash: 'work', stack: 'work', nets: 'work', polish: 'work', sandcastle: 'dig', busk: 'sway', listen: 'sway', talk: 'chat', say: 'chat', read: 'sit', browse: 'peer', look: 'peer', watch: 'sit', boats: 'sit', fish: 'sit', eat: 'dig', use: 'work', telescope: 'peer', stargaze: 'peer', 'fly-kite': 'hop', play: 'hop', swings: 'sway', wheel: 'sway', pal: 'sit', ships: 'sit', roof: 'sit', stand: 'sit', film: 'sit', concert: 'sit', lecture: 'sit', council: 'sit', trains: 'sit', tram: 'sway', up: 'peer', bowl: 'dig', dishes: 'work', unload: 'work', haul: 'work', sweep: 'work', tinker: 'work', sell: 'chat', argue: 'chat', complain: 'chat', sitin: 'sway', train: 'hop', match: 'hop', work: 'work' };
   function pose(t) {
@@ -306,7 +332,7 @@ export function createWorld(container, state, town, opts = {}) {
       sync(); wear(state.wearing || null); const night = sky(state.hour ?? 12, !!state.rain);
       const p = this.pos(), dx = p.x - previous.x, dz = p.z - previous.z, walking = Math.hypot(dx, dz) > .0005;
       const afloat = p.z > 55.5 && p.z < 322.5, rock = reduced ? 0 : Math.sin(t * 1.7) * .09; bird.position.set(p.x, afloat ? .1 + rock : .13, p.z); if (walking) { heading = Math.atan2(dx, dz); bird.rotation.y = heading; } previous = { ...p };
-      if (walking && !afloat || reduced) { body.rotation.set(0, 0, 0); body.position.y = reduced ? 0 : Math.abs(Math.sin(t * 13)) * .09; } else pose(t); crabStep(p, t, dt); if (afloat) { const b = yacht.visible ? -.85 : -1.1; crab.position.set(p.x + Math.sin(heading) * b, (yacht.visible ? 2.46 : .1) + rock, p.z + Math.cos(heading) * b); };
+      if (walking && !afloat || reduced) { body.rotation.set(0, 0, 0); body.position.y = reduced ? 0 : Math.abs(Math.sin(t * 13)) * .09; } else pose(t); crabStep(p, t, dt); matesStep(p, t, dt, p.z > 55.5 && p.z < 322.5); if (afloat) { const b = yacht.visible ? -.85 : -1.1; crab.position.set(p.x + Math.sin(heading) * b, (yacht.visible ? 2.46 : .1) + rock, p.z + Math.cos(heading) * b); };
       { const has = id => (state.bag || []).some(b => b.id === id), big = !myBoat && has('yacht'), quick = !myBoat && !big && has('speedboat'), deck = myBoat ? -.65 + (state.made[myBoat].seat || .8) : 0; if (myBoat && afloat) { bird.position.y = deck + rock; crab.position.y = deck + rock; } yacht.visible = big; speedy.visible = quick; boat.visible = !big && !quick && !myBoat;
         if (afloat) { fleet.position.set(p.x, -.75 + rock, p.z); fleet.rotation.set(0, heading, rock * .5); if (big) { const d = 1.6; fleet.position.x += Math.sin(heading) * d; fleet.position.z += Math.cos(heading) * d; bird.position.y = 2.46 + rock; } } else { const c = p.z > 200, off = big ? 3 : 0; fleet.position.set(c ? 12 : 20 + off, -.75 + rock, c ? 321 - off : 57 + off); fleet.rotation.set(0, c ? 1.3 : 1.1, rock * .5); }
         const on = walking && !afloat && state.travel && state.travel.ride; for (const id in custom) if (state.made[id] && state.made[id].ride) { const g = custom[id]; g.visible = id === on; if (id === on) { g.position.set(p.x, .12, p.z); g.rotation.y = heading; bird.position.y = .12 + (state.made[id].seat || .6); body.position.y = 0; } } for (const id in rides) rides[id].visible = id === on; if (on && rides[on]) { const g = rides[on]; g.position.set(p.x, .12, p.z); g.rotation.y = heading; bird.position.y = { skateboard: .3, bicycle: .72, scooter: .66, car: .6 }[on]; body.position.y = 0; } }

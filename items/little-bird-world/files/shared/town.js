@@ -132,6 +132,7 @@ export function bind(s){
  Object.assign(ITEMS,s.goods||{},s.madeItems||{});
  for(const o of s.own||[]){const done=o.stage>=STAGES;PLACES.push(done?{...o,keeper:o.keeper?o.keeper.name+' the '+o.keeper.animal:null,parts:[...o.parts,...(o.keeper?keeper(o.keeper.body,o.keeper.head,2.1,1.8):[])]}:{...o,blurb:'Pip is still building this.',keeper:null,hours:undefined,parts:[...PEGS,...o.parts.slice(0,Math.ceil(o.parts.length*o.stage/STAGES))],does:{work:{label:'work on '+o.name,cool:35,needs:{energy:-.1,joy:.2,calm:.05},text:'Worked on '+o.name+'.'}}});
   if(done&&o.keeper)FOLK[o.id]={name:o.keeper.name,who:o.keeper.who};}
+ for(const m of s.mates||[])FOLK[m.id]={name:m.name,who:'a '+m.kind+' who lives on the island. '+m.who,mate:true}; // other birds (mates.js): creatures, not keepers, and they have no shop
 }
 export const regionOf=pos=>inCity(pos)?'city':'island';
 // Land he raises from the sea: round capes joined to the main island (s.terrain.capes). Never on the south side, where the jetty is.
@@ -159,6 +160,10 @@ export const bagHas=(s,id)=>s.bag.some(b=>b.id===id);
 // What he could do at a place right now, as short lines for his eyes.
 export function menu(p,hour){if(!open(p.hours,hour))return ['closed now (open '+p.hours[0]+':00-'+p.hours[1]+':00)'];return Object.entries(p.does).map(([id,a])=>id+': '+a.label+(a.cost?' ['+a.cost+' shells]':'')+(a.pay?' [earns '+a.pay+']':'')+(a.hours&&!open(a.hours,hour)?' [only '+a.hours[0]+':00-'+a.hours[1]+':00]':''));}
 // Do one thing at a place. Throws (changing nothing) if it cannot be done; returns the sentence for his memory.
+// The same thing should not read the same way every time. Each activity has its own line, plus fresh ones written for him
+// now and then (s.lines, see freshPrompt in life.js); they take turns.
+export const plainLine=a=>!a.find&&!a.busk&&!a.topic&&!a.needsText&&!a.pick&&/[.!?]$/.test(a.text||'');
+export function pickLine(s,key,a){const more=s.lines?.[key];if(!more?.list?.length||!plainLine(a))return a.text;const all=[a.text,...more.list.map(x=>x.t)];more.i=((more.i??0)+1)%all.length;return all[more.i];}
 export function doActivity(s,placeId,what,opts={}){
  const now=opts.now||Date.now(),hour=opts.hour??12,rng=opts.rng||Math.random,p=placeById(placeId);if(!p)throw Error('No such place. Places: '+PLACES.map(x=>x.id).join(', '));
  const a=p.does[what];if(!a)throw Error('At '+p.name+' you can: '+Object.keys(p.does).join(', '));
@@ -174,7 +179,7 @@ export function doActivity(s,placeId,what,opts={}){
  if(a.pick){const pool=(a.pick==='book'?BOOKS:HATS).filter(id=>!bagHas(s,id));if(!pool.length)throw Error('You already own every one they sell');pick=pool[Math.floor(rng()*pool.length)];}
  if(a.takes){takes=a.takes==='treasure'?(s.bag.find(b=>ITEMS[b.id]?.kind==='treasure')||{}).id:a.takes;if(!takes||!bagHas(s,takes))throw Error(a.takes==='treasure'?'You have no treasure to sell. Dig at the beach':'You have no '+ITEMS[a.takes].name+' to sell');}
  // ---- from here nothing can fail ----
- let line=a.text,earned=0;
+ let line=pickLine(s,key,a),earned=0;
  if(cost){spend(s,p,a,cost,a.label.replace(/^./,c=>c.toUpperCase())+', '+p.name,now);line+=cost>=a.cost*1.4?' It was '+cost+' shells, which is robbery.':' '+cost+(cost===1?' shell.':' shells.');}
  if(wage)earned=earn(s,p,wage,'Wages, '+p.name,now);
  if(takes){bagTake(s,takes);earned=sellItem(s,p,takes,now);line+=' '+earned+' shells for the '+ITEMS[takes].name+'.';}

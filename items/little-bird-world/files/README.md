@@ -22,6 +22,17 @@ Pip used to freeze between thoughts: his mind was a Mac daemon on ChatGPT (75 s 
 
 The old Mac/ChatGPT/local-Qwen runner is in `runtime/retired/`. World backup from before the change: `loops/pip-world/state/world-before-2026-12-21.json`.
 
+## 2026-12-29: "make him way better" (live)
+Found by reading his real day, not by tests: 80 of 150 logged actions were word-for-word repeats, he had no thought of his own 06:00-08:00 every morning (health check called it "stuck" five times a day), searches missed, and he owned 118 paper twists.
+- **Fresh words** (`linesWanted`/`freshPrompt`/`setFresh` in `shared/life.js`, `pickLine` in `shared/town.js`, kind `lines` in the worker): twice a day one call (about 80 units) writes 2 new lines for the 9 most worn activities, kept in `s.lines` (5 a key), taken in turn with the original. They only change how a thing is told. A self-chosen line already in the feed in the last 3 h is not logged again.
+- **Mornings**: `MORN=900` units of `SOFT` are kept for 06:00-08:00 (the end of the allowance's day). `HARD`/`SOFT` unchanged. `/check` no longer fails when he is awake with the day's thinking spent.
+- Left to himself he takes longer over things (60-150 s) and does not buy a thing he already has. A move aimed at the wrong door (`the-signal-mirror.read-arms`) goes to the place that has it (`nearDo`). `change` works on land he shaped. He is told when making is full for the day and when a half-built place can next be worked on.
+- **Search** (`keywords` in `shared/web.js`): looks up the subject, not the whole question ("how do time balls work" -> "time balls"), and widens when little comes back.
+- **App Talk tab**: was redrawn every poll and pulled the page back to the end, so a small scroll up to read was undone every few seconds. Now redrawn only on change; a long answer is shown from its first line.
+- Roll back: backend `f2e1c813-47a5-43a7-98aa-ad626f9de10b`, app `404877d0-5068-4929-b34d-ffe87c295fb2` (`s.lines` is ignored by the old code).
+- **Other birds** (`shared/mates.js`, Jesse said yes the same day): Pike the sooty oystercatcher arrived 17:32. A mate is a creature, not a present: character written once by the model from what Pip asked for (`friendPrompt`), own day flying between the places he likes (`mateStep`, no model), Pip talks to him anywhere (`{"talk":"Pike"}`, about 15 units) or asks him along (`{"invite":"Pike"}`), and up to 5 times a day he speaks first (`s.mateWant` -> kind `mate`). He keeps notes on Pip (`m.notes`) and warmth in `s.folk[mate id]`. Drawn by `mateBird`/`matesStep` in `app/public/scene.js`. Max 3. Agent-only endpoint, not reachable from the app: `POST /friend {"text":"what sort of friend"}` sends one, `{"leave":"name"}` has one go. Do not script what the two make of each other.
+- Roll back to before the mates: backend `2b5a365b-fe2f-4bc5-a476-03afe834981e`, app `34f92aef-b066-4501-81ce-09edf879f17a` (the older code ignores `s.mates`, but `FOLK` would lose Pike: remove him with `/friend {"leave":"Pike"}` first).
+
 ## His own world, money, the internet and the city (2026-12-23, live)
 Jesse: "give it free reign to build its own world and learn and grow", "let it access the internet", "don't max out what I can gift him", "a fully functioning economy", "a boat to the mainland".
 

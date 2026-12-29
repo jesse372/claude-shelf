@@ -53,11 +53,12 @@ export function perform(s,q,now){
   const line=doActivity(s,q.place,q.what,{now,hour,text:q.text,skill:PRACTICE[key]?level(s,PRACTICE[key]):0});if(PRACTICE[key])practise(s,PRACTICE[key],now);
   // the same thing over and over stops being fun
   for(const k of ['joy','curiosity','calm','social'])if(s.needs[k]>before[k])s.needs[k]=before[k]+(s.needs[k]-before[k])*.7;
-  const again=(s.recentActs||[]).filter(k=>k===key).length;if(again)for(const k of ['joy','curiosity','calm'])if(s.needs[k]>before[k])s.needs[k]=before[k]+(s.needs[k]-before[k])/(1+again*.7);
-  s.recentActs=[key,...(s.recentActs||[])].slice(0,14);const empty=/found nothing/.test(line);
+  const again=(s.recentActs||[]).slice(0,14).filter(k=>k===key).length;if(again)for(const k of ['joy','curiosity','calm'])if(s.needs[k]>before[k])s.needs[k]=before[k]+(s.needs[k]-before[k])/(1+again*.7);
+  s.recentActs=[key,...(s.recentActs||[])].slice(0,40);const empty=/found nothing/.test(line);
   learn(s,key,p.does[q.what].label,before,empty,now);habit(s,q.place,hour);
-  s.doing={label:ing(p.does[q.what].label),place:q.place,what:q.what,at:now,until:now+(45+Math.random()*70)*1000};
-  log(s,'did',line,{why:q.why||null,by:q.by||'plan',ok:true,place:q.place},now);remember(s,line,'action',now);if(p.own&&q.what==='work')workOn(s,p.id,now);s.lastResults=[...(s.lastResults||[]),{ok:true,type:'do',text:line}].slice(-6);return line;
+  s.doing={label:ing(p.does[q.what].label),place:q.place,what:q.what,at:now,until:now+(q.by==='self'?60+Math.random()*90:45+Math.random()*70)*1000};
+  // left to himself he takes his time, and the feed does not say the same sentence twice in an afternoon
+  if(!(q.by==='self'&&s.feed.some(f=>f.text===line&&now-f.at<3*3600000)))log(s,'did',line,{why:q.why||null,by:q.by||'plan',ok:true,place:q.place},now);remember(s,line,'action',now);if(p.own&&q.what==='work')workOn(s,p.id,now);s.lastResults=[...(s.lastResults||[]),{ok:true,type:'do',text:line}].slice(-6);return line;
  }catch(e){const text='Got to '+p.name+' but: '+e.message;s.sour=Object.fromEntries([[key,now+(/already own/i.test(e.message)?20:3)*3600000],...Object.entries(s.sour||{}).filter(([k,v])=>v>now&&k!==key)].slice(0,30)); // it did not work: he leaves it alone for a while
   s.lastResults=[...(s.lastResults||[]),{ok:false,type:'do',text}].slice(-6);log(s,'did',text,{ok:false,by:q.by||'plan',place:q.place},now);return null;}
 }

@@ -3,16 +3,17 @@
 // Calls to the model, the keepers and Wikipedia are made by backend/worker.js using the prompts at the bottom.
 import {PLACES,ITEMS,NEAR,FOLK,CITY,asleepNow,regionOf,setSail,onLand,applyAction,perth,placeById,nearestPlace,doorOf,isAt,bagHas,newId,clip,walk} from './world.js';
 import {CAPS,VOICE,cut,log,memorise,recall,openThread,closeThread,loudest,coolThreads,settleMemories,lessonLines,habits,believe,mood,feel} from './mind.js';
-import {STAGES,BASE,bagTake} from './town.js';
+import {STAGES,BASE,bagTake,plainLine} from './town.js';
 import {costOf,wageOf,runEconomy,moneyLook,buyGoods,sellGoods,goodId,MARKETS,GOODS,banking,earn,sellItem,cpi,RENT,dueSoon,warePrice,buyWare,sellWare} from './economy.js';
 import {WARES,WARE_LIST,HOUSES,wareId,boatName,boatMade} from './wares.js';
-import {settleHouses,PRICE,MAX,SKILLS,quota,left,level,practise,findOwn,closePlace,shapeLand,runMachines,ringIt,machineLines,knows,nextStep,tickStep,skillLine} from './growth.js';
+import {settleHouses,PRICE,MAX,SKILLS,quota,left,level,practise,findOwn,closePlace,shapeLand,runMachines,ringIt,machineLines,knows,nextStep,tickStep,skillLine,noName} from './growth.js';
 import {settleMade,madeLines} from './gifts.js';
+import {mateStep,mateBy,mateAsleep,invite,mateLook,mateIntro} from './mates.js';
 export {FOLK};
 const open=(hours,h)=>!hours||(h>=hours[0]&&h<hours[1]);
 const secs=(a,b,rng)=>(a+rng()*(b-a))*1000;
 
-const FOLK_ID=v=>{const t=String(v||'').toLowerCase();return Object.keys(FOLK).find(id=>id===t||t.includes(FOLK[id].name.toLowerCase())||FOLK[id].name.toLowerCase().includes(t)&&t.length>3);};
+const FOLK_ID=v=>{const t=String(v||'').toLowerCase();return Object.keys(FOLK).filter(id=>!FOLK[id].mate).find(id=>id===t||t.includes(FOLK[id].name.toLowerCase())||FOLK[id].name.toLowerCase().includes(t)&&t.length>3);};
 export const folkState=(s,id)=>s.folk[id]=s.folk[id]||{warmth:.3,met:0,last:0,lines:[],rumour:''};
 
 // ---------- Tuppence the hermit crab ----------
@@ -35,12 +36,14 @@ export function choose(s,now,rng=Math.random){
   for(const [what,a] of Object.entries(p.does)){const key=p.id+'.'+what;
    if(a.needsText||a.once&&bagHas(s,a.item)||a.has&&!bagHas(s,a.has)||a.cost&&s.shells<price(p,a)||a.pay&&!a.takes&&!wageOf(s,p,a)||!open(a.hours,hour)||a.cool&&s.cool[key]&&now-s.cool[key]<a.cool*60000)continue;
    if(s.sour?.[key]>now||a.pick&&s.shells<18||a.once&&s.shells<a.cost+6||a.item==='seeds'&&bagHas(s,'seeds'))continue;
+   const got=a.item&&!ITEMS[a.item]?.food?s.bag.find(b=>b.id===a.item)?.n||0:0;if(got>=(ITEMS[a.item]?.kind==='treasure'?3:1))continue; // left to himself he does not buy a thing he already has
+
    if(a.takes&&!(a.takes==='treasure'?s.bag.some(b=>ITEMS[b.id]?.kind==='treasure'):bagHas(s,a.takes)))continue;
    let v=0;for(const [k,g] of Object.entries(a.needs||{}))v+=g*(g>0?want(k)*2.2:.8);
    const it=a.item&&ITEMS[a.item];if(it?.food)v+=food?0:it.food*want('food')*2.4;else if(it)v+=.12;if(a.pick)v+=.15;
    if(a.pay||a.busk||a.takes)v+=s.shells<8+due?.32:saving?.2:.08;if(p.own)v+=what==='work'?.75:.1;if(a.find)v+=.12;if(!s.visits[p.id])v+=.22;
    const l=s.lessons[key];if(l&&l.n>2)v+=(l.empty/l.n>.6?-.12:.04);
-   v-=far*.0035+recent.filter(k=>k===key).length*.22+recent.slice(0,6).filter(k=>k.startsWith(p.id+'.')).length*.06;
+   v-=far*.0035+recent.slice(0,14).filter(k=>k===key).length*.22+recent.slice(14).filter(k=>k===key).length*.07+recent.slice(0,6).filter(k=>k.startsWith(p.id+'.')).length*.06;
    list.push({v:v+rng()*.2,move:{do:key}});}}
  // a bit of shopping when he is flush. The big things he has to decide on himself.
  if(now-(s.shopAt||0)>2.5*3600000&&!goal)for(const [id,w] of Object.entries(WARES)){if(w.cost>60)continue;const p=placeById(w.at),c=warePrice(s,id);if(p.region!==here||!open(p.hours,hour)||c+due>s.shells*.15||w.kind!=='food'&&bagHas(s,id)||w.kind==='food'&&food)continue;list.push({v:.12+rng()*.3+(w.food||0)*want('food')*1.6,move:{buy:id}});}
@@ -51,6 +54,9 @@ export function choose(s,now,rng=Math.random){
 }
 function potter(s,now,rng){const seen=s.looked||[],name=o=>o.name.toLowerCase().replace(/^my /,'his ').replace(/\bi\b/g,'he').replace(/ \d+$/,''),all=[...s.objects.filter(o=>!o.id.startsWith('tree-')),...s.machines,...s.land],mine=all.filter(o=>!seen.includes(name(o))),o=mine[Math.floor(rng()*mine.length)];if(!o){s.looked=seen.slice(0,3);return null;}s.looked=[name(o),...seen].slice(0,10);const r=Math.max(1,Math.hypot(o.x,o.z));walk(s,{x:o.x*(1-1.6/r),z:o.z*(1-1.6/r)},now);s.doing={label:'having a look at '+name(o),what:'look',at:now,until:now+secs(30,70,rng)};s.needs.curiosity=clip(s.needs.curiosity+.05,0,1);if(rng()<.4)log(s,'did','Went to have a look at '+name(o)+'.',{by:'self',ok:true},now);return true;}
 
+// He knows what he means even when he names the wrong door: the same thing at another of his places, or the nearest thing to it here.
+function nearDo(p,what){const same=PLACES.filter(q=>q!==p&&q.does[what]&&q.region===p.region&&!!q.own===!!p.own);if(same.length)return [same.sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0],what];
+ const w=String(what).toLowerCase().split(/[^a-z]+/).filter(x=>x.length>2);let best=null,bv=0;for(const [k,a] of Object.entries(p.does)){const t=(k+' '+a.label).toLowerCase(),v=w.filter(x=>t.includes(x)).length;if(v>bv){bv=v;best=k;}}return best?[p,best]:null;}
 // ---------- one move. Returns {need:'talk'|'make'|'lookup',...} when the worker has to ask a model or the web ----------
 export function doMove(s,m,now=Date.now(),rng=Math.random,by='plan'){const r=oneMove(s,m,now,rng,by);if(r&&r.ok&&!r.walking&&!r.counted){tickStep(s,m);r.counted=true;}return r;}
 function oneMove(s,m,now,rng,by){
@@ -62,8 +68,8 @@ function oneMove(s,m,now,rng,by){
  try{
   if(m.do){let [place,what]=String(m.do).replace(/\(.*?\)/g,'').trim().split('.');const p=placeById(place)||findOwn(s,place);if(!p)return refuse('Tried to go somewhere that is not on the island ('+cut(m.do,40)+').');
    if(what==='postcard'&&!m.text)return refuse('Went to write a postcard and had no words.');
-   if(!p.does[what]){if(!what){what=null;}else return refuse('There is no such thing to do at '+p.name+' ('+cut(what,30)+').');}
-   place=p.id;if(!what)return doMove(s,{go:place,why},now,rng,by);
+   let q=p;if(what&&!p.does[what]){const hit=nearDo(p,what);if(!hit)return refuse('There is no such thing to do at '+p.name+' ('+cut(what,30)+').');[q,what]=hit;}
+   if(q!==p)return doMove(s,{...m,do:q.id+'.'+what},now,rng,by);place=p.id;if(!what)return doMove(s,{go:place,why},now,rng,by);
    const cool=p.does[what].cool,left=cool&&s.cool[place+'.'+what]?cool*60000-(now-s.cool[place+'.'+what]):0;if(left>5*60000)return refuse('Thought about it again ('+p.does[what].label+') but it is too soon since the last time.');
    if(regionOf(s.position)!==p.region)return reach(p,m);
    if(isAt(s,p)&&!s.travel)s.pending={place,what,text:m.text,why,by},s.travel={from:{...s.position},to:{...s.position},startedAt:now-1,duration:1};else applyAction(s,{type:'do',place,what,text:m.text?cut(m.text,230):undefined,why,by},now);return {ok:true};}
@@ -71,6 +77,10 @@ function oneMove(s,m,now,rng,by){
    if(named){const back=ashore(m);if(back)return back;const k=Math.max(.2,1-2.4/Math.max(3,Math.hypot(named.x,named.z)));applyAction(s,{type:'go',x:named.x*k,z:named.z*k},now);log(s,'did','Set off for '+named.name+'.',{why,by,ok:true},now);return {ok:true};}
    if(regionOf(s.position)!==gp.region)return reach(gp,m);applyAction(s,{type:'go',place:gp.id},now);log(s,'did','Set off for '+gp.name+'.',{why,by,ok:true},now);return {ok:true};}
   if(m.say){const t=cut(m.say,200);say(t);log(s,'said',t,{why,by},now);s.needs.social=clip(s.needs.social+.03,0,1);s.doing={label:'saying something out loud',what:'say',at:now,until:now+9000};return {ok:true};}
+  if(m.talk&&mateBy(s,m.talk)){const mt=mateBy(s,m.talk);if(mateAsleep(mt,now))return refuse('Went to find '+mt.name+' but '+mt.name+' is asleep.');const back=ashore(m);if(back)return back;
+   if(mt.state!=='with'&&(Math.hypot(mt.x-s.position.x,mt.z-s.position.z)>4.5||s.travel)){if((m.tries||0)>=3)return refuse('Could not catch up with '+mt.name+'.');mt.hold=now+4*60000;walk(s,{x:mt.x+(mt.x>0?-1.3:1.3),z:mt.z+(mt.z>0?-1:1)},now);s.plan.unshift({...m,tries:(m.tries||0)+1});return {ok:true,walking:true};}
+   const text=cut(m.text||m.say||'Hello.',220);say(text);log(s,'said','To '+mt.name+': '+text,{why,by,to:mt.id},now);s.doing={label:'talking to '+mt.name,what:'talk',at:now,until:now+25000};mt.hold=now+60000;return {ok:true,need:'talk',id:mt.id,text};}
+  if(m.invite){const mt=mateBy(s,m.invite);if(!mt)return refuse('Asked '+cut(m.invite,30)+' along, who does not live here.');const back=ashore(m);if(back)return back;const no=invite(s,mt,now);if(no)return refuse('Asked '+mt.name+' along. '+no);log(s,'did','Asked '+mt.name+' along and '+mt.name+' came.',{why,by,ok:true},now);s.needs.social=clip(s.needs.social+.1,0,1);return {ok:true};}
   if(m.talk){const id=FOLK_ID(m.talk);if(!id)return refuse('Went to talk to '+cut(m.talk,30)+', who does not live here.');const p=placeById(id);
    if(!open(p.hours,perth(now).hour))return refuse('Went to find '+FOLK[id].name+' but '+p.name+' is shut.');
    const far=reach(p,{...m,talk:id});if(far)return far;
@@ -99,7 +109,10 @@ function oneMove(s,m,now,rng,by){
   if(m.found){const back=ashore(m);if(back)return back;const title=cut(m.found,44);if(findOwn(s,title))return doMove(s,{work:title,why},now,rng,by);if(s.own.length>=MAX.own)return refuse('The island has all the places it can take. Something has to come down first.');if(s.own.filter(o=>o.stage<STAGES).length>=2)return refuse('Has two half-built places already and a rule about that.');if(s.shells<PRICE.found)return refuse('Founding a place takes '+PRICE.found+' shells and he has '+Math.floor(s.shells)+'.');if(!quota(s,'found',now,3))return refuse('Has started enough places for one day.');
    s.doing={label:'pacing out '+title,what:'work',at:now,until:now+secs(60,110,rng)};return {ok:true,need:'found',title,about:cut(m.about||why||title,240),why};}
   if(m.work){const o=findOwn(s,m.work);if(!o||o.stage>=STAGES)return refuse('Went to work on '+cut(m.work,40)+' and there was nothing to do there.');return doMove(s,{do:o.id+'.work',why},now,rng,by);}
-  if(m.change){const back=ashore(m);if(back)return back;const o=findOwn(s,m.change),mc=!o&&s.machines.find(x=>x.id===m.change||x.name.toLowerCase()===String(m.change).toLowerCase());if(!o&&!mc)return refuse('Wanted to change '+cut(m.change,40)+' but that is not his.');if(!quota(s,'change',now,4))return refuse('Has changed enough things for one day.');s.doing={label:'taking '+(o||mc).name+' apart',what:'work',at:now,until:now+secs(60,110,rng)};return {ok:true,need:o?'found':'invent',title:(o||mc).name,about:cut(m.about||why||'make it better',240),old:(o||mc).id,why};}
+  if(m.change){const back=ashore(m);if(back)return back;const o=findOwn(s,m.change),mc=!o&&s.machines.find(x=>x.id===m.change||x.name.toLowerCase()===String(m.change).toLowerCase());const ld=!o&&!mc&&s.land.find(x=>x.id===m.change||x.name.toLowerCase()===String(m.change).toLowerCase());
+   // land he shaped is his to rework too: it gets a bit bigger and keeps a note of what he did to it
+   if(ld){if(!quota(s,'change',now,4))return refuse('Has changed enough things for one day.');ld.size=Math.round(Math.min(ld.size+.5,8)*10)/10;ld.note=cut(m.about||why||'',160);ld.reworked=now;s.lastGrew=now;practise(s,'building',now);s.doing={label:'reworking '+ld.name,what:'dig',at:now,until:now+secs(60,120,rng)};log(s,'grew','Went back to '+ld.name+' and reworked it.'+(ld.note?' '+ld.note.replace(/[.!?]?$/,'.'):''),{why,by},now);return {ok:true};}
+   if(!o&&!mc)return refuse('Wanted to change '+cut(m.change,40)+' but that is not his.');if(!quota(s,'change',now,4))return refuse('Has changed enough things for one day.');s.doing={label:'taking '+(o||mc).name+' apart',what:'work',at:now,until:now+secs(60,110,rng)};return {ok:true,need:o?'found':'invent',title:(o||mc).name,about:cut(m.about||why||'make it better',240),old:(o||mc).id,why};}
   if(m.invent){const back=ashore(m);if(back)return back;if(s.machines.length>=MAX.machines)return refuse('There are machines everywhere. One of them has to go first.');const same=s.machines.find(x=>x.name.toLowerCase()===String(m.invent).toLowerCase());if(same)return doMove(s,{change:same.id,about:m.about,why},now,rng,by);if(s.shells<PRICE.machine)return refuse('The bits for a machine cost '+PRICE.machine+' shells and he has '+Math.floor(s.shells)+'.');if(!quota(s,'invent',now,3))return refuse('Has invented enough for one day.');
    const title=cut(m.invent,44);s.doing={label:'building '+title,what:'make',at:now,until:now+secs(70,130,rng)};return {ok:true,need:'invent',title,about:cut(m.about||why||title,240),at:m.at,why};}
   if(m.shape){const back=ashore(m);if(back)return back;const line=shapeLand(s,m,now,rng);s.doing={label:'moving earth about',what:'dig',at:now,until:now+secs(60,120,rng)};log(s,'grew',line,{why,by},now);return {ok:true};}
@@ -144,7 +157,7 @@ export const newsPrompt=(s,now)=>({system:`You run a small seaside island town a
 
 // ---------- one step of his day ----------
 export function step(s,now=Date.now(),rng=Math.random){
- settleHouses(s,now);settleMade(s);runEconomy(s,now,rng);runMachines(s,now);feel(s,now);if(s.saying&&s.saying.until<now)s.saying=null;if(s.travel)return null;
+ settleHouses(s,now);settleMade(s);runEconomy(s,now,rng);runMachines(s,now);feel(s,now);mateStep(s,now,rng);if(s.saying&&s.saying.until<now)s.saying=null;if(s.travel)return null;
  if(asleepNow(s,now)){const there=s.homeAt==='city'?'city':'island';s.plan=[];if(regionOf(s.position)!==there){doMove(s,{sail:there},now,rng,'self');if(s.travel)s.plan=[];return null;}const city=there==='city',own=!city&&(placeById('his-mansion')||placeById('his-cottage')),home=own||placeById(city?'flats':'home');if(!isAt(s,home)){walk(s,city||own?doorOf(home):{x:-3,z:-1.4},now);return null;}if(s.doing?.what!=='sleep'){s.doing={label:city?(bagHas(s,'penthouse')?'asleep in his penthouse':'asleep on the eighth floor'):own?'asleep in his '+own.house:'asleep in his nest',what:'sleep',place:home.id,at:now,until:now+9*3600000};if(!(s.bedAt>now-3*3600000))log(s,'did','Went to bed.',{by:'self',ok:true},now);s.bedAt=now;}return null;}
  if(s.doing?.what==='sleep'){s.doing=null;if(!perth(now).asleep){log(s,'did','Got up.',{by:'self',ok:true},now);settleMemories(s,now);coolThreads(s,now);}}
  breakNews(s,now);if(s.doing&&s.doing.until>now)return null;s.doing=null;palStep(s,now,rng);
@@ -153,7 +166,7 @@ export function step(s,now=Date.now(),rng=Math.random){
 export function nextStepIn(s,now=Date.now()){if(s.travel)return Math.max(500,s.travel.startedAt+s.travel.duration-now+300);if(s.doing&&s.doing.until>now)return Math.min(60000,Math.max(1000,s.doing.until-now+200));return 2500;}
 
 // ---------- what a thought does to him ----------
-const MOVES=['found','work','ring','buy','sell_thing','change','invent','shape','paint','clear','search','read','sail','name_boat','live','buy_goods','sell_goods','sell_work','save','withdraw','borrow','repay','price','do','favour','go','say','talk','pal','make','revisit','lookup','tell','ask','promise','keep','use','give','rest'];
+const MOVES=['invite','found','work','ring','buy','sell_thing','change','invent','shape','paint','clear','search','read','sail','name_boat','live','buy_goods','sell_goods','sell_work','save','withdraw','borrow','repay','price','do','favour','go','say','talk','pal','make','revisit','lookup','tell','ask','promise','keep','use','give','rest'];
 export function applyThought(s,d,now=Date.now()){
  s.fresh=false;
  if(!d||typeof d!=='object'||typeof d.thought!=='string'||!d.thought.trim())throw Error('The thought came back empty');
@@ -210,7 +223,7 @@ export const isle=s=>{const here=regionOf(s.position),own=s.own.map(o=>placeById
 ${here==='island'?'THE ISLAND':'THE CITY'}, where he is now (place id = name: things to do; number = usual cost in shells)
 ${LIST[here]}
 ACROSS THE WATER (he sails there by himself if a move needs it): ${NAMES[here==='island'?'city':'island']}
-${own.length?'PLACES HE FOUNDED ON THE ISLAND\n'+own.map(line).join('\n')+'\n':''}Tuppence is his hermit crab. She does not speak. She has opinions anyway.`;};
+${own.length?'PLACES HE FOUNDED ON THE ISLAND\n'+own.map(line).join('\n')+'\n':''}${mateIntro(s)}Tuppence is his hermit crab. She does not speak. She has opinions anyway.`;};
 export const thinkSystem=s=>`You are the mind of Pip. Not an assistant, not a narrator: you decide what he does next and why.
 ${isle(s)}
 MOVES (exact shapes, 2 to 4 in "plan", done in order)
@@ -243,10 +256,10 @@ export function look(s,now=Date.now(),extra={}){
  const st=nextStep(s),ctx=[s.goal,...minds.map(m=>m.text),at?.name,extra.said||'',s.feed[0]?.text||''].join(' ');
  return {time:t.clock+' in Perth, '+new Date(now+8*3600000).toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}),mood:mood(s).words,needs:Object.fromEntries(Object.entries(s.needs).map(([k,v])=>[k,r(v)])),weather:s.weather?s.weather.temp+' degrees, '+(s.rain?'raining':s.weather.cloud>70?'grey':'clear')+(s.weather.wind>25?', blowing hard':''):s.rain?'raining':'dry',side_of_the_water:region==='city'?'in the city':'on his island',lives:s.homeAt==='city'?(bagHas(s,'penthouse')?'in his penthouse in the city':'in a room in the city'):bagHas(s,'mansion')?'in his mansion on the island':bagHas(s,'cottage')?'in his cottage on the island':'in his nest on the island',boat:(Object.entries(s.made).filter(([,m])=>m.sail).map(([,m])=>'the '+m.name+' Jesse had made for him (holds '+m.seats+'), moored at his jetty, and ').join(''))+(bagHas(s,'yacht')?'a yacht, moored at his jetty, and ':bagHas(s,'speedboat')?'a speedboat with three dry seats, moored at his jetty, and ':'')+(s.boat?.name||'the boat Jesse gave him, not named yet'+(s.sailed?'':'. He has never been across')),
   big_idea:s.ambition?{what:s.ambition.text,why:s.ambition.why||undefined,next:st?st.move:'all of today is done'}:undefined,
-  half_built:s.own.filter(o=>o.stage<STAGES).map(o=>o.name+' (needs '+(STAGES-o.stage)+' more goes)').join(', ')||undefined,he_built:s.own.filter(o=>o.stage>=STAGES).map(o=>o.name).slice(0,12).join(', ')||undefined,machines:machineLines(s,now).join('; ')||undefined,land_he_made:[...(s.terrain.capes||[]),...s.land].map(x=>x.name).slice(-8).join(', ')||undefined,
-  has_not_built_for:now-(s.lastGrew||0)>5*3600000?(s.lastGrew?ago(s.lastGrew):'his whole life'):undefined,good_at:skillLine(s)||undefined,money:moneyLook(s,now),
+  half_built:s.own.filter(o=>o.stage<STAGES).map(o=>{const c=o.does.work?.cool,w=c&&s.cool[o.id+'.work']?Math.ceil((c*60000-(now-s.cool[o.id+'.work']))/60000):0;return o.name+' (needs '+(STAGES-o.stage)+' more goes'+(w>0?', the next one not for '+w+' min':'')+')';}).join(', ')||undefined,he_built:s.own.filter(o=>o.stage>=STAGES).map(o=>o.name).slice(0,12).join(', ')||undefined,machines:machineLines(s,now).join('; ')||undefined,land_he_made:[...(s.terrain.capes||[]),...s.land].map(x=>x.name).slice(-8).join(', ')||undefined,
+  made_today:s.madeDay===t.day&&s.madeCount>=5?s.madeCount+' of 7'+(s.madeCount>=7?', his head is full: nothing more can be made today':''):undefined,has_not_built_for:now-(s.lastGrew||0)>5*3600000?(s.lastGrew?ago(s.lastGrew):'his whole life'):undefined,good_at:skillLine(s)||undefined,money:moneyLook(s,now),
   where:s.travel?s.travel.boat?'out on the water in his boat, heading for '+(s.travel.boat==='city'?CITY.name:'home'):'walking'+(s.pending?' to '+placeById(s.pending.place).name:''):at?at.name+' ('+at.id+')':'in the open near '+near.place.name,doing:s.doing?.label,
-  shut_now:mine.filter(p=>!open(p.hours,t.hour)).map(p=>p.id).join(' ')||undefined,shells:Math.floor(s.shells),bag:s.bag.map(b=>b.id+(b.n>1?' x'+b.n:'')),wearing:s.wearing||undefined,made_for_him_by_jesse:Object.keys(s.made).length?madeLines(s):undefined,tuppence:s.pal.line,
+  shut_now:mine.filter(p=>!open(p.hours,t.hour)).map(p=>p.id).join(' ')||undefined,shells:Math.floor(s.shells),bag:s.bag.map(b=>b.id+(b.n>1?' x'+b.n:'')),wearing:s.wearing||undefined,made_for_him_by_jesse:Object.keys(s.made).length?madeLines(s):undefined,tuppence:s.pal.line,other_birds:s.mates.length?mateLook(s,now):undefined,
   keeper_here:at&&FOLK[at.id]?{who:FOLK[at.id].name+', '+FOLK[at.id].who,last_words:(s.folk[at.id]?.lines||[]).slice(-4).map(l=>l.join(': '))}:undefined,
   happening_today:s.news.filter(n=>now-n.at<14*3600000).slice(0,4).map(n=>ago(n.at)+' ago at '+n.place+': '+n.what),
   not_spoken_to_lately:Object.keys(FOLK).filter(id=>placeById(id)?.region===region&&open(placeById(id).hours,t.hour)&&now-(s.folk[id]?.last||0)>20*3600000).sort((a,b)=>(s.folk[b]?.warmth||.3)-(s.folk[a]?.warmth||.3)+((s.seq*7+a.length)%5-(s.seq*7+b.length)%5)*.1).slice(0,4).map(id=>FOLK[id].name+' ('+id+')'),
@@ -274,4 +287,17 @@ export function applyBed(s,d,day,now=Date.now()){
  if(d.believe)believe(s,d.believe,now);if(d.tomorrow)openThread(s,'want',d.tomorrow,now);if(d.letter&&d.letter.length>80){s.letters=[{day,text:String(d.letter).replace(/\s*[—–]\s*/g,', ').slice(0,1600),at:now},...s.letters].slice(0,60);log(s,'said','Wrote '+s.person+' a letter.',{},now);}
  settleMemories(s,now);coolThreads(s,now);
 }
+// ---------- fresh words for the things he does most (2026-12-29) ----------
+// Every activity had one sentence, so a day of pottering read as the same forty lines over and over. Twice a day one small call
+// writes new versions of the most worn ones. They only change how a thing is told, never what happened.
+export function linesWanted(s,now=Date.now(),n=9){const out=[];for(const p of PLACES)for(const [what,a] of Object.entries(p.does)){const key=p.id+'.'+what,l=s.lessons[key];if(!l||l.n<3||now-l.last>3*86400000||what==='work'||!plainLine(a))continue;const have=s.lines[key]?.list||[];out.push({key,p,a,have,v:Math.min(l.n,40)*(p.own?1.5:1)/(1+have.length*have.length)+(have.length?(now-have[0].at)/86400000:3)});}
+ return out.sort((a,b)=>b.v-a.v).slice(0,n);}
+export const freshPrompt=(s,now=Date.now())=>{const list=linesWanted(s,now);return {keys:list.map(x=>x.key),system:`Pip is a small opinionated shorebird with an island of his own and a big port city across the water. Below are things he does most days, each with the one line his day-book always gets for it. Write 2 new lines for each: the same activity going slightly differently this time.
+Each line: past tense, starts with a verb or the keeper's name, about him in the third person (he, his) and never "Pip" or "I", one sentence or two short ones, under 150 characters, one odd concrete detail, dry. No prices or shells (those are added afterwards). Nothing found, bought, won, broken or decided that the usual line does not have. Nothing about the weather, the date or the time. Not the usual line's joke again and not each other's.
+Reply with JSON only: {"lines":{"place.activity":["..",".."]}}
+${VOICE}`,user:JSON.stringify({things:list.map(x=>({id:x.key,at:x.p.name,keeper:FOLK[x.p.id]?.name,he:x.a.label,usual:x.a.text,already_has:x.have.length?x.have.map(h=>h.t):undefined}))})};};
+export function setFresh(s,d,keys,now=Date.now()){let n=0;for(const [key,list] of Object.entries(d&&d.lines&&typeof d.lines==='object'?d.lines:{})){if(!keys.includes(key)||!Array.isArray(list))continue;const [pid,what]=key.split('.'),a=placeById(pid)?.does[what];if(!a)continue;const e=s.lines[key]=s.lines[key]||{list:[],i:0};
+  for(const raw of list.slice(0,2)){if(typeof raw!=='string')continue;let t=noName(raw,170).replace(/\s*\d+ shells?\.?$/i,'').trim();if(t.length<25||/…$/.test(t)||/\bshells?\b/i.test(t)||/\b(I|I'm|I've|my|me)\b/.test(t)||t===a.text||e.list.some(x=>x.t===t))continue;if(!/[.!?]$/.test(t))t+='.';e.list.unshift({t,at:now});n++;}
+  e.list.length=Math.min(e.list.length,5);if(!e.list.length)delete s.lines[key];}
+ for(const k of Object.keys(s.lines))if(!placeById(k.split('.')[0])?.does[k.split('.')[1]])delete s.lines[k];s.linesAt=now;if(!n)throw Error('No fresh words came');return n;}
 export const dreamPrompt=s=>({system:`Pip the shorebird is asleep. Write one dream fragment, first person, one or two short sentences, made of bits of his real days gone slightly wrong. Matter of fact, no poetry. JSON only: {"dream":".."}`,user:JSON.stringify([...s.short.slice(0,8),...s.long.slice(0,3)].map(m=>cut(m.text,110)).concat(s.faded.slice(0,40).filter((_,i)=>i%9===s.seq%9).map(m=>m.text)))});

@@ -10,6 +10,7 @@ async function study(s,page,r,now){const p=G.studyPrompt(s,{...page,why:r.why||r
 const snap=JSON.parse(readFileSync(file));const s=migrate(snap.world||snap);const t0=Date.parse(day+'T00:00:00+08:00');let now=t0+from*3600000;s.updatedAt=now;s.lastDecision=0;for(const k in s.needs)s.needs[k]=.55;const end=t0+to*3600000,fails=[];try{const p=L.newsPrompt(s,now);L.setNews(s,await ask(p.system,p.user,420),day,now);}catch(e){fails.push('news: '+e.message);}
 try{s.weather={...await perthWeather(),at:now};s.rain=s.weather.rain;}catch{}
 try{const p=G.ambitionPrompt(s,L.isle(s)),a=await ask(p.system,p.user,800);console.log('AMBITION',JSON.stringify(a,null,1));G.setAmbition(s,a,day,now);if(a.ask)s.plan.push({ask:a.ask});}catch(e){fails.push('ambition: '+e.message);}
+try{const p=L.freshPrompt(s,now);if(p.keys.length>=3){const a=await ask(p.system,p.user,700);console.log('FRESH',L.setFresh(s,a,p.keys,now),JSON.stringify(a.lines,null,1));}}catch(e){fails.push('fresh: '+e.message);}
 while(now<end){advance(s,now);const r=L.step(s,now);
  try{if(r?.need==='talk'){const p=L.keeperPrompt(s,r.id,r.text,now);L.heardFrom(s,r.id,r.text,await ask(p.system,p.user,140),now);}
   if(r?.need==='make'){const p=L.makePrompt(s,r),d=L.cleanWork(r.kind,await ask(p.system,p.user,1200),3);if(r.kind==='build')L.placeBuild(s,r,d,now);L.addWork(s,r,d,now);}

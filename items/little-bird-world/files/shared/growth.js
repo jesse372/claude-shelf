@@ -10,7 +10,7 @@ const hex=(c,d='#b89565')=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:d,H=
 const slug=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,24)||'thing';
 export const MAX={own:26,machines:24,land:40,capes:7,goods:40,know:80};
 export const PRICE={found:20,stage:8,machine:10,land:6,cape:40};
-export function growthExtras(){return {own:[],goods:{},machines:[],land:[],skills:{},know:[],web:null,ambition:null,quota:null,made:{},madeItems:{},weather:null,sense:{},upUntil:0,jesseSeen:0,lastGrew:0};}
+export function growthExtras(){return {own:[],goods:{},machines:[],land:[],skills:{},know:[],web:null,ambition:null,quota:null,made:{},madeItems:{},weather:null,sense:{},upUntil:0,jesseSeen:0,lastGrew:0,lines:{},linesAt:0,mates:[],mateWant:null};}
 const per=now=>new Date(now+8*H).toISOString().slice(0,10);
 export function quota(s,k,now,max){if(s.quota?.day!==per(now))s.quota={day:per(now)};if((s.quota[k]||0)>=max)return false;s.quota[k]=(s.quota[k]||0)+1;return true;}
 export const left=(s,k,now,max)=>s.quota?.day===per(now)?max-(s.quota[k]||0):max;

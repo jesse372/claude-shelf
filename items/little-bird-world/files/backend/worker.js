@@ -5,13 +5,14 @@
 import {DurableObject} from 'cloudflare:workers';
 import {initialWorld,advance,remember,migrate,perth,asleepNow,holdTravel,PLACES,ITEMS,PLACE_SCALE,NEAR,CITY,regionOf} from '../shared/world.js';
 import {mood,loudest,lessonLines,heat,log,memorise,cut} from '../shared/mind.js';
-import {FOLK,step,nextStepIn,look,thinkSystem,replySystem,keeperPrompt,makePrompt,bedPrompt,dreamPrompt,newsPrompt,setNews,applyThought,applyBed,become,cleanWork,placeBuild,addWork,heardFrom,safeQuery,isle} from '../shared/life.js';
+import {freshPrompt,setFresh,linesWanted,FOLK,step,nextStepIn,look,thinkSystem,replySystem,keeperPrompt,makePrompt,bedPrompt,dreamPrompt,newsPrompt,setNews,applyThought,applyBed,become,cleanWork,placeBuild,addWork,heardFrom,safeQuery,isle} from '../shared/life.js';
 import {gift,takeBack,moneyView,priceList,dayFlow} from '../shared/economy.js';
 import {quota,foundPlace,placeMachine,learnFrom,setAmbition,foundPrompt,machinePrompt,studyPrompt,ambitionPrompt,plainRule,skillView,level,kindOf} from '../shared/growth.js';
 import {HOUSES,ABOUT,aThing,boatName,keepCost} from '../shared/wares.js';
 import {STAGES} from '../shared/town.js';
 import {giftPrompt,cleanGift,giveMade,settleMade} from '../shared/gifts.js';
 import {SITES,search,openPage,perthWeather,okUrl} from '../shared/web.js';
+import {mateBy,friendPrompt,cleanMate,arrive,leave,matePrompt,mateSaysPrompt,mateHeard,MAX_MATES} from '../shared/mates.js';
 const json=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 const clip=(v,a,b)=>Math.max(a,Math.min(b,v));
 const GIFTS={seeds:{line:'a handful of seeds',need:'food',by:.45},pebble:{line:'a smooth shiny pebble',need:'joy',by:.3},feather:{line:'a bright feather he found',need:'curiosity',by:.3},song:{line:'a song, whistled just for you',need:'calm',by:.35},story:{line:'a story from his day',need:'social',by:.35},shells:{line:'shells to spend',need:'joy',by:.15}};
@@ -19,9 +20,13 @@ const GIFTS={seeds:{line:'a handful of seeds',need:'food',by:.45},pebble:{line:'
 // without Jesse's yes. SOFT is what his own thoughts may use, spread over the day; the rest is kept for talking to Jesse and bedtime.
 const MODEL='@cf/deepseek-ai/deepseek-v4.1-flash-1214',SPARE='@cf/google/gemma-4-26b-a4b-it',HARD=8500,SOFT=7000;
 const utcDay=now=>new Date(now).toISOString().slice(0,10);
-export function allowance(now){const h=(now%86400000)/3600000,awake=Math.min(h,14)+Math.max(0,h-22);return 500+(SOFT-500)*awake/16;}
+// The allowance's day runs 08:00 to 08:00 Perth but he gets up at 06:00, so its last two hours are his first two awake. Until
+// 2026-12-29 nothing was kept for them and he had no thought of his own from 06:00 to 08:00 every morning. MORN is kept back for that.
+const MORN_=900,MORN_FROM=Date.UTC(2026,11,30); // starts with the allowance day after it went live, so that evening was not cut short
+let MORN=0;const morn=now=>{MORN=now>=MORN_FROM?MORN_:0;};
+export function allowance(now){morn(now);const h=(now%86400000)/3600000,day=SOFT-MORN;return h<14?500+(day-500)*h/14:h<22?day:day+MORN*(h-22)/2;}
 // a morning of chatting must not leave him without a thought till evening: what is left of the day's allowance is spread over the hours he is awake (about 130 units a thought, all in)
-export function pace(now,spent){const h=(now%86400000)/3600000,rest=h<14?14-h:h>=22?24-h:0,n=(SOFT-spent)/130;return rest>0&&n>=1?Math.max(240000,rest*3600000/n):Infinity;}
+export function pace(now,spent){morn(now);const h=(now%86400000)/3600000,rest=h<14?14-h:h>=22?24-h:0,n=((h<14?SOFT-MORN:SOFT)-spent)/130;return rest>0&&n>=1?Math.max(240000,rest*3600000/n):Infinity;}
 export function parse(text){text=String(text||'');const a=text.indexOf('{');if(a<0)throw Error('No answer in what came back');for(let b=text.lastIndexOf('}');b>a;b=text.lastIndexOf('}',b-1)){try{return JSON.parse(text.slice(a,b+1));}catch{}}throw Error('The answer was not finished');}
 export class PipWorld extends DurableObject{
  constructor(ctx,env){super(ctx,env);ctx.blockConcurrencyWhile(async()=>{ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS world (id INTEGER PRIMARY KEY, data TEXT NOT NULL)');ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS past (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL)');this.keepOld();if(!this.read())this.write({world:initialWorld(),lastError:null,lastVisitor:null});if(await ctx.storage.getAlarm()===null)await ctx.storage.setAlarm(Date.now()+1000);});}
@@ -50,7 +55,8 @@ export class PipWorld extends DurableObject{
  async study(page,r){const p=studyPrompt(this.read().world,{...page,why:r.why||r.q}),a=await this.ask('study',p.system,p.user,380);this.change((s,_,n)=>{s.web={at:n,q:r.q||page.title,links:page.links};learnFrom(s,{...page,why:r.why,q:r.q},a,n);const k=Math.round(Number(a.open)||0);if(k>0&&page.links[k-1]&&(r.deep||0)<2)s.plan.unshift({read:k,deep:(r.deep||0)+1,why:'could not leave it alone'});});}
  async carryOut(r){
   const now=Date.now();
-  if(r.need==='talk'){const {system,user}=keeperPrompt(this.read().world,r.id,r.text,now);const d=await this.ask('keeper',system,user,140);this.change((s,_,n)=>heardFrom(s,r.id,r.text,d,n));}
+  if(r.need==='talk'&&FOLK[r.id]?.mate){const w=this.read().world,p=matePrompt(w,mateBy(w,r.id),r.text,now),d=await this.ask('mate',p.system,p.user,170);this.change((s,_,n)=>{const m=mateBy(s,r.id);if(!m)return;heardFrom(s,r.id,r.text,d,n);mateHeard(s,m,d,n);});}
+  else if(r.need==='talk'){const {system,user}=keeperPrompt(this.read().world,r.id,r.text,now);const d=await this.ask('keeper',system,user,140);this.change((s,_,n)=>heardFrom(s,r.id,r.text,d,n));}
   else if(r.need==='make'){const w=this.read().world,lv=level(w,{song:'music',drawing:'drawing',poem:'writing',build:'building'}[r.kind]),{system,user}=makePrompt(w,r);const d=cleanWork(r.kind,await this.ask('make',system,user,r.kind==='poem'?300:1200),lv);this.change((s,_,n)=>{const oid=r.kind==='build'?placeBuild(s,r,d,n):null;addWork(s,r,d,n);if(oid){const w=r.old?s.works.find(x=>x.id===r.old):s.works[0];w.objectId=oid;}});}
   else if(r.need==='found'){const p=foundPrompt(this.read().world,r),d=await this.ask('found',p.system,p.user,2000);this.change((s,_,n)=>foundPlace(s,r,d,n));}
   else if(r.need==='invent'){const p=machinePrompt(this.read().world,r),d=await this.ask('invent',p.system,p.user,1500);this.change((s,_,n)=>placeMachine(s,r,d,n));}
@@ -60,10 +66,14 @@ export class PipWorld extends DurableObject{
  }
  due(d,now){
   const s=d.world,t=perth(now),sp=this.spend(d,now),watched=!!d.lastVisitor&&now-d.lastVisitor<60000;if(d.holdOff>now)return null;
+  if(d.friend&&!(d.friend.nextTry>now))return 'friend';
   if(s.messages.length)return s.messages.at(-1).gift&&now-s.messages.at(-1).at<5000?null:'note';if(s.asks.some(a=>a.status==='making'&&!(a.nextTry>now)))return 'gift';const zz=asleepNow(s,now),night=!zz?null:t.hour>=22?t.day:t.hour<6?perth(now-6*3600000).day:null;if(night&&s.lastBed&&s.lastBed<night||night&&!s.lastBed&&t.hour>=22)return 'bedtime';
   if(zz)return now-(s.lastDream||0)>2.5*3600000&&sp.neurons<allowance(now)+300?'dream':null;
   if(s.today?.day!==t.day&&t.hour<20&&!(d.newsTry>now-1800000))return 'news';
-  if(s.ambitionDay!==t.day&&t.hour>=6&&t.hour<20&&!(d.ambTry>now-1800000))return 'ambition';if(s.travel||s.plan.length||s.pending)return null;const gap=now-(s.lastDecision||0);
+  if(s.ambitionDay!==t.day&&t.hour>=6&&t.hour<20&&!(d.ambTry>now-1800000))return 'ambition';
+  if(s.mateWant&&!zz&&sp.neurons<SOFT&&mateBy(s,s.mateWant.id))return 'mate';
+  // fresh words for what he does most, twice a day (about 80 units each)
+  if(now-(s.linesAt||0)>7*3600000&&t.hour>=6.2&&t.hour<19&&!(d.linesTry>now-3600000)&&sp.neurons<SOFT&&linesWanted(s,now).length>=3)return 'lines';if(s.travel||s.plan.length||s.pending)return null;const gap=now-(s.lastDecision||0);
   return sp.neurons<Math.min(SOFT,(t.asleep?SOFT:allowance(now))+(watched?900:0))&&gap>(watched||s.fresh?40000:240000)||!t.asleep&&gap>pace(now,sp.neurons)?'think':null;
  }
  async think(kind){
@@ -75,6 +85,12 @@ export class PipWorld extends DurableObject{
   if(kind==='bedtime'){const p=bedPrompt(s,now,new Date(now+8*3600000).getUTCDay()===0),a=await this.ask('bedtime',p.system,p.user,900);this.change((s,_,n)=>{applyBed(s,a,p.day,n);s.lastBed=p.day;});return;}
   if(kind==='news'){const p=newsPrompt(s,now),day=perth(now).day;d.newsTry=now;this.write(d);const a=await this.ask('news',p.system,p.user,420);this.change((s,_,n)=>setNews(s,a,day,n));return;}
   if(kind==='ambition'){d.ambTry=now;this.write(d);const p=ambitionPrompt(s,isle(s)),day=perth(now).day,a=await this.ask('ambition',p.system,p.user,800);this.change((s,_,n)=>{setAmbition(s,a,day,n);if(a.ask&&String(a.ask).length>8&&s.asks.filter(x=>x.status==='open').length<2)s.plan.push({ask:String(a.ask)});});return;}
+  // a bird Jesse sent for: design her from what Pip asked for, land her on the jetty, tell Pip. Five failures and it is dropped with the reason kept.
+  if(kind==='friend'){const f=d.friend;try{const p=friendPrompt(s,f.text),c=cleanMate(s,await this.ask('friend',p.system,p.user,1100));this.change((s,d,n)=>{const m=arrive(s,c,f.text,n),line=s.person+' sent a real bird to live on your island, because you asked for a bird friend: '+m.name+', a '+m.kind+'. '+m.who+' '+m.name+' has just landed on the jetty. Not a present and not yours to keep: a creature like you, here because '+(m.they==='he'?'he':m.they==='they'?'they':'she')+' chose to come.';s.messages.push({id:crypto.randomUUID(),text:line,at:n});remember(s,line,'visitor',n);s.chat.push({id:'c'+(++s.seq),from:'jesse',text:'Sent '+m.name+' the '+m.kind+' to live on the island with Pip.',gift:'mate',at:n});s.chat=s.chat.slice(-200);d.friend=null;d.friendDone={id:m.id,name:m.name,at:n};});}
+   catch(e){this.change((s,d,n)=>{if(!d.friend)return;d.friend.tries=(d.friend.tries||0)+1;d.friend.error=String(e.message).slice(0,160);d.friend.nextTry=n+20000*Math.pow(2,d.friend.tries);if(d.friend.tries>=5){d.friendFailed=d.friend;d.friend=null;}});}return;}
+  if(kind==='mate'){const m=mateBy(s,s.mateWant.id),p=mateSaysPrompt(s,m,now);this.change(s=>{s.mateWant=null;const x=mateBy(s,m.id);if(x){x.spoke=(x.spoke||0)+1;x.spokeAt=now;}});const a=await this.ask('mate',p.system,p.user,150);
+   this.change((s,_,n)=>{const x=mateBy(s,m.id),t=cut(a.say||'',240);if(!x||!t)return;const f=s.folk[x.id]=s.folk[x.id]||{warmth:.35,met:0,last:0,lines:[],rumour:''};f.lines=[...f.lines,[x.name,t]].slice(-10);f.last=n;log(s,'heard',x.name+': '+t,{from:x.id},n);memorise(s,x.name+' said to me: '+t,'person',4,n);s.needs.social=clip(s.needs.social+.15,0,1);mateHeard(s,x,a,n);s.fresh=true;});return;}
+  if(kind==='lines'){d.linesTry=now;this.write(d);const p=freshPrompt(s,now),a=await this.ask('lines',p.system,p.user,700);this.change((s,_,n)=>setFresh(s,a,p.keys,n));return;}
   if(kind==='dream'){const p=dreamPrompt(s);this.change(s=>{s.lastDream=now;});const a=await this.ask('dream',p.system,p.user,110);this.change((s,_,n)=>{const t=cut(a.dream||'',220);if(t){s.thought=t;log(s,'dream',t,{},n);}});return;}
   // one undo point an hour is plenty
   const last=this.undo();if(!last||now-last.at>3600000){const q=this.ctx.storage.sql,c={...s,feed:s.feed.slice(0,60)};q.exec("INSERT INTO past(kind,at,data) VALUES('undo',?,?)",now,JSON.stringify(c));q.exec("DELETE FROM past WHERE kind='undo' AND id NOT IN (SELECT id FROM past WHERE kind='undo' ORDER BY at DESC LIMIT 6)");}const view=look(s,now);this.write(d);
@@ -109,7 +125,7 @@ export class PipWorld extends DurableObject{
  }
  async wake(ms=300){await this.ctx.storage.setAlarm(Date.now()+ms);}
  view(s,now){ // what the app needs; his working memory stays out of the 4-second poll
-  const {long,short,faded,lessons,habit,souls,cool,recentActs,read,folk,eco,sense,know,goods,skills,ledger,memories,notes,lastResults,web,own,machines,...rest}=s;
+  const {long,short,faded,lessons,habit,souls,cool,recentActs,read,folk,eco,sense,know,goods,skills,ledger,memories,notes,lastResults,web,own,machines,lines,...rest}=s;
   return {...rest,feed:s.feed.slice(0,90),works:s.works.slice(0,40),region:regionOf(s.position),mapKey:s.own.map(o=>o.id+o.stage+(o.version||1)).join()+Object.keys(s.goods).length+Object.keys(s.made).join(),madeItems:undefined,boatNow:boatName(s),machines:machines.map(m=>({...m,last:undefined,rules:m.rules.map(plainRule)})),own:own.map(o=>({id:o.id,name:o.name,stage:o.stage,visitors:o.visitors,last:o.last,openedAt:o.openedAt,foundedAt:o.foundedAt,why:o.why,does:Object.values(o.does).map(a=>({label:a.label,cost:a.cost}))})),know:know.slice(0,40),skills:skillView(s),mood:mood(s),mindful:loudest(s,now,8).map(t=>({id:t.id,kind:t.kind,text:t.text,at:t.at,heat:Math.round(heat(t,now)*100)/100})),learned:lessonLines(s).slice(0,12),
    read,memory:{long:s.long.slice(0,48),short:s.short.slice(0,48),faded:s.faded.length},friends:Object.entries(folk).map(([id,f])=>({id,name:FOLK[id]?.name,warmth:f.warmth,met:f.met,last:f.last,line:f.lines.at(-1)?.[1]})).sort((a,b)=>b.warmth-a.warmth),threads:undefined};}
  async request(path,method,body,quiet){
@@ -122,7 +138,7 @@ export class PipWorld extends DurableObject{
    if(!quiet&&path==='/snapshot'&&(!d.lastVisitor||now-d.lastVisitor>15000)){const back=!d.lastVisitor||now-d.lastVisitor>60000;d.lastVisitor=now;this.write(d);if(back&&!s.paused)await this.wake();}
    const sp=this.spend(d,now),alive=!!d.lastTick&&now-d.lastTick<180000,health={thinking:s.messages.length>0,lastTick:d.lastTick||null,lastError:d.lastError||null,asleep:t.asleep,clock:t.clock,runnerOnline:alive||s.paused};
    const usage={neurons:Math.round(sp.neurons),cap:HARD,free:10000,calls:sp.calls,by:sp.by,model:d.model||MODEL,days:(d.spendLog||[]).slice(0,7),moves24:s.feed.filter(f=>now-f.at<86400000&&f.kind==='did').length};
-   if(path==='/check')return {ok:s.paused||alive&&(t.asleep||now-(s.lastDecision||0)<3*3600000),paused:s.paused,alive,lastDecision:s.lastDecision,health,usage};
+   if(path==='/check')return {ok:s.paused||alive&&(t.asleep||now-(s.lastDecision||0)<3*3600000||pace(now,sp.neurons)===Infinity),spent:pace(now,sp.neurons)===Infinity,paused:s.paused,alive,lastDecision:s.lastDecision,health,usage};
    advance(s,now);return {world:this.view(s,now),health,usage,undoAvailable:!!this.undo()};
   }
   const done=async(wake)=>{this.write(d);if(wake)await this.wake();return {ok:true};};
@@ -145,6 +161,8 @@ export class PipWorld extends DurableObject{
   if(path==='/pause'){if(typeof body.paused!=='boolean')throw Error('Invalid pause');advance(s,now);if(s.travel)holdTravel(s,now);s.paused=body.paused;s.updatedAt=now;s.revision++;this.write(d);if(!s.paused)await this.wake();return {ok:true,paused:s.paused};}
   if(path==='/rename'){if(!str(body.name,20))throw Error('Invalid name');s.name=body.name.trim();s.revision++;return done();}
   if(path==='/undo'){const u=this.undo();if(!u)throw Error('No previous version yet');const q=this.ctx.storage.sql,prior=migrate(JSON.parse(q.exec('SELECT data FROM past WHERE id=?',u.id).toArray()[0].data));q.exec('DELETE FROM past WHERE id=?',u.id);prior.eco.at=now;prior.revision=s.revision+1;prior.paused=true;prior.updatedAt=now;prior.chat=s.chat;d.world=prior;return done();}
+  // agent only (not reachable from the app): send a bird to live on the island, or have one leave
+  if(path==='/friend'){if(body.leave){leave(s,String(body.leave),now);return done(true);}if(!str(body.text,300))throw Error('Say what sort of friend, 1-300 characters');if(s.mates.length>=MAX_MATES)throw Error('The island has all the birds it can take');d.friend={text:body.text.trim(),tries:0,nextTry:0,at:now};d.holdOff=0;return done(true);}
   if(path==='/export')return d;if(path==='/export-before')return {world:JSON.parse(this.ctx.storage.sql.exec("SELECT data FROM past WHERE kind='before-v6'").toArray()[0]?.data||'null')};
   throw Error('Unknown endpoint');
  }

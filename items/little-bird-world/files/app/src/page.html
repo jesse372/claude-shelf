@@ -67,7 +67,7 @@ body.ak:before{background:radial-gradient(60% 38% at 85% 0%,rgba(43,179,154,.30)
 .tune{display:flex;align-items:flex-end;gap:2px;height:64px;margin-bottom:12px}.tune i{flex:1;background:linear-gradient(180deg,#ffb347,#2bb39a);border-radius:3px;opacity:.75}.tune i.on{opacity:1;background:#fff}.tune i.rest{background:none}
 .ev{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--ak-line);font-size:14.5px;line-height:1.4}.ev:first-child{border-top:0}.ev time{color:var(--ak-low);font-size:12px;padding-top:2px}.ev small{display:block;color:var(--ak-low);font-size:12.5px;margin-top:2px}.ev.thought div,.ev.dream div{font-style:italic;color:var(--ak-mid)}.ev.said div{color:#ffc978}.ev.heard div{color:#8fe3cf}.ev.news div{font-weight:600}.ev.no div{color:var(--ak-low);text-decoration:none}
 .place-label.own{background:rgba(255,179,71,.9);color:#1b1205;font-weight:600}.place-label.machine{background:rgba(180,138,232,.85);color:#fff}.place-label.says{background:#fff;color:#1b1205;font-size:13px;white-space:normal;max-width:200px;text-align:center;border-radius:14px}
-.ev.grew div{color:#5ef0cf;font-weight:600}.ev.money div{color:#ffd27a}.ev.machine div{color:#cdb3f5}
+.ev.grew div{color:#5ef0cf;font-weight:600}.ev.friend div{color:#9fd8ff}.ev.money div{color:#ffd27a}.ev.machine div{color:#cdb3f5}
 .flow{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:2px 0 12px}.flow small{display:block;color:var(--ak-low);font-size:12.5px}.flow b{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}.flow .in,.bar b.in{color:#8fe3c0}.bar{display:grid;grid-template-columns:112px 1fr 64px;gap:10px;align-items:center;padding:8px 0;font-size:14px}.bar b{text-align:right;font-weight:500;font-variant-numeric:tabular-nums}.bar i{display:block;height:7px;border-radius:9px;background:rgba(255,255,255,.07);overflow:hidden}.bar u{display:block;height:100%;border-radius:9px;background:#ffb347}.bar u.in{background:#2bb39a}
 .mk{display:grid;grid-template-columns:1fr 64px 64px 62px;gap:8px;align-items:center;padding:11px 0;border-top:1px solid var(--ak-line);font-size:14.5px}.mk:first-child{border-top:0;color:var(--ak-low);font-size:12px;padding:4px 0 8px}.mk>*{text-align:right;font-variant-numeric:tabular-nums}.mk>:first-child{text-align:left}.mk .hi{color:#ffc978;font-weight:600}.mk .lo{color:#8fe3cf}.mk svg{width:62px;height:22px;display:block}
 .led{display:grid;grid-template-columns:1fr auto;gap:10px;padding:9px 0;border-top:1px solid var(--ak-line);font-size:14px}.led:first-child{border-top:0}.led b{font-variant-numeric:tabular-nums;font-weight:600}.led b.in{color:#8fe3cf}.led small{display:block;color:var(--ak-low);font-size:12px;margin-top:2px}
@@ -177,7 +177,7 @@ textarea.ak-input,input.ak-input{font-family:inherit}textarea.ak-input{min-heigh
 
 <script type="module">
 const $=s=>document.querySelector(s),el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
-let CITY=null,mapKey='',TOWN=[],ITEMS={},NEARV=6.5,SCALE=2,S=null,H={},U=null,undoOk=false,world=null,tab='home',diaryView='diary',fast=0,seenChat=Number(localStorage.getItem('pip_seen_chat')||0),failed=0;
+let chatSig='',shownPip=0,CITY=null,mapKey='',TOWN=[],ITEMS={},NEARV=6.5,SCALE=2,S=null,H={},U=null,undoOk=false,world=null,tab='home',diaryView='diary',fast=0,seenChat=Number(localStorage.getItem('pip_seen_chat')||0),failed=0;
 const ICON={chev:'<svg class="ak-chev ak-i" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>'};
 
 /* ---------- small helpers ---------- */
@@ -225,19 +225,23 @@ function render(){
   const th=$('#thought'),talking=S.saying&&S.saying.until>Date.now();th.className='';th.textContent=talking?S.saying.text:S.thought;$('#bubble').classList.toggle('said',!!talking);$('#doingT').textContent=doing();$('#doingPill').firstElementChild.style.background=H.thinking?'var(--ak-amber)':'';
   const nb=$('#needbar');nb.replaceChildren();for(const [k,label] of NEEDS){const v=Math.round((S.needs[k]||0)*100),c=el('div');c.append(el('span','',label));const bar=el('div','ak-bar'+(v<25?' low':'')),f=el('i');f.style.width=Math.max(4,v)+'%';bar.append(f);c.append(bar);nb.append(c);}
   findBtn();$('#thoughtWhen').textContent=talking?'Out loud':H.asleep?'Dreaming':S.lastDecision?'Thinking · '+ago(S.lastDecision):'';
-  $('#nowDoing').textContent=doing();const at=here();$('#nowWhen').textContent=(S.pal?S.pal.name+' '+S.pal.line:'')+(S.plan&&S.plan.length?' · '+S.plan.length+(S.plan.length===1?' more thing planned':' more things planned'):'');
+  $('#nowDoing').textContent=doing();const at=here();$('#nowWhen').textContent=(S.pal?S.pal.name+' '+S.pal.line:'')+(S.mates||[]).map(m=>' · '+m.name+' is '+m.label).join('')+(S.plan&&S.plan.length?' · '+S.plan.length+(S.plan.length===1?' more thing planned':' more things planned'):'');
   $('#stShells').textContent=num(Math.floor(S.shells));$('#stBag').textContent=S.bag.reduce((n,b)=>n+b.n,0);$('#stPlaces').textContent=TOWN.filter(p=>p.id!=='home'&&(S.visits||{})[p.id]).length+' of '+Math.max(0,TOWN.length-1);
   $('#goal').textContent=S.goal||'Still deciding what to make of his island';
   const n=$('#needs');n.replaceChildren();for(const [k,label] of NEEDS){const v=Math.round((S.needs[k]||0)*100),r=el('div','need');r.append(el('span','',label));const bar=el('div','ak-bar'+(v<25?' low':'')),i=el('i');i.style.width=Math.max(3,v)+'%';bar.append(i);r.append(bar,el('b','',v+'%'));n.append(r);}
   fill($('#lately'),S.feed.slice(0,14).map(ev),'Nothing has happened yet.');
  }
  if(tab==='talk'){
-  const box=$('#msgs'),atEnd=innerHeight+scrollY>=document.body.scrollHeight-80;box.replaceChildren();
+  // Only redrawn when something in it changed: redrawing every few seconds emptied the page for a moment and threw the reader back to the top.
+  const box=$('#msgs'),atEnd=innerHeight+scrollY>=document.body.scrollHeight-400,y=scrollY,lastC=S.chat.at(-1),sig=JSON.stringify([S.chat.length,lastC&&lastC.id,lastC&&lastC.text,lastC&&lastC.at,S.paused,H.runnerOnline,U&&U.neurons>U.cap-60,openAsks.map(a=>[a.id,a.status,a.note,a.item,a.shells])]);
+  if(sig!==chatSig){const first=!chatSig;chatSig=sig;box.replaceChildren();let newest=null;
   if(!S.chat.length)box.append(empty('Say hello. He answers in a few seconds.'));
-  for(const c of S.chat){const m=el('div','msg '+(c.gift?'gift':c.from==='pip'?'pip':'me'),(c.postcard?'Postcard from the Post Office: ':c.present?'A present: ':'')+c.text);if(!c.gift)m.append(el('small','',clock(c.at)+(Date.now()-c.at>86400000?' · '+ago(c.at):'')));box.append(m);}
+  for(const c of S.chat){const m=el('div','msg '+(c.gift?'gift':c.from==='pip'?'pip':'me'),(c.postcard?'Postcard from the Post Office: ':c.present?'A present: ':'')+c.text);if(!c.gift)m.append(el('small','',clock(c.at)+(Date.now()-c.at>86400000?' · '+ago(c.at):'')));box.append(m);if(c.from==='pip')newest=[m,c.at];}
   const last=S.chat.at(-1);if(last&&last.from==='jesse'){const slow=U&&U.neurons>U.cap-60;box.append(el('div','msg wait',S.paused?'Pip is paused. Switch him back on in Mind.':slow?'He has used up his free thinking for today. He will answer after 8 tomorrow morning.':!H.runnerOnline?'He is not answering right now. He will when he is back.':'Pip is thinking…'));}
   for(const a of openAsks)box.append(askCard(a,'He is asking you for something'));
-  if(atEnd)scrollTo(0,document.body.scrollHeight);markSeen();
+  // at the end of the chat you follow it down and something new from Pip is brought into view; anywhere else the page stays where you were reading
+  // (a long answer starts at its first line, not its last, even with the keyboard up)
+  if(atEnd||first){scrollTo(0,document.body.scrollHeight);if(newest&&newest[1]>shownPip&&!first){const top=newest[0].getBoundingClientRect().top-(window.visualViewport?visualViewport.offsetTop:0)-12;if(top<0)scrollBy(0,top);}}else scrollTo(0,y);if(newest)shownPip=newest[1];}markSeen();
  }
  if(tab==='asks'){
   $('#askBig').textContent=openAsks.length;$('#askTag').textContent=S.asks.length+' asked so far';$('#askSub').textContent=openAsks.length?'Tap a request to answer it. He remembers what you say.':'Nothing waiting. Pip asks when he wants something.';
