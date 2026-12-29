@@ -1,0 +1,27 @@
+{
+  "slug": "ad-library-sweep",
+  "title": "Ad Library Sweep",
+  "emoji": "🔎",
+  "type": "tool",
+  "summary": "Pulls the long-running ads in any industry from Meta's public Ad Library, so you can see what competitors keep paying for. No login needed.",
+  "how_to_use": "Edit the search list in sweep.mjs, then run ./launch.sh adlib 9377, node sweep.mjs and python3 parse.py. Ask Claude to read all.json and pick out the patterns.",
+  "requires": "A Mac with Google Chrome, Node 22+ and Python 3.",
+  "tags": [
+    "ads",
+    "research"
+  ],
+  "link": "",
+  "created": "2026-12-29T05:42:51+00:00",
+  "updated": "2026-12-29T05:42:51+00:00",
+  "version": 1,
+  "useful": 3,
+  "files": [
+    "README.md",
+    "cdp.mjs",
+    "data/.gitkeep",
+    "launch.sh",
+    "parse.py",
+    "sweep.mjs"
+  ],
+  "zip": "items/ad-library-sweep/ad-library-sweep.zip"
+}

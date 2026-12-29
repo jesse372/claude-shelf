@@ -1,8 +1,36 @@
 {
   "title": "Jesse's Claude Shelf",
   "site": "https://jesse372.github.io/claude-shelf/",
-  "updated": "2026-12-28T19:15:29+00:00",
+  "updated": "2026-12-29T05:42:51+00:00",
   "items": [
+    {
+      "slug": "ad-library-sweep",
+      "title": "Ad Library Sweep",
+      "emoji": "🔎",
+      "type": "tool",
+      "summary": "Pulls the long-running ads in any industry from Meta's public Ad Library, so you can see what competitors keep paying for. No login needed.",
+      "how_to_use": "Edit the search list in sweep.mjs, then run ./launch.sh adlib 9377, node sweep.mjs and python3 parse.py. Ask Claude to read all.json and pick out the patterns.",
+      "requires": "A Mac with Google Chrome, Node 22+ and Python 3.",
+      "tags": [
+        "ads",
+        "research"
+      ],
+      "link": "",
+      "created": "2026-12-29T05:42:51+00:00",
+      "updated": "2026-12-29T05:42:51+00:00",
+      "version": 1,
+      "useful": 3,
+      "files": [
+        "README.md",
+        "cdp.mjs",
+        "data/.gitkeep",
+        "launch.sh",
+        "parse.py",
+        "sweep.mjs"
+      ],
+      "zip": "items/ad-library-sweep/ad-library-sweep.zip",
+      "install_prompt": "Please set up \"Ad Library Sweep\" from my friend's Claude Shelf.\n1. Download https://jesse372.github.io/claude-shelf/items/ad-library-sweep/ad-library-sweep.zip and unzip it to ~/claude-shelf/ad-library-sweep/\n2. Read the files first and tell me if anything looks risky, needs an API key, or costs money. Ask me before installing anything system-wide.\n3. Get it working on my machine and show me how to use it.\nHis notes: Edit the search list in sweep.mjs, then run ./launch.sh adlib 9377, node sweep.mjs and python3 parse.py. Ask Claude to read all.json and pick out the patterns."
+    },
     {
       "slug": "search-console-cli",
       "title": "Search Console CLI",
