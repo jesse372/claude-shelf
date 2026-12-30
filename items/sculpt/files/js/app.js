@@ -2,7 +2,7 @@
 import { $, $$, photos, S, toast, emit, on, newEdit, isEdited, visiblePhotos, loadJSON, saveJSON, busy } from './state.js';
 import { fileKind, loadPreview } from './io.js';
 import { initCull, renderGrid, updateCard, scoreShoot, analyzePhoto, cullKey, select, isLoupeOpen, closeLoupe } from './cull.js';
-import { initEditor, openInEditor, editorKeys, onEnterEdit, current } from './editor.js';
+import { initEditor, openInEditor, editorKeys, onEnterEdit, current, refreshEdit } from './editor.js';
 import { initExport, openExport } from './exporter.js';
 import { initAutopilot } from './autopilot.js';
 import * as J from './jobs.js';
@@ -495,5 +495,5 @@ const startJob = startId ? await J.getJob(startId).catch(() => null) : null;
 if (startJob) await enterJob(startJob);
 else { document.body.classList.add('home'); updateHeader(); setMode('cull'); showHome(); }
 // Automation hook for the self-check script.
-window.__sculpt = { addFiles, photos, S, setMode, get cur() { return current(); }, emit, get job() { return job; },
+window.__sculpt = { addFiles, photos, S, setMode, get cur() { return current(); }, emit, finishApply: () => refreshEdit(), get job() { return job; },
   get analysis() { return workerOff ? 'page' : worker ? 'worker' : 'not started'; } };

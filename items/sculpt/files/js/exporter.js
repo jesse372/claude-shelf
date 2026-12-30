@@ -5,6 +5,10 @@ import { loadPhoto, renderer, current, openInEditor } from './editor.js';
 import { addExif } from './io.js';
 import { inspect, saferEdit } from './safety.js';
 import { recordExample } from './style-store.js';
+import { cropCanvas, cropIsWhole } from './pro.js';
+
+// a hand crop (Finish > Crop) is applied to the finished render, here, so everything upstream stays in photo space
+let activeCrop = null;
 
 function chosen(which) {
   if (which === 'current') return S.current ? [S.current] : [];
@@ -43,6 +47,13 @@ async function writeOut(dir, name, blob) {
 }
 
 async function renderJpeg(maxSide, quality) {
+  if (activeCrop) {
+    renderer.draw({ split: -1 });
+    const W = activeCrop.w * renderer.w, H = activeCrop.h * renderer.h, s = maxSide && Math.max(W, H) > maxSide ? maxSide / Math.max(W, H) : 1;
+    const c = cropCanvas(renderer.canvas, activeCrop, s);
+    renderer.draw();
+    return c.convertToBlob({ type: 'image/jpeg', quality });
+  }
   const blob = await renderer.exportBlob('image/jpeg', quality);
   const W = renderer.w, H = renderer.h;
   if (!maxSide || Math.max(W, H) <= maxSide) return blob;
@@ -69,6 +80,12 @@ function encodeInWorker(bmp, quality) {
 /** A snapshot of the finished render (full size or scaled to maxSide), for the background encoder. */
 async function snapshot(maxSide) {
   renderer.draw({ split: -1 });
+  if (activeCrop) {
+    const W = activeCrop.w * renderer.w, H = activeCrop.h * renderer.h, s = maxSide && Math.max(W, H) > maxSide ? maxSide / Math.max(W, H) : 1;
+    const c = cropCanvas(renderer.canvas, activeCrop, s);
+    renderer.draw();
+    return c.transferToImageBitmap();
+  }
   const W = renderer.w, H = renderer.h, s = maxSide && Math.max(W, H) > maxSide ? maxSide / Math.max(W, H) : 1;
   const bmp = await (s < 1 ? createImageBitmap(renderer.canvas, { resizeWidth: Math.round(W * s), resizeHeight: Math.round(H * s), resizeQuality: 'high' }) : createImageBitmap(renderer.canvas));
   renderer.draw();
@@ -82,6 +99,9 @@ async function snapshot(maxSide) {
  * The check always measures the real JPEG (the raw render reads up to ~1 L* different on a white dress). */
 export async function exportOne(p, { dir, maxSide = 0, quality = 0.92, suffix = '', used = new Set(), safety = false, onSaved = null, defer = false, name = null, prior = null }) {
   if (!(await loadPhoto(p, { interactive: false }))) throw new Error('could not open');
+  // a photo cropped by hand has been looked at: it skips the hands-off safety check (which measures in photo space)
+  activeCrop = p.edit.pro && !cropIsWhole(p.edit.pro.crop) ? p.edit.pro.crop : null;
+  if (activeCrop) { safety = false; prior = null; }
   let first = 1;
   if (safety && prior) {                                 // a deferred check found problems: its gentler edit, then check again
     p.safety = { fixed: prior.problems.map((x) => x.msg), attempts: 1 };

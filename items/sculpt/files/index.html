@@ -174,8 +174,10 @@
     </div>
   </section>
   <aside class="panel">
+    <canvas id="histo" class="histo" width="560" height="120" aria-label="Brightness spread of this photo"></canvas>
     <nav class="tabs seg">
       <button data-tab="colour" class="on"><svg class="ic"><use href="#i-palette"/></svg>Colour</button>
+      <button data-tab="finish"><svg class="ic"><use href="#i-sliders"/></svg>Finish</button>
       <button data-tab="retouch"><svg class="ic"><use href="#i-face"/></svg>Retouch</button>
       <button data-tab="shape"><svg class="ic"><use href="#i-figure"/></svg>Shape</button>
     </nav>
@@ -206,6 +208,48 @@
         <button id="btnSetLook" class="wide ghost" title="Save this photo's temperature, tint, vibrance, saturation & clarity as your colour look">Use this photo's colour as my look</button>
         <input id="teachInput" type="file" multiple hidden accept="image/*,.heic,.heif,.dng,.cr2,.cr3,.nef,.arw,.raf">
       </details>
+    </div>
+    <div id="pane-finish" class="pane" hidden>
+      <div class="card">
+        <div class="section-title">Tone curve</div>
+        <div class="seg curve-ch">
+          <button type="button" data-curve-ch="all" class="on">All</button><button type="button" data-curve-ch="r">Red</button><button type="button" data-curve-ch="g">Green</button><button type="button" data-curve-ch="b">Blue</button>
+        </div>
+        <canvas id="curveCv" class="curve"></canvas>
+        <p class="muted small">Click the line to add a point and drag to bend it. Double-click a point to remove it.</p>
+        <button id="btnCurveReset" class="ghost wide">Straighten this curve</button>
+      </div>
+      <div class="card">
+        <div class="section-title">Colour mixer <span id="mixBandLabel" class="muted"></span></div>
+        <div id="mixBands" class="mix-bands"></div>
+        <div id="mixSliders"></div>
+        <button id="btnMixReset" class="ghost wide">Reset mixer</button>
+      </div>
+      <div class="card">
+        <div class="section-title">Effects</div>
+        <div id="fxSliders"></div>
+      </div>
+      <div class="card">
+        <div class="section-title">Crop &amp; straighten</div>
+        <div class="row">
+          <button type="button" data-tool="crop">Crop</button>
+          <select id="cropAspect" title="Shape of the crop">
+            <option value="free">Any shape</option><option value="original">Same as photo</option><option value="1:1">Square</option>
+            <option value="4:5">4 : 5</option><option value="5:4">5 : 4</option><option value="2:3">2 : 3</option><option value="3:2">3 : 2</option>
+            <option value="16:9">16 : 9</option><option value="9:16">9 : 16</option>
+          </select>
+        </div>
+        <label class="sl"><span>Straighten <em id="vAngle">0.0°</em></span><input id="cropAngle" type="range" min="-45" max="45" step="0.1" value="0"></label>
+        <div class="row"><button id="btnCropReset" class="ghost">Remove crop</button><button id="btnCropDone" class="ghost">Done</button></div>
+      </div>
+      <div class="card">
+        <div class="section-title">Areas</div>
+        <p id="areaHint" class="muted small"></p>
+        <div class="row"><button type="button" data-tool="gradient">Gradient</button><button type="button" data-tool="spot">Spot</button></div>
+        <div id="areaList" class="area-list"></div>
+        <div id="areaSliders" hidden></div>
+      </div>
+      <button id="btnFinishReset" class="ghost wide">Reset curve, mixer and effects</button>
     </div>
     <div id="pane-retouch" class="pane" hidden>
       <div class="card">
@@ -241,6 +285,7 @@
         <label class="check"><input type="checkbox" data-sync="dev" checked> Colour</label>
         <label class="check"><input type="checkbox" data-sync="ret" checked> Retouch</label>
         <label class="check"><input type="checkbox" data-sync="shape"> Shape</label>
+        <label class="check"><input type="checkbox" data-sync="pro" checked> Finish</label>
       </div>
       <div class="row">
         <select id="syncTarget"><option value="picks">All picks</option><option value="all">All except rejects</option><option value="selected">Selected in Cull</option></select>

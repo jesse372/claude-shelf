@@ -1,6 +1,7 @@
 // Shared app state + tiny UI helpers.
 import { DEFAULT_DEV } from './render.js';
 import { SLIDERS } from './warp.js';
+import { newPro, proEdited } from './pro.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -24,12 +25,13 @@ export function newEdit() {
     ret: { ...DEFAULT_RET, ...(d.ret || {}) },
     shape: { ...zeroShape(), ...(d.shape || loadJSON('sculpt.default', {})) },
     look: d.look || null,
+    pro: { ...newPro(), ...structuredClone(d.pro || {}) },
   };
 }
 
 export const isEdited = (p) =>
   Object.values(p.edit.dev).some(Boolean) || Object.values(p.edit.ret).some(Boolean) ||
-  Object.values(p.edit.shape).some(Boolean) || !!p.edit.look || !!p.manualDirty || (p.patches && p.patches.length > 0);
+  Object.values(p.edit.shape).some(Boolean) || !!p.edit.look || proEdited(p.edit) || !!p.manualDirty || (p.patches && p.patches.length > 0);
 
 // ------------------------------------------------------------------ events
 const bus = new EventTarget();

@@ -78,7 +78,7 @@ _qc_notify() {
 eval "$(declare -f _qc_summarize | sed '1s/_qc_summarize/_qc_summarize_base/')"
 _qc_summarize() {
   local name f l red="" back=""
-  for f in "${QC_FAILED[@]}"; do red="$red ${f%% *}"; done           # entries are "label — reason"
+  for f in ${QC_FAILED[@]+"${QC_FAILED[@]}"}; do red="$red ${f%% *}"; done           # entries are "label — reason"
   for name in "${QC_NAME[@]}"; do
     case " $red " in *" $name "*) continue;; esac
     [ -f "$G/state/alert-$name" ] || continue

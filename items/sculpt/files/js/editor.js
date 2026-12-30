@@ -11,6 +11,8 @@ import { buildSkinMask } from './skin.js';
 import { removeStroke, initInpaint, isModelReady } from './inpaint.js';
 import { decodeFull, loadPreview } from './io.js';
 import { analyzeFaces } from './detect.js';
+import { initFinish, syncFinishUI, finishParams, finishPointerDown, finishPointerMove, finishPointerUp, drawFinishOverlay, FINISH_TOOLS, viewBox, showsCrop, scheduleHisto, leaveFinishTool } from './finish.js';
+import { pro, proLook, applyProLook, fromCrop } from './pro.js';
 import { $, $$, photos, S, toast, busy, emit, on, isEdited, visiblePhotos, saveJSON, loadJSON, DEFAULT_RET, zeroShape } from './state.js';
 
 // ------------------------------------------------------------------ definitions
@@ -74,7 +76,9 @@ export function initEditor() {
     if (!cur || !sel.value) return;
     beginEdit();
     const look = sel.value.startsWith('my:') ? loadJSON('sculpt.looks', {})[sel.value.slice(3)] : LOOKS[sel.value];
-    cur.photo.edit.dev = { ...DEFAULT_DEV, ...look };
+    const { pro: finish, ...dev } = look;
+    cur.photo.edit.dev = { ...DEFAULT_DEV, ...dev };
+    if (finish) applyProLook(cur.photo.edit, finish);        // my looks also carry the curve, mixer and effects
     sel.value = '';
     applyEdit();
   };
@@ -83,7 +87,7 @@ export function initEditor() {
     const name = prompt('Name this look (saved on this computer):');
     if (!name) return;
     const mine = loadJSON('sculpt.looks', {});
-    mine[name] = { ...cur.photo.edit.dev };
+    mine[name] = { ...cur.photo.edit.dev, pro: proLook(cur.photo.edit) };
     saveJSON('sculpt.looks', mine);
     fillLooks();
     toast(`Saved look “${name}”.`);
@@ -99,7 +103,7 @@ export function initEditor() {
   };
   $('#btnSaveDefault').onclick = () => {
     if (!cur) return;
-    saveJSON('sculpt.defaults', { dev: cur.photo.edit.dev, ret: cur.photo.edit.ret, shape: cur.photo.edit.shape, look: cur.photo.edit.look });
+    saveJSON('sculpt.defaults', { dev: cur.photo.edit.dev, ret: cur.photo.edit.ret, shape: cur.photo.edit.shape, look: cur.photo.edit.look, pro: proLook(cur.photo.edit) });
     toast('Saved — newly added photos will start with these settings.');
   };
   $('#btnClearManual').onclick = () => {
@@ -110,6 +114,7 @@ export function initEditor() {
   };
   for (const b of $$('[data-tab]')) b.onclick = () => showTab(b.dataset.tab);
   for (const b of $$('[data-tool]')) b.onclick = () => setTool(b.dataset.tool);
+  $('#brushSize').parentElement.hidden = true; $('#brushStrRow').hidden = true;      // the hand needs no brush
   const showVals = () => { $('#vSize').textContent = $('#brushSize').value + 'px'; $('#vStr').textContent = $('#brushStr').value + '%'; };
   $('#brushSize').oninput = showVals; $('#brushStr').oninput = showVals; showVals();
   $('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo;
@@ -125,6 +130,7 @@ export function initEditor() {
   $('#removeQuality').value = localStorage.getItem('sculpt.removeQuality') || 'best';
   $('#removeQuality').onchange = (e) => localStorage.setItem('sculpt.removeQuality', e.target.value);
   $('#btnSync').onclick = syncSettings;
+  initFinish({ current: () => cur, renderer, beginEdit, applyEdit, scheduleApply, applyView, fitView, draw, setTool, toolNow: () => tool, viewScale: () => view.s });
   initViewport();
   on('flags', () => renderStrip());
   on('filter', () => renderStrip());
@@ -162,6 +168,7 @@ function syncSliderUI() {
     input.value = v;
     input.parentElement.querySelector('em').textContent = v > 0 && input.min < 0 ? '+' + v : v;
   }
+  syncFinishUI();
 }
 
 function showTab(t) {
@@ -169,6 +176,8 @@ function showTab(t) {
   for (const p of $$('.pane')) p.hidden = p.id !== 'pane-' + t;
   if (t === 'retouch' && tool !== 'remove' && tool !== 'hand') setTool('hand');
   if (t === 'shape' && tool === 'remove') setTool('hand');
+  if (t !== 'finish' && FINISH_TOOLS.includes(tool)) setTool('hand');
+  if (t === 'finish') syncFinishUI();
 }
 
 // ------------------------------------------------------------------ open / render
@@ -418,12 +427,15 @@ function applyParams() {
     renderer.vignette = 0;
     renderer.knee = 0.88;
   }
+  finishParams(renderer, cur.photo);
   renderer.params.skin = (e.ret.skin || 0) / 100;
   renderer.params.even = (e.ret.even || 0) / 100 * 0.8;
   renderer.params.chin = (e.shape.chin || 0) / 100;
 }
 
-function applyEdit() { syncSliderUI(); applyParams(); recomputeAuto(); }
+function applyEdit() { syncSliderUI(); applyParams(); recomputeAuto(); applyView(); }
+/** Re-read the current photo's settings after they were changed from outside the panel. */
+export function refreshEdit() { if (cur) applyEdit(); }
 
 let applyQueued = false, shapeDirty = false;
 function scheduleApply(shape) {
@@ -462,6 +474,7 @@ function draw() {
   if (!cur) return;
   renderer.draw({ split: holdingBefore ? 0 : compare ? split : -1 });
   drawOverlay();
+  scheduleHisto();
 }
 
 let markTimer;
@@ -497,7 +510,14 @@ function autoTone() {
 // ------------------------------------------------------------------ viewport: zoom/pan/tools
 const vp = () => $('#viewport');
 function applyView() {
-  $('#stage').style.transform = `translate(${view.tx}px, ${view.ty}px) scale(${view.s})`;
+  const st = $('#stage');
+  st.style.transform = `translate(${view.tx}px, ${view.ty}px) scale(${view.s})`;
+  if (cur) {
+    // a crop shows as a window onto the (turned) photo; while the crop tool is open the whole photo shows
+    const c = viewBox(cur.photo, tool);
+    st.style.width = c.w + 'px'; st.style.height = c.h + 'px';
+    $('#gl').style.transform = showsCrop(cur.photo, tool) ? `translate(${c.w / 2}px, ${c.h / 2}px) rotate(${-c.angle}rad) translate(${-c.cx}px, ${-c.cy}px)` : '';
+  }
   $('#zoomPct').textContent = cur ? Math.round(view.s * 100) + '%' : '—';
   drawOverlay();
 }
@@ -508,9 +528,10 @@ export function fitView() {
   // keep the photo clear of the floating tool bar at the bottom
   const tb = document.querySelector('.toolbar'), bottom = tb && tb.offsetHeight ? tb.offsetHeight + 28 : pad;
   const availH = r.height - pad - bottom;
-  view.s = Math.min((r.width - pad * 2) / cur.photo.w, availH / cur.photo.h);
-  view.tx = (r.width - cur.photo.w * view.s) / 2;
-  view.ty = pad + (availH - cur.photo.h * view.s) / 2;
+  const box = viewBox(cur.photo, tool);
+  view.s = Math.min((r.width - pad * 2) / box.w, availH / box.h);
+  view.tx = (r.width - box.w * view.s) / 2;
+  view.ty = pad + (availH - box.h * view.s) / 2;
   applyView();
 }
 function zoomAt(f, cx, cy) {
@@ -522,7 +543,8 @@ function zoomAt(f, cx, cy) {
 }
 function toImage(e) {
   const r = vp().getBoundingClientRect();
-  return { x: (e.clientX - r.left - view.tx) / view.s, y: (e.clientY - r.top - view.ty) / view.s, vx: e.clientX - r.left, vy: e.clientY - r.top };
+  const q = fromCrop(viewBox(cur.photo, tool), (e.clientX - r.left - view.tx) / view.s, (e.clientY - r.top - view.ty) / view.s);
+  return { x: q.x, y: q.y, vx: e.clientX - r.left, vy: e.clientY - r.top };
 }
 
 let drag = null, spaceDown = false, removing = null;
@@ -533,7 +555,7 @@ function showBrush(e) {
   const show = cur && brushTools.includes(tool) && !spaceDown;
   el.style.display = show ? 'block' : 'none';
   el.classList.toggle('remove', tool === 'remove');
-  vp().style.cursor = show ? 'none' : (spaceDown || tool === 'hand') ? (drag ? 'grabbing' : compare ? 'ew-resize' : 'grab') : 'default';
+  vp().style.cursor = show ? 'none' : (spaceDown || tool === 'hand') ? (drag ? 'grabbing' : compare ? 'ew-resize' : 'grab') : FINISH_TOOLS.includes(tool) ? 'crosshair' : 'default';
   if (!show || !e) return;
   const p = toImage(e), d = +$('#brushSize').value;
   el.style.left = p.vx + 'px'; el.style.top = p.vy + 'px';
@@ -559,6 +581,7 @@ function initViewport() {
     if (panning) drag = { mode: 'pan', x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty };
     else if (tool === 'hand' && compare) { drag = { mode: 'split' }; setSplit(p.x); }
     else if (tool === 'remove') { if (!removing) { drag = { mode: 'remove' }; removing = { pts: [p], r: brushRadius() }; drawOverlay(); } }
+    else if (FINISH_TOOLS.includes(tool)) { if (finishPointerDown(p)) drag = { mode: 'finish' }; }
     else if (cur.F) { beginEdit(); drag = { mode: tool, last: p }; if (tool === 'restore') stroke(p, p); }
     showBrush(e);
   });
@@ -568,6 +591,7 @@ function initViewport() {
     if (drag.mode === 'pan') { view.tx = drag.tx + e.clientX - drag.x; view.ty = drag.ty + e.clientY - drag.y; applyView(); }
     else if (drag.mode === 'split') setSplit(toImage(e).x);
     else if (drag.mode === 'remove') { removing.pts.push(toImage(e)); drawOverlay(); }
+    else if (drag.mode === 'finish') finishPointerMove(toImage(e));
     else { const p = toImage(e); stroke(drag.last, p); drag.last = p; }
   });
   const end = () => {
@@ -575,6 +599,7 @@ function initViewport() {
     drag = null; showBrush();
     if (was && was.mode === 'remove' && removing) runRemove();
     if (was && (was.mode === 'push' || was.mode === 'restore')) markEdited();
+    if (was && was.mode === 'finish') { finishPointerUp(); markEdited(); }
   };
   v.addEventListener('pointerup', end);
   v.addEventListener('pointercancel', end);
@@ -663,10 +688,14 @@ export function redo() { if (!cur || !cur.photo.redo.length) return; cur.photo.u
 
 // ------------------------------------------------------------------ tools, compare
 export function setTool(t) {
+  const was = tool;
+  if (FINISH_TOOLS.includes(was) && was !== t) leaveFinishTool(was);
   tool = t;
+  if ((was === 'crop') !== (t === 'crop') && cur) fitView();      // the crop tool shows the whole photo
+  $('#brushSize').parentElement.hidden = t === 'hand' || FINISH_TOOLS.includes(t);
   for (const b of $$('[data-tool]')) b.classList.toggle('on', b.dataset.tool === t);
   if (t !== 'hand' && compare) toggleCompare();
-  $('#brushStrRow').hidden = t === 'remove' || t === 'hand';
+  $('#brushStrRow').hidden = t === 'remove' || t === 'hand' || FINISH_TOOLS.includes(t);
   if (t === 'remove') {
     toast('Paint over the thing to remove (exit sign, blemish, stray hair…) and let go.');
     // warm up the models in the background so the first removal is quicker
@@ -699,6 +728,8 @@ function drawOverlay() {
   g.clearRect(0, 0, c.width, c.height);
   if (!cur || S.mode !== 'edit') return;
   g.setTransform(d * view.s, 0, 0, d * view.s, d * view.tx, d * view.ty);
+  { const c = viewBox(cur.photo, tool); g.translate(c.w / 2, c.h / 2); g.rotate(-c.angle); g.translate(-c.cx, -c.cy); }   // photo space
+  drawFinishOverlay(g, view.s);
   if (removing) {
     g.strokeStyle = 'rgba(255,60,90,.55)'; g.fillStyle = g.strokeStyle;
     g.lineCap = g.lineJoin = 'round'; g.lineWidth = removing.r * 2;
@@ -750,16 +781,16 @@ function syncSettings() {
   if (!cur) return;
   const parts = $$('[data-sync]:checked').map((c) => c.dataset.sync);
   const target = $('#syncTarget').value;
-  if (!parts.length) { toast('Tick what to copy (Colour / Retouch / Shape).'); return; }
+  if (!parts.length) { toast('Tick what to copy (Colour / Retouch / Shape / Finish).'); return; }
   const list = photos.filter((p) => p !== cur.photo && (target === 'all' ? p.flag !== -1 : target === 'picks' ? p.flag === 1 : S.selected.has(p.id)));
   for (const p of list) {
-    for (const k of parts) p.edit[k] = structuredClone(cur.photo.edit[k]);
+    for (const k of parts) { if (k === 'pro') applyProLook(p.edit, proLook(cur.photo.edit)); else p.edit[k] = structuredClone(cur.photo.edit[k]); }
     if (parts.includes('dev')) p.edit.look = cur.photo.edit.look ? { ...cur.photo.edit.look } : null;
     p.editedOnce = isEdited(p);
     emit('photo-updated', p);
   }
   renderStrip();
-  toast(`Copied ${parts.join(' + ')} to ${list.length} photo${list.length === 1 ? '' : 's'}. Hand edits and removals stay on this photo only.`, 5000);
+  toast(`Copied ${parts.map((k) => ({ dev: 'colour', ret: 'retouch', pro: 'finish' })[k] || k).join(' + ')} to ${list.length} photo${list.length === 1 ? '' : 's'}. Hand edits and removals stay on this photo only.`, 5000);
 }
 
 // ------------------------------------------------------------------ keys

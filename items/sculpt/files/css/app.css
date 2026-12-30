@@ -213,7 +213,8 @@ dl.keys dd { margin: 0; color: var(--muted); }
 /* calm neutral surround: bright cream would skew colour judgement */
 .viewport { position: relative; overflow: hidden; background: radial-gradient(ellipse at center, #e9e5df 0%, #d9d3cb 100%); touch-action: none; }
 .stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
-.stage canvas { display: block; box-shadow: 0 20px 50px rgba(23,19,15,.22), 0 2px 6px rgba(23,19,15,.12); }
+.stage { overflow: hidden; box-shadow: 0 20px 50px rgba(23,19,15,.22), 0 2px 6px rgba(23,19,15,.12); }
+.stage canvas { display: block; transform-origin: 0 0; }
 .overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .brush { position: absolute; border: 1.5px solid rgba(255,255,255,.95); border-radius: 50%; pointer-events: none;
   box-shadow: 0 0 0 1px rgba(0,0,0,.45); display: none; transform: translate(-50%, -50%); }
@@ -458,3 +459,82 @@ a.icon-btn { text-decoration: none; }
 .cull-moment .g { position: absolute; left: 4px; top: 3px; font-size: 10px; font-style: normal; background: rgba(40,120,60,.85); color: #fff; padding: 0 4px; border-radius: 3px; }
 .cull-moment.grp { border-color: rgba(40,120,60,.6); }
 .cull-count.warn { color: #c0392b; font-weight: 600; }
+
+/* ---------------------------------------------------------------- finish tools */
+.histo { display: block; width: 100%; height: 60px; margin-bottom: 12px; background: var(--paper); border: 1px solid var(--line); }
+.curve { display: block; width: 100%; aspect-ratio: 1; margin: 10px 0 8px; background: var(--cream); border: 1px solid var(--line); touch-action: none; cursor: crosshair; }
+.curve-ch { display: flex; }
+.curve-ch > button { flex: 1; padding: 7px 4px; }
+.mix-bands { display: flex; justify-content: space-between; gap: 4px; margin: 12px 0 4px; }
+.mix-dot { --dot: #888; width: 24px; height: 24px; padding: 0; border-radius: 50%; background: var(--dot); border: 2px solid var(--paper);
+  box-shadow: 0 0 0 1px var(--line2); flex: none; position: relative; }
+.mix-dot:hover:not(:disabled) { border-color: var(--paper); box-shadow: 0 0 0 1px var(--ink-soft); }
+.mix-dot.on { box-shadow: 0 0 0 1.5px var(--ink); background: var(--dot); border-color: var(--paper); }
+.mix-dot.set::after { content: ''; position: absolute; left: 50%; bottom: -8px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--ink); }
+.area-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.area-list:empty { display: none; }
+.area-chip { display: inline-flex; align-items: center; border: 1px solid var(--line2); background: var(--paper); }
+.area-chip.on { border-color: var(--ink); background: var(--bone); }
+.area-chip button { padding: 7px 8px; }
+.area-chip .del { color: var(--muted); padding-left: 4px; }
+.panel .tabs { display: flex; }
+.panel .tabs > button { flex: 1 1 0; min-width: 0; padding-left: 2px; padding-right: 2px; justify-content: center; letter-spacing: .14em; gap: 5px; }
+.panel .tabs > button .ic { width: 13px; height: 13px; flex: none; }
+
+/* ---------------------------------------------------------------- the desk: dark, neutral, compact (inside a job) */
+/* Colour is judged against neutral grey, so the working screens carry no warm tint; the home page keeps the cream brand. */
+body.in-job {
+  --cream: #1b1b1d; --bone: #2b2b2e; --sand: #3d3d42; --paper: #232326;
+  --ink: #f1f1f2; --ink-soft: #cdcdd1; --muted: #92929a; --faint: #6c6c74;
+  --line: #303034; --line2: #46464c;
+  --pick: #7fbf8f; --pick-bg: rgba(127,191,143,.14); --reject: #e8879f; --reject-bg: rgba(232,135,159,.13);
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 28px rgba(0,0,0,.35);
+  --shadow-lg: 0 30px 80px rgba(0,0,0,.6);
+  color-scheme: dark;
+}
+body.in-job header { height: 52px; padding: 0 16px; }
+body.in-job .viewport { background: #3a3a3c; }
+body.in-job .stage { box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 18px 50px rgba(0,0,0,.45); }
+body.in-job .toolbar, body.in-job .zoombar { background: rgba(27,27,29,.9); border-color: #000; }
+body.in-job .toolbar > button:hover:not(:disabled), body.in-job button.ghost:hover:not(:disabled) { background: rgba(255,255,255,.07); }
+body.in-job .card-photo .img, body.in-job #cullInfo .info-img, body.in-job .thumb, body.in-job .profiles button .lp { background: #2b2b2e; }
+body.in-job select { background-color: var(--paper); }
+body.in-job dialog { background: var(--paper); color: var(--ink); border: 1px solid var(--line2); }
+body.in-job dialog::backdrop { background: rgba(0,0,0,.6); }
+body.in-job input[type=text], body.in-job input[type=date] { background: var(--cream); color: var(--ink); border-color: var(--line2); }
+
+/* edit screen: more photo, tighter controls */
+body.in-job .edit { grid-template-columns: 96px 1fr 316px; }
+body.in-job .strip { padding: 8px; background: #151517; }
+body.in-job .thumb { width: 80px; height: 60px; margin-bottom: 6px; opacity: .6; outline-offset: 1px; }
+body.in-job .thumb.sel { outline: 2px solid var(--ink); }
+body.in-job .edit .panel { padding: 0; background: var(--paper); border-left-color: #000; }
+body.in-job .edit .histo { height: 76px; margin: 0; border: 0; border-bottom: 1px solid var(--line); background: #151517; }
+body.in-job .edit .tabs { margin: 0; position: sticky; top: 0; z-index: 2; background: var(--paper); }
+body.in-job .edit .tabs > button { padding-top: 11px; padding-bottom: 11px; }
+body.in-job .edit .card { margin: 0; padding: 12px 14px 14px; border: 0; border-bottom: 1px solid var(--line); background: transparent; }
+body.in-job .edit .section-title, body.in-job .edit .group-title { font-size: 9.5px; letter-spacing: .22em; color: var(--muted); margin: 10px 0 6px; }
+body.in-job .edit .card > .section-title:first-child { margin-top: 0; }
+/* one line per slider: name, track, number */
+body.in-job .edit .sl { display: grid; grid-template-columns: 84px 1fr; align-items: center; column-gap: 10px; margin: 3px 0; position: relative; padding-right: 38px; }
+body.in-job .edit .sl > span { display: contents; font-size: 12px; color: var(--ink-soft); }
+body.in-job .edit .sl > span > em { position: absolute; right: 0; top: 50%; transform: translateY(-50%); min-width: 34px; font-size: 11.5px; color: var(--ink-soft); }
+body.in-job .edit .sl > input[type=range] { grid-column: 2; grid-row: 1; height: 22px; margin: 0; }
+body.in-job .edit .sl > select { grid-column: 2; }
+body.in-job .edit input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--line2); }
+body.in-job .edit input[type=range]::-webkit-slider-thumb { width: 11px; height: 11px; margin-top: -4.5px; background: var(--ink); border: 0; box-shadow: 0 0 0 2px var(--paper); }
+body.in-job .edit input[type=range]::-moz-range-track { height: 2px; background: var(--line2); }
+body.in-job .edit input[type=range]::-moz-range-thumb { width: 11px; height: 11px; background: var(--ink); border: 0; }
+body.in-job .edit .panel button, body.in-job .edit .panel select { padding: 7px 10px; font-size: 11.5px; }
+body.in-job .edit .panel p.small { font-size: 11.5px; line-height: 1.45; margin: 6px 0; }
+body.in-job .edit .row { margin-top: 8px; gap: 6px; }
+body.in-job .edit .curve { background: #151517; border-color: var(--line); margin: 8px 0 6px; }
+body.in-job .edit .mix-bands { margin: 6px 0 12px; }
+body.in-job .edit .mix-dot { width: 22px; height: 22px; border-color: var(--paper); }
+body.in-job .edit .panel > button.wide { margin: 10px 14px; width: calc(100% - 28px); }
+body.in-job .edit .panel > details.card { padding-top: 10px; padding-bottom: 10px; }
+body.in-job .edit .blurb { font-size: 13px; min-height: 0; }
+body.in-job .edit .profiles { gap: 8px; }
+body.in-job main { height: calc(100% - 52px); }
+body.in-job .empty { inset: 52px 0 0 0; }
+body.in-job .edit .profiles button .ln { white-space: normal; overflow: visible; line-height: 1.3; letter-spacing: .08em; font-size: 9.5px; padding-top: 6px; }

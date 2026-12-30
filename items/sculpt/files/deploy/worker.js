@@ -171,6 +171,18 @@ export default {
       await env.STYLE.put('style', JSON.stringify(cur));
       return isolate(new Response(JSON.stringify({ ok: true, n: cur.examples.length }), { headers: { 'Content-Type': 'application/json' } }));
     }
+    // Fixed photos for the cull app (tools/cull-app/fixed.py) also live in KV, so a fix shows in the Fixed tab in seconds.
+    const fx = req.method === 'GET' && url.pathname.match(/^\/review\/cull\/([\w-]+)\/(f\/[\w.-]+\.jpg|check\/fixed\.json)$/);
+    if (fx) {
+      const v = await env.STYLE.get('cullfix:' + fx[1] + '/' + fx[2], 'arrayBuffer');
+      if (v) return isolate(new Response(v, { headers: { 'Content-Type': fx[2].endsWith('.json') ? 'application/json' : 'image/jpeg' } }), { noStore: true });
+    }
+    // Cull app page lives in KV so a change goes live in seconds (tools/cull-app/push.sh),
+    // without re-uploading the photo bundle. Falls back to the bundled copy.
+    if (req.method === 'GET' && (url.pathname === '/review/cull/app/' || url.pathname === '/review/cull/app/index.html')) {
+      const h = await env.STYLE.get('cullapp:index');
+      if (h) return isolate(new Response(h, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }), { noStore: true });
+    }
     const res = await env.ASSETS.fetch(req);
     // app code always fresh; big AI files cache for a week
     const big = /\/vendor\//.test(url.pathname);

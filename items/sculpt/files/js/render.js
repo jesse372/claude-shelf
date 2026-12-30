@@ -36,6 +36,14 @@ uniform bool uLutOn, uLutSkinOn;
 uniform float uGrain;
 uniform float uVignette;
 uniform float uKnee;       // highlight shoulder start (gamma); learned profiles use a lower knee = more headroom
+// ---- finish tools (js/pro.js)
+uniform sampler2D uCurve;  // tone curve table, one row: rgb = each channel's output
+uniform bool uCurveOn, uMixOn;
+uniform vec3 uMix[8];      // colour mixer per hue band: hue shift (turns), saturation, brightness
+uniform int uAreaN;        // local areas: gradient / spot
+uniform vec4 uAreaA[4];    // gradient: start xy, end xy · spot: centre xy, radius, feather   (image pixels)
+uniform vec4 uAreaB[4];    // kind (0 gradient, 1 spot), brightness (stops), warmth, colour
+const float HC[8] = float[8](0.0, 30.0, 60.0, 120.0, 180.0, 230.0, 275.0, 320.0);
 const float LUT_N = 33.0;
 const vec3 LW = vec3(0.2126, 0.7152, 0.0722);
 
@@ -61,6 +69,59 @@ vec3 finish(vec3 l) {
   vec3 over = max(g - uKnee, 0.0);
   g = min(g, uKnee) + (1.0 - uKnee) * (1.0 - exp(-over / (1.0 - uKnee)));
   return g;
+}
+
+vec3 rgb2hsv(vec3 c) {
+  vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+  vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+  vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+  float d = q.x - min(q.w, q.y);
+  return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + 1e-10)), d / (q.x + 1e-10), q.x);
+}
+vec3 hsv2rgb(vec3 c) {
+  vec3 p = abs(fract(c.xxx + vec3(1.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0);
+  return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y);
+}
+// colour mixer: each hue band blends smoothly into its neighbours; greys are left alone
+vec3 mixer(vec3 c) {
+  vec3 hsv = rgb2hsv(c);
+  float h = hsv.x * 360.0;
+  vec3 adj = vec3(0.0);
+  for (int i = 0; i < 8; i++) {
+    float ce = HC[i], pr = HC[(i + 7) % 8], nx = HC[(i + 1) % 8];
+    float dn = mod(ce - pr + 360.0, 360.0), up = mod(nx - ce + 360.0, 360.0);
+    float a = mod(h - ce + 540.0, 360.0) - 180.0;          // signed distance from this band's centre
+    float w = a < 0.0 ? max(0.0, 1.0 + a / dn) : max(0.0, 1.0 - a / up);
+    adj += w * uMix[i];
+  }
+  float k = smoothstep(0.03, 0.18, hsv.y);
+  hsv.x = fract(hsv.x + adj.x * k + 1.0);
+  hsv.y = clamp(hsv.y * (1.0 + adj.y * k), 0.0, 1.0);
+  vec3 o = hsv2rgb(hsv);
+  // brightness by luminance, so a darker blue sky stays blue
+  float y = dot(o, LW);
+  float ny = clamp(y * exp2(adj.z * k), 0.0, 1.0);
+  return clamp(o * (ny / max(y, 1e-4)), 0.0, 1.0);
+}
+// local areas: a soft gradient or spot that brightens / warms / colours part of the photo
+vec3 areas(vec3 c) {
+  vec2 p = vUv * uSize;
+  for (int i = 0; i < 4; i++) {
+    if (i >= uAreaN) break;
+    vec4 A = uAreaA[i], B = uAreaB[i];
+    float m;
+    if (B.x < 0.5) { vec2 ab = A.zw - A.xy; m = 1.0 - smoothstep(0.0, 1.0, dot(p - A.xy, ab) / max(dot(ab, ab), 1.0)); }
+    else m = 1.0 - smoothstep(1.0 - clamp(A.w, 0.02, 1.0), 1.0, length(p - A.xy) / max(A.z, 1.0));
+    if (m <= 0.0) continue;
+    vec3 l = toLin(c) * exp2(B.y * m);
+    l *= vec3(exp(0.3 * B.z * m), 1.0, exp(-0.3 * B.z * m));
+    vec3 g = toGam(l);
+    vec3 over = max(g - 0.9, 0.0);
+    g = min(g, 0.9) + 0.1 * (1.0 - exp(-over / 0.1));
+    float y = dot(g, LW);
+    c = clamp(mix(vec3(y), g, 1.0 + B.w * m), 0.0, 1.0);
+  }
+  return c;
 }
 
 void main() {
@@ -130,11 +191,18 @@ void main() {
     // trained styles: skin gets its own learned colour (Jesse's skin rendering), blended by the skin map
     if (uLutSkinOn) { float m = texture(uSkinMask, src).r; if (m > 0.002) c = mix(c, texture(uLutSkin, cin).rgb, m); }
   }
-  // ---- vignette (profiles): darken the edges smoothly, aspect-aware
-  if (uVignette > 0.0) {
+  // ---- finish tools: local areas, colour mixer, tone curve
+  if (uAreaN > 0) c = areas(c);
+  if (uMixOn) c = mixer(c);
+  if (uCurveOn) {
+    vec3 t = clamp(c, 0.0, 1.0) * (1023.0 / 1024.0) + 0.5 / 1024.0;
+    c = vec3(texture(uCurve, vec2(t.r, 0.5)).r, texture(uCurve, vec2(t.g, 0.5)).g, texture(uCurve, vec2(t.b, 0.5)).b);
+  }
+  // ---- vignette: darken (or, below zero, lighten) the edges smoothly, aspect-aware
+  if (uVignette != 0.0) {
     vec2 q = (vUv - 0.5) * vec2(uSize.x / max(uSize.x, uSize.y), uSize.y / max(uSize.x, uSize.y)) * 2.0;
     float r2 = dot(q, q);
-    c *= 1.0 - uVignette * smoothstep(0.25, 1.4, r2);
+    c = clamp(c * (1.0 - uVignette * smoothstep(0.25, 1.4, r2)), 0.0, 1.0);
   }
   // ---- film grain (luminance, strongest in the midtones; per output pixel so exports match)
   if (uGrain > 0.0) {
@@ -206,7 +274,8 @@ export class Renderer {
     this.floatRT = !!gl.getExtension('EXT_color_buffer_float');
     gl.getExtension('OES_texture_float_linear');
     this.main = this._program(FS_MAIN, ['uImg', 'uDisp', 'uBS', 'uBM', 'uBL', 'uChinMask', 'uSkinMask', 'uBG',
-      'uSize', 'uSplit', 'uChin', 'uSkin', 'uEven', 'uDev', 'uBX', 'uSharpen', 'uWB', 'uExp', 'uContrast', 'uHi', 'uSh', 'uWhites', 'uBlacks', 'uClarity', 'uVib', 'uSat', 'uRect', 'uLut', 'uLutOn', 'uLutSkin', 'uLutSkinOn', 'uToFbo', 'uGrain', 'uVignette', 'uKnee']);
+      'uSize', 'uSplit', 'uChin', 'uSkin', 'uEven', 'uDev', 'uBX', 'uSharpen', 'uWB', 'uExp', 'uContrast', 'uHi', 'uSh', 'uWhites', 'uBlacks', 'uClarity', 'uVib', 'uSat', 'uRect', 'uLut', 'uLutOn', 'uLutSkin', 'uLutSkinOn', 'uToFbo', 'uGrain', 'uVignette', 'uKnee',
+      'uCurve', 'uCurveOn', 'uMixOn', 'uMix', 'uAreaN', 'uAreaA', 'uAreaB']);
     this.down = this._program(FS_DOWN, ['uSrc', 'uRect', 'uToFbo']);
     this.blur = this._program(FS_BLUR, ['uSrc', 'uDir', 'uSigma', 'uRect', 'uToFbo']);
     const buf = this.vbo = gl.createBuffer();
@@ -223,6 +292,22 @@ export class Renderer {
     this.params = { chin: 0, skin: 0, even: 0, dev: { ...DEFAULT_DEV } };
     this.lut = null;
     this.split = -1;
+    // finish tools (set by the editor from photo.edit.pro)
+    this.curve = null;            // texture or null
+    this.mix = null;              // Float32Array(24) or null
+    this.areas = [];              // [{ kind, a: [x0, y0, x1, y1] px, adj: [stops, warmth, colour] }]
+  }
+
+  /** Tone curve table (Float32Array N*3 from pro.curveTable) or null for a straight line. */
+  setCurve(table, N = 1024) {
+    const gl = this.gl;
+    if (!table) { this.curve = null; return; }
+    if (!this._curveTex) this._curveTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, this._curveTex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB16F, N, 1, 0, gl.RGB, gl.FLOAT, table);
+    this._params();
+    this.curve = this._curveTex;
   }
 
   _program(fs, names) {
@@ -511,8 +596,36 @@ export class Renderer {
   // ------------------------------------------------------------------ draw
   draw({ split = this.split, plain = false } = {}) {
     if (!this.tex.uImg) return;
+    this._drawTo(null, this.main, () => this._mainSetup(split, plain));
+  }
+
+  /** Brightness spread of the finished photo: { r, g, b, l } counts (256 each), from a small render. */
+  histogram(maxSide = 256) {
+    if (!this.tex.uImg) return null;
+    const gl = this.gl, s = maxSide / Math.max(this.w, this.h), w = Math.max(1, Math.round(this.w * s)), h = Math.max(1, Math.round(this.h * s));
+    if (!this._histRT || this._histRT.w !== w || this._histRT.h !== h) {
+      if (this._histRT) gl.deleteTexture(this._histRT.tex);
+      this._histRT = { tex: this._tex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, null), w, h };
+    }
+    const grain = this.grain; this.grain = 0;               // grain is per screen pixel: meaningless at this size
+    this._drawTo(this._histRT, this.main, () => this._mainSetup(-1, false));
+    this.grain = grain;
+    const px = new Uint8Array(w * h * 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this._histRT.tex, 0);
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const r = new Uint32Array(256), g = new Uint32Array(256), b = new Uint32Array(256), l = new Uint32Array(256);
+    for (let i = 0; i < px.length; i += 4) {
+      r[px[i]]++; g[px[i + 1]]++; b[px[i + 2]]++;
+      l[Math.min(255, Math.round(0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]))]++;
+    }
+    return { r, g, b, l, n: w * h };
+  }
+
+  _mainSetup(split, plain) {
     const gl = this.gl, p = this.params, d = p.dev, u = this.main.u;
-    this._drawTo(null, this.main, () => {
+    {
       this.slots.forEach((s, i) => this._bindTex(u[s], i, this.tex[s] || this.tex.uImg));
       gl.uniform2f(u.uSize, this.w, this.h);
       gl.uniform1f(u.uSplit, split);
@@ -547,7 +660,19 @@ export class Renderer {
       gl.uniform1f(u.uClarity, d.clarity / 100);
       gl.uniform1f(u.uVib, d.vibrance / 100);
       gl.uniform1f(u.uSat, d.saturation / 100);
-    });
+      // finish tools
+      gl.activeTexture(gl.TEXTURE11);
+      gl.bindTexture(gl.TEXTURE_2D, this.curve || this._one.r8);
+      gl.uniform1i(u.uCurve, 11);
+      gl.uniform1i(u.uCurveOn, !plain && this.curve ? 1 : 0);
+      gl.uniform1i(u.uMixOn, !plain && this.mix ? 1 : 0);
+      if (this.mix) gl.uniform3fv(u.uMix, this.mix);
+      const ar = plain ? [] : this.areas.slice(0, 4), A = new Float32Array(16), B = new Float32Array(16);
+      ar.forEach((x, i) => { A.set(x.a, i * 4); B.set([x.kind, ...x.adj], i * 4); });
+      gl.uniform1i(u.uAreaN, ar.length);
+      gl.uniform4fv(u.uAreaA, A);
+      gl.uniform4fv(u.uAreaB, B);
+    }
   }
 
   /** Render the final image (no compare split) and return a Blob. */
